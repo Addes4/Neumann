@@ -63,10 +63,12 @@ def annotate(res: dict) -> dict:
     recs = [normalize(r) for r in res["records"]]
     gpu = res["env"].get("gpu", "?")
     provers = [r for r in recs if r["method"] not in NOT_PROVERS]
-    hon = {}
+    hon, hon1 = {}, {}  # best honest layout per point; stride-1 honest (the layout cheaters are paired with)
     for r in provers:
         if r["method"] == "honest":
             k = _k(r)
+            if r["stride"] == 1:
+                hon1[k] = r
             if k not in hon or honest_edge(r)[0] < honest_edge(hon[k])[0]:
                 hon[k] = r
     base_L0 = {(k[0], k[1], k[3]): h for k, h in hon.items() if k[2] == 0}
@@ -101,7 +103,8 @@ def annotate(res: dict) -> dict:
                      best_full_cheat_p5_ms=best["timing_ms"]["p5"], gap_ms=gap,
                      window_exists={str(u): gap > u for u in NET_MS},
                      deadline_ms=dict(lo=he + RTT_MS, hi=best["timing_ms"]["p5"] + RTT_MS),
-                     window_ratio=best["timing_ms"]["p5"] / he if he else None)
+                     window_ratio=best["timing_ms"]["p5"] / he if he else None,
+                     **_drift(best, hon1.get(k)))
         windows.append(w)
         if same:
             rows = []
@@ -120,6 +123,12 @@ def annotate(res: dict) -> dict:
         if w.get("window_exists", {}).get(str(RTT_MS)) and not w["mask_rounds"]:
             key = f"{w['state_kind']}/C={w['chains']}"
             min_L[key] = min(min_L.get(key, 10**9), w["chain_length"])
+    drifts = []
+    for r in provers:
+        if r["method"] != "honest":
+            d = _drift(r, hon1.get(_k(r))).get("honest_drift")
+            if d is not None:
+                drifts.append(d)
     res["record_keys"] = RECORD_KEYS
     res["analysis"] = dict(
         hardware_assumption=f"assumes prover hardware = {gpu}",
@@ -128,8 +137,23 @@ def annotate(res: dict) -> dict:
                         for k, h in hon.items() if k[2] == 0],
         windows=windows, cheat_budget=budgets, min_chain_length_with_window_at_rtt=min_L,
         mask_window=mask_windows(res, hon),
+        honest_drift=dict(
+            definition="median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the "
+                       "honest record behind the edge, minus 1. Sharded runs: different GPUs of the same model.",
+            n=len(drifts), median=float(np.median(drifts)) if drifts else None,
+            max_abs=float(np.max(np.abs(drifts))) if drifts else None),
         notes=__doc__.split("Definitions")[1].strip())
     return res
+
+
+def _drift(r, h):
+    """How fast honest ran on the cheater's own GPU (its paired honest runs) vs the honest record behind the edge.
+    In a sharded run they are different physical GPUs of the same model; in a single-GPU run this is time drift."""
+    p = r.get("honest_paired_ms")
+    if not p or not h or not h["timing_ms"]["median"]:
+        return {}
+    return dict(cheat_gpu_honest_median_ms=p["median"], honest_drift=p["median"] / h["timing_ms"]["median"] - 1,
+                cheat_gpu_uuid=r.get("gpu_uuid"), honest_gpu_uuid=h.get("gpu_uuid"))
 
 
 def _label(r):
@@ -393,6 +417,11 @@ def markdown(res: dict) -> str:
                    f"{_f(w['honest_edge_ms'])} | {w['best_full_cheat']} ({100 * w['best_full_cheat_freed_fraction']:.0f}% freed) | "
                    f"{_f(w['best_full_cheat_p5_ms'])} | {_f(w['gap_ms'])} | {'yes' if w['window_exists'][str(RTT_MS)] else 'no'}"
                    f"{' (overhead-dominated)' if w['overhead_dominated'] else ''} |")
+    dr = a.get("honest_drift") or {}
+    if dr.get("n"):
+        out += ["", f"Honest speed on the cheaters' own GPU runs vs the honest record behind each edge: median "
+                    f"{dr['median']:+.1%}, worst {dr['max_abs']:.1%} over {dr['n']} cheat points"
+                    + (" (sharded run: different physical GPUs of the same model)." if res.get("sharded") else ".")]
     out += ["", "Fixed per-challenge overhead (honest, L = 0): " + ", ".join(
         f"{k[0]} C={k[1]}: {v * 1000:.1f} µs" for k, v in sorted(fo.items()))]
     L = res["config"].get("partial_length")
