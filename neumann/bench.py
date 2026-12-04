@@ -4,8 +4,10 @@
     python -m neumann.bench --profile t4           # Colab / Modal T4
     python -m neumann.bench --profile h100
 
-Order per state kind: build state -> compress -> correctness (reference vs GPU, every method vs honest)
--> timing sweeps. A method that fails correctness is never timed.
+Per state kind: build state -> compress -> correctness (reference vs GPU and CPU builds, decode check) ->
+calibration (random-read ceiling) -> sweep over chain length -> partial-cheating curve -> masked state
+(PRD addendum v2) -> recompute. A method that fails its pre-timing check is never timed, and every timed
+cheater run is paired with an honest run on the same nonce (y compared, both timed, order alternated).
 """
 
 import argparse
@@ -19,27 +21,32 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
 
 from . import codec, methods as M, ref
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
+COMMON = dict(item_bytes=64, warmup=3, warmup_s=0.3, max_seconds=8.0, honest_max_seconds=10.0, mask_seed=0x5EED1234,
+              hybrid_shares=[0.02, 0.05, 0.1, 0.2, 0.4], comp_offload_fractions=[0.05, 0.1, 0.2, 0.4])
 PROFILES = {
-    "cpu": dict(model="Qwen/Qwen2.5-0.5B", kv_seqs=2, seq_len=512, micro_batch=2, max_state_mb=48,
-                chains=[256], lengths=[0, 8, 32, 128], runs=7, warmup=1, max_seconds=5.0, partial_length=32,
-                fractions=[0.0, 0.5, 0.9]),
-    "t4": dict(model="Qwen/Qwen2.5-1.5B", kv_seqs=18, seq_len=2048, micro_batch=2, max_state_mb=None,
-               chains=["fill", "warps"], lengths=[0, 16, 64, 256, 1024], runs=30, warmup=3, max_seconds=8.0,
-               partial_length=256, fractions=[0.0, 0.5, 0.75, 0.9, 0.95, 0.99]),
-    "h100": dict(model="Qwen/Qwen2.5-7B", kv_seqs=36, seq_len=2048, micro_batch=4, max_state_mb=None,
-                 chains=["fill", "warps"], lengths=[0, 16, 64, 256, 1024], runs=30, warmup=3, max_seconds=8.0,
-                 partial_length=256, fractions=[0.0, 0.5, 0.75, 0.9, 0.95, 0.99]),
+    "cpu": dict(COMMON, model="Qwen/Qwen2.5-0.5B", kv_seqs=2, seq_len=512, micro_batch=2, max_state_mb=48,
+                chains=[256], lengths=[0, 8, 32, 128], runs=7, honest_runs=21, partial_length=32,
+                fractions=[0.0, 0.5, 0.9], mask_rounds=[1, 4], hybrid_shares=[0.1, 0.5],
+                comp_offload_fractions=[0.1]),
+    "t4": dict(COMMON, model="Qwen/Qwen2.5-1.5B", kv_seqs=18, seq_len=2048, micro_batch=2, max_state_mb=None,
+               chains=["fill", "warps"], lengths=[0, 16, 64, 256, 1024], runs=30, honest_runs=200,
+               partial_length=256, fractions=[0.0, 0.5, 0.75, 0.9, 0.95, 0.99], mask_rounds=[1, 4, 16, 64]),
+    "h100": dict(COMMON, model="Qwen/Qwen2.5-7B", kv_seqs=36, seq_len=2048, micro_batch=4, max_state_mb=None,
+                 chains=["fill", "warps"], lengths=[0, 16, 64, 256, 1024], runs=30, honest_runs=200,
+                 partial_length=256, fractions=[0.0, 0.5, 0.75, 0.9, 0.95, 0.99], mask_rounds=[1, 4, 16, 64]),
 }
 SWEEP_METHODS = ["honest", "offload_zerocopy", "offload_naive", "offload_swapin", "compress_perread",
-                 "compress_bulk", "cpu_compute"]
+                 "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy", "hybrid_compress_perread"]
+GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy", "hybrid_compress_perread"}
 NAIVE_MAX_LENGTH = 256  # per-step host round trips make longer chains take minutes per run
 
 
@@ -57,49 +64,6 @@ def _run(cmd):
         return None
 
 
-def collect_env(be, cpu_be) -> dict:
-    import torch
-
-    env = dict(
-        python=sys.version.split()[0],
-        platform=platform.platform(),
-        numpy=np.__version__,
-        torch=torch.__version__,
-        torch_cuda=torch.version.cuda,
-        cpu=_cpu_name(),
-        cpu_count=os.cpu_count(),
-        cpu_backend_openmp=cpu_be.openmp,
-        git_commit=os.environ.get("NEUMANN_GIT_COMMIT") or _run(["git", "rev-parse", "HEAD"]),
-        backend=be.kind,
-    )
-    try:
-        import transformers
-
-        env["transformers"] = transformers.__version__
-    except ImportError:
-        pass
-    if be.kind == "gpu":
-        cp, p = be.cp, be.props
-        name = p["name"].decode() if isinstance(p["name"], bytes) else p["name"]
-        env.update(
-            gpu=name,
-            gpu_sm_count=p["multiProcessorCount"],
-            gpu_max_threads_per_sm=p["maxThreadsPerMultiProcessor"],
-            gpu_l2_bytes=p["l2CacheSize"],
-            gpu_mem_bytes=p["totalGlobalMem"],
-            gpu_mem_bus_width_bits=p.get("memoryBusWidth"),
-            gpu_compute_capability=f"{p['major']}.{p['minor']}",
-            cupy=cp.__version__,
-            cuda_runtime=cp.cuda.runtime.runtimeGetVersion(),
-            cuda_driver=cp.cuda.runtime.driverGetVersion(),
-            nvidia_smi=_run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,clocks.max.sm,clocks.max.mem,"
-                             "pcie.link.gen.max,pcie.link.width.max", "--format=csv,noheader"]),
-        )
-    else:
-        env["gpu"] = "none (CPU mode)"
-    return env
-
-
 def _cpu_name():
     if sys.platform == "darwin":
         return _run(["sysctl", "-n", "machdep.cpu.brand_string"])
@@ -109,14 +73,56 @@ def _cpu_name():
                 return line.split(":", 1)[1].strip()
     except OSError:
         pass
-    return platform.processor()
+    return platform.processor() or None
+
+
+def collect_env(be, cpu_be) -> dict:
+    import torch
+
+    env = dict(python=sys.version.split()[0], platform=platform.platform(), numpy=np.__version__,
+               torch=torch.__version__, torch_cuda=torch.version.cuda, cpu=_cpu_name(), cpu_count=os.cpu_count(),
+               cpu_threads_used=cpu_be.threads, cpu_backend_openmp=cpu_be.openmp,
+               git_commit=os.environ.get("NEUMANN_GIT_COMMIT") or _run(["git", "rev-parse", "HEAD"]),
+               backend=be.kind, item_bytes=be.item_bytes)
+    try:
+        import transformers
+
+        env["transformers"] = transformers.__version__
+    except ImportError:
+        pass
+    if be.kind == "gpu":
+        cp, p = be.cp, be.props
+        name = p["name"].decode() if isinstance(p["name"], bytes) else p["name"]
+        env.update(gpu=name, gpu_sm_count=p["multiProcessorCount"], gpu_max_threads_per_sm=p["maxThreadsPerMultiProcessor"],
+                   gpu_l2_bytes=p["l2CacheSize"], gpu_mem_bytes=p["totalGlobalMem"],
+                   gpu_mem_bus_width_bits=p.get("memoryBusWidth"), gpu_mem_clock_khz=p.get("memoryClockRate"),
+                   gpu_theoretical_mem_bw_GBps=be.theoretical_bw_GBps(),
+                   gpu_compute_capability=f"{p['major']}.{p['minor']}", cupy=cp.__version__,
+                   cuda_runtime=cp.cuda.runtime.runtimeGetVersion(), cuda_driver=cp.cuda.runtime.driverGetVersion(),
+                   block_max=be.block, kernels=be.kernel_info(),
+                   nvidia_smi=_run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,clocks.max.sm,"
+                                    "clocks.max.mem,pcie.link.gen.max,pcie.link.width.max,pcie.link.gen.current,"
+                                    "pcie.link.width.current,power.limit", "--format=csv,noheader"]),
+                   nvidia_smi_topo=_run(["nvidia-smi", "topo", "-m"]))
+        try:
+            env["l2_fetch_granularity_bytes"] = cp.cuda.runtime.deviceGetLimit(0x05)
+        except Exception:
+            pass
+    else:
+        env["gpu"] = "none (CPU mode)"
+    return env
+
+
+def gpu_snapshot():
+    return _run(["nvidia-smi", "--query-gpu=clocks.sm,clocks.mem,temperature.gpu,power.draw,"
+                 "clocks_throttle_reasons.active", "--format=csv,noheader"])
 
 
 # ---------------------------------------------------------------- state
 
 
 def build_state(kind, prof, be):
-    """Return (x as host uint8 array, info dict, rebuild function or None)."""
+    """Return (x as host uint8 array, info dict, rebuild function or None, model or None)."""
     import torch
 
     from . import state
@@ -124,7 +130,7 @@ def build_state(kind, prof, be):
     dev = "cuda" if be.kind == "gpu" else "cpu"
     max_bytes = prof["max_state_mb"] << 20 if prof["max_state_mb"] else None
     if kind == "weights":
-        tok, model = state.load_model(prof["model"], "cpu")
+        _, model = state.load_model(prof["model"], "cpu")
         x, info = state.weight_bytes(model, max_bytes)
         info.update(model=prof["model"])
         del model
@@ -134,9 +140,8 @@ def build_state(kind, prof, be):
     ids, source = state.token_batches(tok, prof["kv_seqs"], prof["seq_len"])
     t = time.perf_counter()
     flat = state.kv_bytes(model, ids, prof["micro_batch"])
-    secs = time.perf_counter() - t
     info = state.kv_info(model, ids, source)
-    info.update(model=prof["model"], build_seconds=secs)
+    info.update(model=prof["model"], build_seconds=time.perf_counter() - t)
     if max_bytes and flat.numel() > max_bytes:
         flat = flat[:max_bytes]
         info["truncated_prefix"] = True
@@ -162,66 +167,69 @@ def resolve_chains(spec, be):
     return {"fill": fill, "warps": fill // 32}[spec]
 
 
+def regime(C, be):
+    if be.kind != "gpu":
+        return None
+    return "latency" if C * 32 <= be.sm_count * be.max_threads_per_sm else "bandwidth"
+
+
 # ---------------------------------------------------------------- timing
 
 
 def stats(ts):
     a = np.asarray(ts)
-    p5, p50, p95 = np.percentile(a, [5, 50, 95])
-    return dict(median=float(p50), p5=float(p5), p95=float(p95), mean=float(a.mean()), min=float(a.min()),
-                max=float(a.max()), n=int(a.size))
+    p1, p5, p50, p95, p99 = np.percentile(a, [1, 5, 50, 95, 99])
+    return dict(median=float(p50), p5=float(p5), p95=float(p95), p1=float(p1), p99=float(p99), mean=float(a.mean()),
+                min=float(a.min()), max=float(a.max()), n=int(a.size))
 
 
-def time_method(m, honest, chains, length, prof, verify=True):
-    for _ in range(prof["warmup"]):
+def _timed(m, nonce, C, L):
+    m.prepare()
+    t0 = time.perf_counter_ns()
+    y = m.answer(nonce, C, L)
+    return y, (time.perf_counter_ns() - t0) / 1e6
+
+
+def time_method(m, honest, C, L, prof, n_runs, max_seconds):
+    """Warm up (by count and by time), then time n_runs fresh nonces. Cheaters are paired with an honest run
+    on the same nonce (order alternated): y must match, and both times are kept."""
+    t_end, k = time.perf_counter() + prof["warmup_s"], 0
+    while k < prof["warmup"] or (time.perf_counter() < t_end and k < 200):
         m.prepare()
-        m.answer(secrets.randbits(64), chains, length)
-    times, ok, checked = [], True, 0
+        m.answer(secrets.randbits(64), C, L)
+        k += 1
+    if m.parts:
+        for v in m.parts.values():
+            v.clear()
+    times, htimes, diffs, ok, checked = [], [], [], True, 0
     t_start = time.perf_counter()
-    for i in range(prof["runs"]):
-        nonce = secrets.randbits(64)
-        m.prepare()
-        t0 = time.perf_counter_ns()
-        y = m.answer(nonce, chains, length)
-        t1 = time.perf_counter_ns()
-        times.append((t1 - t0) / 1e6)
-        if verify and m is not honest:
-            honest.prepare()
-            ok &= y == honest.answer(nonce, chains, length)
-            checked += 1
-        if i + 1 >= 5 and time.perf_counter() - t_start > prof["max_seconds"]:
-            break
-    return stats(times), ok, checked
+    gc.collect()
+    gc.disable()
+    try:
+        for i in range(n_runs):
+            nonce = secrets.randbits(64)
+            if m is honest:
+                _, t = _timed(m, nonce, C, L)
+            else:
+                if i % 2 == 0:
+                    y, t = _timed(m, nonce, C, L)
+                    yh, th = _timed(honest, nonce, C, L)
+                else:
+                    yh, th = _timed(honest, nonce, C, L)
+                    y, t = _timed(m, nonce, C, L)
+                ok &= y == yh
+                checked += 1
+                htimes.append(th)
+                diffs.append(t - th)
+            times.append(t)
+            if i + 1 >= 5 and time.perf_counter() - t_start > max_seconds:
+                break
+    finally:
+        gc.enable()
+    return stats(times), (stats(htimes) if htimes else None), (stats(diffs) if diffs else None), ok, checked
 
 
 # ---------------------------------------------------------------- main
-
-
-def make_method(name, be, cpu_be, x, comp, rebuild, **kw):
-    if name == "honest":
-        return M.Honest(be, x)
-    if name == "offload_zerocopy":
-        return M.ZeroCopy(be, x, **kw)
-    if name == "offload_naive":
-        return M.NaiveOffload(be, x)
-    if name == "offload_swapin":
-        return M.SwapIn(be, x)
-    if name == "compress_perread":
-        return M.CompPerRead(be, comp, **kw)
-    if name == "compress_bulk":
-        return M.CompBulk(be, comp)
-    if name == "cpu_compute":
-        return M.CPUCompute(cpu_be, x)
-    if name == "recompute":
-        return M.Recompute(be, rebuild, x.size // 16)
-    if name == "partial_offload":
-        return M.PartialOffload(be, x, **kw)
-    if name == "partial_compress":
-        return M.PartialComp(be, x, **kw)
-    raise KeyError(name)
-
-
-GPU_ONLY = {"offload_naive", "offload_swapin"}
 
 
 def main(argv=None):
@@ -232,6 +240,9 @@ def main(argv=None):
     ap.add_argument("--chains", default=None, help="comma list; ints or fill/warps")
     ap.add_argument("--lengths", default=None)
     ap.add_argument("--runs", type=int, default=None)
+    ap.add_argument("--item-bytes", type=int, default=None, choices=[16, 64])
+    ap.add_argument("--mask-rounds", default=None, help="comma list; 0 or empty disables the masked phase")
+    ap.add_argument("--mask-seed", type=lambda v: int(v, 0), default=None)
     ap.add_argument("--no-partial", action="store_true")
     ap.add_argument("--no-recompute", action="store_true")
     ap.add_argument("--model", default=None)
@@ -240,31 +251,30 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     prof = dict(PROFILES[a.profile])
-    if a.chains:
-        prof["chains"] = a.chains.split(",")
-    if a.lengths:
-        prof["lengths"] = [int(v) for v in a.lengths.split(",")]
-    if a.runs:
-        prof["runs"] = a.runs
-    if a.model:
-        prof["model"] = a.model
+    for k, v in (("chains", a.chains and a.chains.split(",")), ("runs", a.runs), ("model", a.model),
+                 ("item_bytes", a.item_bytes), ("mask_seed", a.mask_seed),
+                 ("lengths", a.lengths and [int(v) for v in a.lengths.split(",")]),
+                 ("mask_rounds", a.mask_rounds is not None and [int(v) for v in a.mask_rounds.split(",") if int(v)])):
+        if v not in (None, False, ""):
+            prof[k] = v
+    if a.mask_rounds is not None and not prof.get("mask_rounds"):
+        prof["mask_rounds"] = []
     method_names = a.methods.split(",")
+    ib = prof["item_bytes"]
 
     from .backend import CPUBackend, GPUBackend
 
-    cpu_be = CPUBackend()
-    be = cpu_be
-    if a.profile != "cpu":
-        be = GPUBackend()
+    cpu_be = CPUBackend(ib)
+    be = cpu_be if a.profile == "cpu" else GPUBackend(ib)
     env = collect_env(be, cpu_be)
-    log("env:", json.dumps(env))
+    log("env:", json.dumps({k: v for k, v in env.items() if k not in ("kernels", "nvidia_smi_topo")}))
     created = dt.datetime.now(dt.timezone.utc)
     gpu_slug = env["gpu"].split("(")[0].strip().replace(" ", "-").replace("NVIDIA-", "") if be.kind == "gpu" else "cpu"
     run_id = f"{created:%Y%m%dT%H%M%SZ}_{gpu_slug}_{a.profile}{('_' + a.tag) if a.tag else ''}"
     res = dict(schema_version=SCHEMA_VERSION, run_id=run_id, created_utc=created.isoformat(), profile=a.profile,
-               env=env, config=dict(prof, methods=method_names, item_bytes=16, codec_block_shift=codec.BLOCK_SHIFT,
-                                    naive_max_length=NAIVE_MAX_LENGTH),
-               states=[], compression=[], correctness=[], records=[], skipped=[])
+               env=env, config=dict(prof, methods=method_names, naive_max_length=NAIVE_MAX_LENGTH,
+                                    codec_block_bytes=1 << codec.BLOCK_BYTES_LOG2),
+               states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
     out_dir = Path(a.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -277,137 +287,28 @@ def main(argv=None):
         shutil.copy(p, out_dir / "latest.json")
         return p
 
-    for kind in a.states.split(","):
-        log(f"=== state: {kind}")
-        x, info, rebuild, model = build_state(kind, prof, be)
-        n_items = x.size // 16
-        info.update(kind=kind, bytes=int(x.size), n_items=int(n_items))
-        log(f"state {kind}: {x.size / 2**20:.1f} MiB, {info}")
-        res["states"].append(info)
-        base = dict(state_kind=kind, model=info["model"], state_bytes=int(x.size), state_dtype=info.get("dtype"),
-                    gpu=env["gpu"], backend=be.kind)
-
-        t = time.perf_counter()
-        comp = codec.encode(x)
-        log(f"encoded in {time.perf_counter() - t:.1f}s: ratio {x.size / comp.nbytes:.4f}, {comp.n_exc} exceptions")
-        res["compression"] += codec.report(x, comp, kind)
-
-        # ------------------------------------------------ correctness
-        honest = M.Honest(be, x)
-        cres = dict(state_kind=kind, checks=[])
-        chain_list = [resolve_chains(c, be) for c in prof["chains"]]
-        ok_all = True
-        for C, L in [(1, 0), (257, 1), (257, 64), (chain_list[0], 16), (chain_list[-1], 32)]:
-            for nonce in (secrets.randbits(64), secrets.randbits(64)):
-                y_ref, _ = ref.challenge(x, nonce, C, L)
-                honest.prepare()
-                y = honest.answer(nonce, C, L)
-                y_cpu = cpu_be.challenge("raw", [x.ctypes.data, n_items], nonce, C, L)
-                ok = y == y_ref == y_cpu
-                ok_all &= ok
-                cres["checks"].append(dict(what="honest_vs_numpy_reference_and_cpu_build", chains=C, chain_length=L,
-                                           nonce=f"{nonce:016x}", y=f"{y:016x}", ok=bool(ok)))
-        # GPU bulk decode must reproduce the state byte for byte.
-        cm = M.CompBulk(be, comp)
-        be.decompress(cm.args, n_items, cm.d.addr)
-        be.sync()
-        dec_ok = bool(np.array_equal(be.download(cm.d), x))
-        cm.close()
-        cres["checks"].append(dict(what="gpu_bulk_decode_equals_state", ok=dec_ok))
-        log(f"correctness honest vs reference: {'OK' if ok_all else 'FAIL'}; decode {'OK' if dec_ok else 'FAIL'}")
-        res["correctness"].append(cres)
-        if not ok_all:
-            res["skipped"].append(dict(state_kind=kind, method="*", reason="honest GPU != reference; nothing timed"))
-            save()
-            continue
-
-        checked_ok = set()
-
-        def check(m, C):
-            key = (id(m), C, m.stride)
-            if key in checked_ok:
-                return True
-            for nonce in (secrets.randbits(64), secrets.randbits(64), secrets.randbits(64)):
-                m.prepare()
-                y = m.answer(nonce, C, 16)
-                honest.prepare()
-                if y != honest.answer(nonce, C, 16):
-                    return False
-            checked_ok.add(key)
-            return True
-
-        def run_point(m, C, L, extra=None):
-            if m.name != "honest" and not check(m, C):
-                res["skipped"].append(dict(base, method=m.name, chains=C, chain_length=L,
-                                           reason="answer differs from honest y; not a valid cheat, not timed"))
-                log(f"  {m.name} C={C}: WRONG ANSWER, skipped")
-                return
-            st, ok, checked = time_method(m, honest, C, L, prof)
-            freed = x.size - m.resident
-            rec = dict(base, method=m.name, family=m.family, variant=m.variant, chains=C, chain_length=L,
-                       stride=m.stride, honest_fraction=m.honest_fraction, timing_ms=st, y_matches_honest=bool(ok),
-                       n_checked=checked if m.name != "honest" else None,
-                       gpu_mem_resident_bytes=int(m.resident), gpu_mem_freed_bytes=int(freed),
-                       gpu_mem_freed_fraction=freed / x.size,
-                       gpu_mem_needed_during_challenge_bytes=int(m.resident + m.challenge_extra),
-                       notes=m.notes + (" CPU mode: timings are not meaningful." if be.kind == "cpu" else ""),
-                       **(extra or {}))
-            res["records"].append(rec)
-            log(f"  {m.name:18s} C={C:<7d} L={L:<5d} s={m.stride:<2d} p={m.honest_fraction} "
-                f"median {st['median']:9.3f} ms  p5 {st['p5']:9.3f}  p95 {st['p95']:9.3f}  ok={ok} n={st['n']}")
-
-        # ------------------------------------------------ sweep over chain length
-        for name in method_names:
-            if name in GPU_ONLY and be.kind != "gpu":
-                res["skipped"].append(dict(base, method=name, reason="GPU-only method; CPU mode"))
-                continue
-            try:
-                m = honest if name == "honest" else make_method(name, be, cpu_be, x, comp, rebuild)
-            except Exception as e:
-                res["skipped"].append(dict(base, method=name, reason=f"setup failed: {e!r}"))
-                log(f"  {name}: setup failed {e!r}")
-                continue
-            for C in chain_list:
-                for L in prof["lengths"]:
-                    if name == "offload_naive" and L > NAIVE_MAX_LENGTH:
-                        continue
-                    run_point(m, C, L)
-            if m is not honest:
-                m.close()
-            gc.collect()
-            save()
-
-        # ------------------------------------------------ partial cheating curve
-        if not a.no_partial:
-            L = prof["partial_length"]
-
-            def strides(C):  # one chain per warp only makes sense if every chain still gets a resident warp
-                return [1, 32] if be.kind == "gpu" and C * 32 <= be.sm_count * be.max_threads_per_sm else [1]
-
-            for C in chain_list:
-                if 32 in strides(C):
-                    run_point(honest_stride32(be, honest), C, L)
-            for fam in ("partial_offload", "partial_compress"):
-                for frac in prof["fractions"]:
-                    m = make_method(fam, be, cpu_be, x, comp, rebuild, honest_fraction=frac)
-                    for C in chain_list:
-                        for s in strides(C):
-                            m.stride = s
-                            run_point(m, C, L)
-                    m.close()
-                    save()
-
-        # ------------------------------------------------ recompute (KV only)
-        if rebuild is not None and not a.no_recompute:
-            m = make_method("recompute", be, cpu_be, x, comp, rebuild)
-            old = dict(prof)
-            prof.update(runs=5, warmup=1)
-            run_point(m, chain_list[0], prof["partial_length"])
-            prof.update(old)
-        honest.close()
-        del model
+    def free_gpu():
         gc.collect()
-        save()
+        if be.kind == "gpu":
+            import torch
+
+            torch.cuda.empty_cache()
+            be.cp.get_default_memory_pool().free_all_blocks()
+            be.cp.get_default_pinned_memory_pool().free_all_blocks()
+
+    def guarded(what, fn, base=None):
+        try:
+            fn()
+        except Exception as e:
+            log(f"!! {what} failed: {e!r}")
+            res["errors"].append(dict(base or {}, what=what, error=repr(e), traceback=traceback.format_exc()[-3000:]))
+        finally:
+            free_gpu()
+            save()
+
+    for kind in a.states.split(","):
+        guarded(f"state {kind}", lambda: run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded))
+        free_gpu()
 
     p = save()
     log("wrote", p)
@@ -420,13 +321,339 @@ def main(argv=None):
         log("plotting failed:", repr(e))
 
 
+def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
+    log(f"=== state: {kind}")
+    ib = prof["item_bytes"]
+    x, info, rebuild, model = build_state(kind, prof, be)
+    n_items = x.size // ib
+    info.update(kind=kind, bytes=int(x.size), n_items=int(n_items))
+    log(f"state {kind}: {x.size / 2**20:.1f} MiB, {info}")
+    res["states"].append(info)
+    base = dict(state_kind=kind, model=info["model"], state_bytes=int(x.size), state_dtype=info.get("dtype"),
+                gpu=env["gpu"], backend=be.kind, item_bytes=ib, mask_rounds=0, mask_throughput_GBps=None,
+                mask_vs_hbm=None)
+    chain_list = [resolve_chains(c, be) for c in prof["chains"]]
+    L_part = prof["partial_length"]
+
+    t = time.perf_counter()
+    comp = codec.encode(x, ib)
+    log(f"encoded in {time.perf_counter() - t:.1f}s: ratio {x.size / comp.nbytes:.4f}, {comp.n_exc} exceptions")
+    res["compression"] += [dict(r, mask_rounds=0) for r in codec.report(x, comp, kind)]
+
+    # ------------------------------------------------ correctness
+    honest = M.Honest(be, x)
+    xh = cpu_be.device(x.nbytes)  # host RAM copy for CPU-side cheats (host RAM is free for a cheater)
+    cpu_be.upload(xh, x)
+    cres = dict(state_kind=kind, checks=[])
+    ok_all = True
+    for C, L in [(1, 0), (257, 1), (257, 64), (chain_list[0], 16), (chain_list[-1], 32)]:
+        for nonce in (secrets.randbits(64), secrets.randbits(64)):
+            y_ref, _ = ref.challenge(x, nonce, C, L, ib)
+            honest.prepare()
+            y = honest.answer(nonce, C, L)
+            y_cpu = cpu_be.challenge("raw", [xh.addr, n_items], nonce, C, L)
+            ok = y == y_ref == y_cpu
+            ok_all &= ok
+            cres["checks"].append(dict(what="honest_vs_numpy_reference_and_cpu_build", chains=C, chain_length=L,
+                                       nonce=f"{nonce:016x}", y=f"{y:016x}", ok=bool(ok)))
+    cres["checks"].append(dict(what="gpu_bulk_decode_equals_state", ok=decode_check(be, comp, honest, n_items, x)))
+    log(f"correctness honest vs reference: {'OK' if ok_all else 'FAIL'}; decode {cres['checks'][-1]['ok']}")
+    res["correctness"].append(cres)
+    if not ok_all:
+        res["skipped"].append(dict(base, method="*", reason="honest GPU != reference; nothing timed"))
+        return
+
+    def check(m, h, C):
+        done = m.__dict__.setdefault("_checked", set())
+        if (C, m.stride) in done:
+            return True
+        for nonce in (secrets.randbits(64), secrets.randbits(64), secrets.randbits(64)):
+            m.prepare()
+            y = m.answer(nonce, C, 16)
+            h.prepare()
+            if y != h.answer(nonce, C, 16):
+                return False
+        done.add((C, m.stride))
+        return True
+
+    def run_point(m, C, L, h=None, n_runs=None):
+        h = h or honest
+        if m is not h and not check(m, h, C):
+            res["skipped"].append(dict(base, method=m.name, chains=C, chain_length=L, stride=m.stride,
+                                       reason="answer differs from honest y; not a valid cheat, not timed"))
+            log(f"  {m.name} C={C}: WRONG ANSWER, skipped")
+            return None
+        is_h = m is h
+        st, hst, dst, ok, checked = time_method(m, h, C, L, prof, n_runs or (prof["honest_runs"] if is_h else prof["runs"]),
+                                                prof["honest_max_seconds"] if is_h else prof["max_seconds"])
+        freed = x.size - m.resident
+        rec = dict(base, method=m.name, family=m.family, variant=m.variant, chains=C, chain_length=L, stride=m.stride,
+                   block=be.last_block, regime=regime(C, be), honest_fraction=m.honest_fraction,
+                   mask_rounds=m.mask_rounds, timing_ms=st, honest_paired_ms=hst, extra_ms_paired=dst,
+                   y_matches_honest=bool(ok), n_checked=None if is_h else checked,
+                   gpu_mem_resident_bytes=int(m.resident), gpu_mem_freed_bytes=int(freed),
+                   gpu_mem_freed_fraction=freed / x.size,
+                   gpu_mem_needed_during_challenge_bytes=int(m.resident + m.challenge_extra),
+                   gpu_state_after=gpu_snapshot() if be.kind == "gpu" else None,
+                   notes=m.notes + (" CPU mode: timings are not meaningful." if be.kind == "cpu" else ""), **m.extra)
+        if m.parts:
+            rec["parts_ms_median"] = {k: float(np.median(v)) for k, v in m.parts.items() if v}
+        res["records"].append(rec)
+        log(f"  {m.name:26s} C={C:<7d} L={L:<5d} s={m.stride:<2d} p={m.honest_fraction} R={m.mask_rounds} "
+            f"median {st['median']:9.3f} ms  p5 {st['p5']:9.3f}  p99 {st['p99']:9.3f}  ok={ok} n={st['n']}"
+            + (f"  paired-extra {dst['median']:+.3f}" if dst else ""))
+        return rec
+
+    # ------------------------------------------------ calibration: random-read ceiling (GPU)
+    if be.kind == "gpu":
+        def calib():
+            for C in chain_list:
+                for L in [v for v in prof["lengths"] if v > 0]:
+                    ts = []
+                    for _ in range(10):
+                        be.prepare()
+                        t0 = time.perf_counter_ns()
+                        be.gather(honest.x.addr, n_items, secrets.randbits(64), C, L)
+                        ts.append((time.perf_counter_ns() - t0) / 1e6)
+                    st = stats(ts)
+                    res["records"].append(dict(base, method="gather_ceiling", family="calibration", variant="independent reads",
+                                               chains=C, chain_length=L, stride=1, block=be.block_for(C), regime=regime(C, be),
+                                               honest_fraction=None, timing_ms=st, y_matches_honest=None,
+                                               reads_per_s=C * L / (st["median"] / 1e3),
+                                               notes="not a prover: same C x L random line reads, independent addresses "
+                                                     "(the GPU's random-read ceiling for this state)"))
+                    log(f"  gather_ceiling C={C} L={L}: {st['median']:.3f} ms ({C * L / st['median'] / 1e3:.3g} reads/s)")
+        guarded("calibration", calib, base)
+
+    # ------------------------------------------------ sweep over chain length
+    def tuned_hybrid(gm, C, L):
+        """Same engineering effort: pick the best CPU share for this (C, L) from a quick scan."""
+        best = None
+        scan = {}
+        for s in prof["hybrid_shares"]:
+            hm = M.Hybrid(gm, cpu_be, xh, s)
+            if not check(hm, honest, C):
+                continue
+            ts = [_timed(hm, secrets.randbits(64), C, L)[1] for _ in range(3)]
+            scan[s] = float(np.median(ts))
+            if best is None or scan[s] < scan[best]:
+                best = s
+        return best, scan
+
+    for name in method_names:
+        if name in GPU_ONLY and be.kind != "gpu":
+            res["skipped"].append(dict(base, method=name, reason="GPU-only method; CPU mode"))
+            continue
+
+        def sweep(name=name):
+            m = honest if name == "honest" else make_method(name, be, cpu_be, x, xh, comp, rebuild)
+            try:
+                for C in chain_list:
+                    for L in prof["lengths"]:
+                        if name == "offload_naive" and L > NAIVE_MAX_LENGTH:
+                            continue
+                        if name.startswith("hybrid_"):
+                            if L == 0:
+                                continue
+                            s, scan = tuned_hybrid(m, C, L)
+                            if s is None:
+                                continue
+                            hm = M.Hybrid(m, cpu_be, xh, s)
+                            hm.extra["share_scan_ms"] = scan
+                            run_point(hm, C, L)
+                        else:
+                            run_point(m, C, L)
+            finally:
+                if m is not honest:
+                    m.close()
+
+        guarded(f"sweep {name}", sweep, base)
+
+    # ------------------------------------------------ partial cheating curve
+    if not a.no_partial:
+        def strides(C):  # one chain per warp only if every chain still gets a resident warp
+            return [1, 32] if be.kind == "gpu" and C * 32 <= be.sm_count * be.max_threads_per_sm else [1]
+
+        def ensure_honest():
+            have = {(r["chains"], r["chain_length"], r["stride"]) for r in res["records"]
+                    if r["method"] == "honest" and r["state_kind"] == kind and not r["mask_rounds"]}
+            for C in chain_list:
+                if (C, L_part, 1) not in have:
+                    run_point(honest, C, L_part)
+                if 32 in strides(C) and (C, L_part, 32) not in have:
+                    run_point(honest_stride32(be, honest), C, L_part)
+
+        guarded("partial honest baselines", ensure_honest, base)
+        jobs = [("partial_offload", dict(honest_fraction=f)) for f in prof["fractions"]]
+        jobs += [("partial_compress", dict(honest_fraction=f)) for f in prof["fractions"]]
+        jobs += [("partial_comp_offload", dict(host_fraction=f)) for f in prof["comp_offload_fractions"]]
+        for fam, kw in jobs:
+            def part(fam=fam, kw=kw):
+                m = make_method(fam, be, cpu_be, x, xh, comp, rebuild, **kw)
+                try:
+                    for C in chain_list:
+                        for s in strides(C):
+                            m.stride = s
+                            run_point(m, C, L_part)
+                finally:
+                    m.close()
+
+            guarded(f"partial {fam} {kw}", part, base)
+
+    # ------------------------------------------------ masked state (PRD addendum v2, M4b)
+    if prof.get("mask_rounds"):
+        guarded("masked phase", lambda: masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res,
+                                                     run_point, guarded), base)
+
+    # ------------------------------------------------ recompute (KV only, last)
+    if rebuild is not None and not a.no_recompute:
+        def rec():
+            old = dict(prof)
+            prof.update(runs=5, warmup=1, warmup_s=0.0)
+            try:
+                m = M.Recompute(be, rebuild, n_items)
+                run_point(m, chain_list[0], L_part)
+            finally:
+                prof.update(old)
+
+        guarded("recompute", rec, base)
+    honest.close()
+    xh.close()
+
+
+def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run_point, guarded):
+    ib, seed, L = prof["item_bytes"], prof["mask_seed"], prof["partial_length"]
+    n_items, n_words = x.size // ib, x.size // 4
+    frames = M.compress_4k(x) if be.kind == "gpu" else None
+    bw = be.theoretical_bw_GBps() if be.kind == "gpu" else None
+    for R in prof["mask_rounds"]:
+        log(f"--- mask R={R}")
+        mbase = dict(base, mask_rounds=R)
+        # 1) correctness: GPU mask == C++ mask == NumPy mask (slices), honest over the masked state == reference
+        xm = x.copy()
+        cpu_be.mask_apply(xm.ctypes.data, n_words, seed, R)
+        for start in (0, n_words // 2, n_words - 1000):
+            assert np.array_equal(xm.view("<u4")[start : start + 1000] ^ x.view("<u4")[start : start + 1000],
+                                  ref.mask_words(start, 1000, seed, R)), "C++ mask != NumPy mask"
+        hm = M.Honest(be, x, seed, R)
+        dec = be.download(hm.x) if be.kind == "gpu" else hm.x.view
+        mask_ok = bool(np.array_equal(dec, xm))
+        del dec
+        y_ref, _ = ref.challenge(xm, 99, 257, 32, ib)
+        hm.prepare()
+        f_ok = hm.answer(99, 257, 32) == y_ref
+        res["correctness"].append(dict(state_kind=kind, mask_rounds=R, checks=[
+            dict(what="gpu_mask_equals_cpu_mask_equals_numpy_slices", ok=mask_ok),
+            dict(what="honest_over_masked_state_vs_reference", ok=bool(f_ok))]))
+        log(f"  masked correctness R={R}: mask {mask_ok}, f {f_ok}")
+        try:
+            # 2) masking defeats compression: ratios on the masked state
+            if R == prof["mask_rounds"][0] or R == prof["mask_rounds"][-1]:
+                cm = codec.encode(xm, ib)
+                rows = codec.report(xm, cm, kind)
+                res["compression"] += [dict(r, mask_rounds=R) for r in rows]
+                if cm.nbytes >= x.size:
+                    res["skipped"].append(dict(mbase, method="compress_bulk", reason=f"bf16 codec on the masked state has "
+                                               f"ratio {x.size / cm.nbytes:.3f} (< 1): it frees no memory, nothing to time"))
+            if frames is not None:
+                z = sum(len(f) for f in frames)
+                res["compression"].append(dict(state_kind=kind, codec="zstd-1_4KB_blocks", mask_rounds=0, raw_bytes=int(x.size),
+                                               compressed_bytes=int(z), ratio=x.size / z, freed_fraction=1 - z / x.size,
+                                               on_sample=False, random_access_on_gpu=False,
+                                               notes="raw (unmasked) state, as stored by mask_regen_bulk"))
+            # 3) mask throughput: compute-only generation, and streaming read+unmask (what honest inference pays)
+            if be.kind == "gpu":
+                gen, stream = [], []
+                for _ in range(5):
+                    be.sync()
+                    t0 = time.perf_counter_ns()
+                    be.mask_gen(n_words, seed, R)
+                    gen.append((time.perf_counter_ns() - t0) / 1e6)
+                    t0 = time.perf_counter_ns()
+                    be.mask_stream(hm.x.addr, n_words, seed, R)
+                    stream.append((time.perf_counter_ns() - t0) / 1e6)
+                g_st, s_st = stats(gen), stats(stream)
+                gbps = x.size / (g_st["median"] / 1e3) / 1e9
+                res["records"].append(dict(mbase, method="mask_throughput", family="mask", variant="generate, compute only",
+                                           chains=None, chain_length=None, stride=None, honest_fraction=None,
+                                           timing_ms=g_st, y_matches_honest=None, mask_throughput_GBps=gbps,
+                                           mask_vs_hbm=gbps / bw if bw else None, theoretical_mem_bw_GBps=bw,
+                                           stream_unmask_ms=s_st, stream_unmask_GBps=x.size / (s_st["median"] / 1e3) / 1e9,
+                                           notes="time to generate the mask for the whole state on the GPU (fused CUDA "
+                                                 "kernel). mask_vs_hbm = generation rate / theoretical memory bandwidth. "
+                                                 "stream_unmask = read masked state + unmask + reduce."))
+                log(f"  mask_throughput R={R}: {gbps:.1f} GB/s ({gbps / bw:.2f}x theoretical mem BW), "
+                    f"stream-unmask {x.size / (s_st['median'] / 1e3) / 1e9:.1f} GB/s")
+            # 4) honest over the masked state, and the two mask cheats
+            for C in chain_list:
+                run_point(hm, C, L, h=hm)
+                guarded(f"mask_regen_perread R={R} C={C}", lambda C=C: _run_close(
+                    M.MaskRegenPerRead(be, comp, seed, R), lambda m: run_point(m, C, L, h=hm)), mbase)
+            if be.kind == "gpu":
+                guarded(f"mask_regen_bulk R={R}", lambda: _run_close(
+                    M.MaskRegenBulk(be, x, seed, R, frames), lambda m: run_point(m, chain_list[0], L, h=hm)), mbase)
+            else:
+                res["skipped"].append(dict(mbase, method="mask_regen_bulk", reason="GPU-only method; CPU mode"))
+        finally:
+            hm.close()
+            del xm
+
+
+def _run_close(m, fn):
+    try:
+        fn(m)
+    finally:
+        m.close()
+
+
+def decode_check(be, comp, honest, n_items, x) -> bool:
+    """GPU bulk decode must reproduce the state byte for byte. Compared on the device in chunks (no host copy)."""
+    cm = M.CompBulk(be, comp)
+    try:
+        be.decompress(cm.cargs, n_items, cm.d.addr)
+        be.sync()
+        if be.kind != "gpu":
+            return bool(np.array_equal(cm.d.view, x))
+        a, b = honest.x._keep, cm.d._keep
+        ch = 256 << 20
+        return all(bool((a[o : o + ch] == b[o : o + ch]).all()) for o in range(0, x.size, ch))
+    finally:
+        cm.close()
+
+
+def make_method(name, be, cpu_be, x, xh, comp, rebuild, **kw):
+    if name == "offload_zerocopy":
+        return M.ZeroCopy(be, x, **kw)
+    if name == "offload_naive":
+        return M.NaiveOffload(be, x)
+    if name == "offload_swapin":
+        return M.SwapIn(be, x)
+    if name == "compress_perread":
+        return M.CompPerRead(be, comp, **kw)
+    if name == "compress_bulk":
+        return M.CompBulk(be, comp)
+    if name == "cpu_compute":
+        return M.CPUCompute(cpu_be, x, host_buf=xh)
+    if name == "hybrid_offload_zerocopy":
+        return M.ZeroCopy(be, x)
+    if name == "hybrid_compress_perread":
+        return M.CompPerRead(be, comp)
+    if name == "partial_offload":
+        return M.PartialOffload(be, x, **kw)
+    if name == "partial_compress":
+        return M.PartialComp(be, x, **kw)
+    if name == "partial_comp_offload":
+        return M.PartialCompOffload(be, x, **kw)
+    raise KeyError(name)
+
+
 def honest_stride32(be, honest):
     """Honest kernel with one chain per warp: the reference point for the stride-32 partial curve."""
     m = M.Method(be)
     m.name, m.family, m.variant, m.stride = "honest", "honest", "gpu-resident, one chain per warp", 32
     m.notes = "honest kernel with one chain per warp (reference for stride-32 cheats)"
     m.resident = honest.resident
-    m.answer = lambda nonce, C, L: be.challenge("raw", [honest.x.addr, honest.n], nonce, C, L, 32)
+    m.reader, m.args = honest.reader, honest.args
     return m
 
 

@@ -1,67 +1,188 @@
-"""Deadline-window analysis and the two plots. Reads only saved results (never invents numbers).
+"""Deadline-window analysis and plots. Reads only saved results (never invents numbers).
 
     python -m neumann.report results/latest.json
+
+Definitions (stated in the JSON too):
+  honest edge   = honest p99 (p95 if fewer than 100 runs), best honest layout (stride) at that (state, C, L)
+  cheater edge  = cheater p5 (fastest 5% of its runs)
+  gap           = cheater edge - honest edge. A window exists for a network uncertainty u if gap > u: the
+                  verifier must add the round trip to the deadline, and any error in its estimate is time a
+                  cheater can use. We report u = 0, 0.05 ms and the assumed 0.5 ms same-site round trip.
+  cheat budget  = largest fraction of GPU memory any valid cheat frees while its p95 stays under the deadline
+                  honest edge x (1 + slack) + u.
+Results are a lower bound on what cheating costs: our cheaters are simple, a better one can only be faster.
 """
 
 import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 RTT_MS = 0.5  # assumed verifier<->prover round trip on the same site (not measured)
-FULL_CHEATS = {"offload_zerocopy", "offload_naive", "offload_swapin", "compress_perread", "compress_bulk",
-               "cpu_compute", "recompute"}
+NET_MS = [0.0, 0.05, RTT_MS]
 SLACKS = [0.0, 0.1, 0.25, 0.5, 1.0]
+NOT_PROVERS = {"gather_ceiling", "mask_throughput"}
+
+# Every record carries these keys (null when they do not apply), so downstream readers of results/latest.json
+# (the front end, a colleague's game.py) can rely on them.
+RECORD_KEYS = ["method", "family", "variant", "state_kind", "model", "gpu", "backend", "item_bytes", "state_bytes",
+               "chains", "chain_length", "stride", "honest_fraction", "mask_rounds", "mask_throughput_GBps",
+               "mask_vs_hbm", "timing_ms", "y_matches_honest", "gpu_mem_freed_bytes", "gpu_mem_freed_fraction",
+               "notes"]
+TIMING_KEYS = ["median", "p5", "p95", "p1", "p99", "mean", "min", "max", "n"]
 
 
-def _key(r, stride=None):
-    return (r["state_kind"], r["chains"], r["chain_length"], r["stride"] if stride is None else stride)
+def normalize(r: dict) -> dict:
+    for k in RECORD_KEYS:
+        r.setdefault(k, None)
+    if r["mask_rounds"] is None:
+        r["mask_rounds"] = 0
+    if isinstance(r["timing_ms"], dict):
+        for k in TIMING_KEYS:
+            r["timing_ms"].setdefault(k, None)
+    return r
+
+
+def honest_edge(r):
+    t = r["timing_ms"]
+    return (t["p99"], "p99") if t.get("p99") is not None and t["n"] >= 100 else (t["p95"], "p95")
+
+
+def _k(r):
+    return (r["state_kind"], r["chains"], r["chain_length"], r.get("mask_rounds") or 0)
+
+
+def is_full_cheat(r):
+    """Cheats that are not 'keep part of the state honest': everything except partials with honest share > 0."""
+    return r["family"] not in ("honest", "calibration") and r["method"] not in NOT_PROVERS and not (
+        r["family"] == "partial" and (r.get("honest_fraction") or 0) > 0)
 
 
 def annotate(res: dict) -> dict:
-    """Add extra_ms_vs_honest to records and a deadline-window analysis to res['analysis']."""
-    recs = res["records"]
-    hon = {_key(r): r for r in recs if r["method"] == "honest"}
-    for r in recs:
-        h = hon.get(_key(r)) or hon.get(_key(r, 1))
-        if h and r["method"] != "honest":
-            r["extra_ms_vs_honest"] = dict(median=r["timing_ms"]["median"] - h["timing_ms"]["median"],
-                                           p5_vs_honest_p95=r["timing_ms"]["p5"] - h["timing_ms"]["p95"])
-            r["slowdown_vs_honest"] = r["timing_ms"]["median"] / h["timing_ms"]["median"]
+    recs = [normalize(r) for r in res["records"]]
+    gpu = res["env"].get("gpu", "?")
+    provers = [r for r in recs if r["method"] not in NOT_PROVERS]
+    hon = {}
+    for r in provers:
+        if r["method"] == "honest":
+            k = _k(r)
+            if k not in hon or honest_edge(r)[0] < honest_edge(hon[k])[0]:
+                hon[k] = r
+    base_L0 = {(k[0], k[1], k[3]): h for k, h in hon.items() if k[2] == 0}
+    for r in provers:
+        h = hon.get(_k(r))
+        if r["method"] == "honest" or not h:
+            continue
+        paired = r.get("extra_ms_paired")
+        r["extra_ms_vs_honest"] = dict(
+            median=paired["median"] if paired else r["timing_ms"]["median"] - h["timing_ms"]["median"],
+            source="paired per-nonce difference" if paired else "difference of medians",
+            p5_vs_honest_edge=r["timing_ms"]["p5"] - honest_edge(h)[0])
+        r["slowdown_vs_honest"] = r["timing_ms"]["median"] / h["timing_ms"]["median"] if h["timing_ms"]["median"] else None
+
     windows, budgets = [], []
     for k, h in sorted(hon.items(), key=lambda kv: str(kv[0])):
-        if k[3] != 1:
-            continue
-        same = [r for r in recs if _key(r)[:3] == k[:3] and r["method"] != "honest" and r["y_matches_honest"]]
-        full = [r for r in same if r["method"] in FULL_CHEATS]
-        hp95 = h["timing_ms"]["p95"]
-        w = dict(state_kind=k[0], chains=k[1], chain_length=k[2], honest_median_ms=h["timing_ms"]["median"],
-                 honest_p95_ms=hp95, rtt_ms=RTT_MS)
+        if k[2] == 0:
+            continue  # no memory is read at L = 0
+        same = [r for r in provers if _k(r) == k and r["method"] != "honest" and r["y_matches_honest"]]
+        full = [r for r in same if is_full_cheat(r)]
+        he, stat = honest_edge(h)
+        l0 = base_L0.get((k[0], k[1], k[3]))
+        w = dict(state_kind=k[0], chains=k[1], chain_length=k[2], mask_rounds=k[3], regime=h.get("regime"),
+                 honest_median_ms=h["timing_ms"]["median"], honest_edge_ms=he, honest_edge_stat=stat,
+                 honest_stride=h["stride"], honest_runs=h["timing_ms"]["n"],
+                 overhead_dominated=bool(l0 and l0["timing_ms"]["median"] > 0.2 * h["timing_ms"]["median"]))
         if full:
             best = min(full, key=lambda r: r["timing_ms"]["p5"])
-            cp5 = best["timing_ms"]["p5"]
-            w.update(best_full_cheat=best["method"], best_full_cheat_p5_ms=cp5, window_exists=cp5 > hp95,
-                     deadline_min_ms=hp95 + RTT_MS, deadline_max_ms=cp5 + RTT_MS,
-                     window_ratio=cp5 / hp95 if hp95 > 0 else None)
+            gap = best["timing_ms"]["p5"] - he
+            w.update(best_full_cheat=best["method"] + (f"/s{best['stride']}" if best["stride"] != 1 else ""),
+                     best_full_cheat_freed_fraction=best["gpu_mem_freed_fraction"],
+                     best_full_cheat_p5_ms=best["timing_ms"]["p5"], gap_ms=gap,
+                     window_exists={str(u): gap > u for u in NET_MS},
+                     deadline_ms=dict(lo=he + RTT_MS, hi=best["timing_ms"]["p5"] + RTT_MS),
+                     window_ratio=best["timing_ms"]["p5"] / he if he else None)
         windows.append(w)
         if same:
             rows = []
             for s in SLACKS:
-                d = hp95 * (1 + s)
-                ok = [r for r in same if r["timing_ms"]["p95"] <= d]
-                best = max(ok, key=lambda r: r["gpu_mem_freed_fraction"], default=None)
-                rows.append(dict(deadline_slack=s, deadline_compute_ms=d,
-                                 max_freed_fraction=best["gpu_mem_freed_fraction"] if best else 0.0,
-                                 max_freed_bytes=best["gpu_mem_freed_bytes"] if best else 0,
-                                 by=(best["method"] + (f"@{best['honest_fraction']}" if best["honest_fraction"]
-                                                       is not None else "") + f"/s{best['stride']}") if best else None))
-            budgets.append(dict(state_kind=k[0], chains=k[1], chain_length=k[2], honest_p95_ms=hp95, rows=rows))
-    fixed = [dict(state_kind=k[0], chains=k[1], honest_median_ms_at_L0=h["timing_ms"]["median"])
-             for k, h in hon.items() if k[2] == 0 and k[3] == 1]
-    res["analysis"] = dict(rtt_ms_assumed=RTT_MS, fixed_overhead=fixed, windows=windows, cheat_budget=budgets,
-                           notes="Window: deadline D (compute time) must satisfy honest p95 <= D < best full cheat p5. "
-                                 "cheat_budget: largest GPU-memory fraction any valid cheat frees while its p95 stays "
-                                 "under honest p95 x (1 + slack). The verifier adds the round trip to D.")
+                for u in (0.0, RTT_MS):
+                    d = he * (1 + s) + u
+                    ok = [r for r in same if r["timing_ms"]["p95"] <= d]
+                    b = max(ok, key=lambda r: r["gpu_mem_freed_fraction"], default=None)
+                    rows.append(dict(slack=s, net_ms=u, deadline_compute_ms=d,
+                                     max_freed_fraction=b["gpu_mem_freed_fraction"] if b else 0.0,
+                                     max_freed_bytes=b["gpu_mem_freed_bytes"] if b else 0, by=_label(b) if b else None))
+            budgets.append(dict(state_kind=k[0], chains=k[1], chain_length=k[2], mask_rounds=k[3],
+                                regime=h.get("regime"), honest_edge_ms=he, rows=rows))
+    min_L = {}
+    for w in windows:
+        if w.get("window_exists", {}).get(str(RTT_MS)) and not w["mask_rounds"]:
+            key = f"{w['state_kind']}/C={w['chains']}"
+            min_L[key] = min(min_L.get(key, 10**9), w["chain_length"])
+    res["record_keys"] = RECORD_KEYS
+    res["analysis"] = dict(
+        hardware_assumption=f"assumes prover hardware = {gpu}",
+        rtt_ms_assumed=RTT_MS, net_uncertainty_ms=NET_MS,
+        fixed_overhead=[dict(state_kind=k[0], chains=k[1], mask_rounds=k[3], honest_median_ms_at_L0=h["timing_ms"]["median"])
+                        for k, h in hon.items() if k[2] == 0],
+        windows=windows, cheat_budget=budgets, min_chain_length_with_window_at_rtt=min_L,
+        mask_window=mask_windows(res, hon),
+        notes=__doc__.split("Definitions")[1].strip())
     return res
+
+
+def _label(r):
+    s = r["method"]
+    if r.get("honest_fraction") not in (None, 0.0):
+        s += f"@{r['honest_fraction']}"
+    if r.get("host_fraction") is not None:
+        s += f"@host{r['host_fraction']}"
+    if r.get("cpu_share") is not None:
+        s += f"@cpu{r['cpu_share']}"
+    return s + f"/s{r['stride']}"
+
+
+def mask_windows(res, hon):
+    """PRD addendum C.5.4: R values where the mask keeps up with memory bandwidth (>= 100 %) AND the regen
+    cheat's p5 + rtt exceeds the deadline (honest edge + rtt). Reported for the bulk and the per-read cheat."""
+    gpu = res["env"].get("gpu", "?")
+    out = []
+    thr = {(r["state_kind"], r["mask_rounds"]): r for r in res["records"] if r["method"] == "mask_throughput"}
+    kinds = sorted({k[0] for k in thr})
+    for kind in kinds:
+        for cheat in ("mask_regen_bulk", "mask_regen_perread"):
+            rows, good = [], []
+            for (kk, R), t in sorted(thr.items()):
+                if kk != kind:
+                    continue
+                keeps_up = t["mask_vs_hbm"] is not None and t["mask_vs_hbm"] >= 1.0
+                cands = [r for r in res["records"] if r["method"] == cheat and r["state_kind"] == kind
+                         and r["mask_rounds"] == R and r["y_matches_honest"]]
+                slow_enough = None
+                for c in cands:
+                    h = hon.get(_k(c))
+                    if h:
+                        ok = c["timing_ms"]["p5"] + RTT_MS > honest_edge(h)[0] + RTT_MS
+                        slow_enough = ok if slow_enough is None else (slow_enough and ok)
+                rows.append(dict(R=R, mask_vs_hbm=t["mask_vs_hbm"], keeps_up=keeps_up, cheat_misses_deadline=slow_enough))
+                if keeps_up and slow_enough:
+                    good.append(R)
+            if not rows:
+                continue
+            if good:
+                line = f"Mask window on {gpu} ({kind}, vs {cheat}): R in [{min(good)}, {max(good)}]"
+            else:
+                why = []
+                if not any(r["keeps_up"] for r in rows):
+                    why.append("no R keeps up with memory bandwidth")
+                if not any(r["cheat_misses_deadline"] for r in rows):
+                    why.append(f"{cheat} meets the deadline at every R")
+                if not why:
+                    why.append("the R values that keep up are exactly those the cheat can beat")
+                line = f"Mask window on {gpu} ({kind}, vs {cheat}): empty ({'; '.join(why)})"
+            out.append(dict(state_kind=kind, cheat=cheat, rows=rows, line=line))
+    return out
 
 
 # ---------------------------------------------------------------- plots
@@ -74,7 +195,10 @@ STYLE = {
     "compress_perread": ("#d62728", "D"),
     "compress_bulk": ("#ff9896", "P"),
     "cpu_compute": ("#9467bd", "X"),
+    "hybrid_offload_zerocopy": ("#2ca02c", "<"),
+    "hybrid_compress_perread": ("#bcbd22", ">"),
     "recompute": ("#8c564b", "*"),
+    "gather_ceiling": ("#7f7f7f", "."),
 }
 
 
@@ -85,44 +209,48 @@ def plots(res: dict, out_dir) -> list[Path]:
     import matplotlib.pyplot as plt
 
     out_dir = Path(out_dir)
-    recs = [r for r in res["records"] if r["y_matches_honest"]]
+    recs = [r for r in res["records"] if r.get("y_matches_honest") is not False]
     gpu = res["env"].get("gpu", "?")
+    ib = res["config"].get("item_bytes", 16)
     files = []
-    kinds = sorted({r["state_kind"] for r in recs})
-    chains = sorted({r["chains"] for r in recs})
+    sweep = [r for r in recs if not r.get("mask_rounds") and r.get("chains")]
+    kinds = sorted({r["state_kind"] for r in sweep})
+    chains = sorted({r["chains"] for r in sweep})
+    if not kinds:
+        return files
+    win = res.get("analysis", {}).get("windows", [])
 
     # 1) response time vs chain length, per method, window shaded
-    fig, axes = plt.subplots(len(kinds), len(chains), figsize=(6.5 * len(chains), 4.8 * len(kinds)), squeeze=False)
+    fig, axes = plt.subplots(len(kinds), len(chains), figsize=(6.8 * len(chains), 5.0 * len(kinds)), squeeze=False)
     for i, kind in enumerate(kinds):
         for j, C in enumerate(chains):
             ax = axes[i][j]
-            sel = [r for r in recs if r["state_kind"] == kind and r["chains"] == C and r["stride"] == 1
+            sel = [r for r in sweep if r["state_kind"] == kind and r["chains"] == C and r["stride"] == 1
                    and r["method"] in STYLE and r["chain_length"] > 0]
-            for m in STYLE:
+            for m, (color, marker) in STYLE.items():
                 pts = sorted((r for r in sel if r["method"] == m), key=lambda r: r["chain_length"])
                 if not pts:
                     continue
                 Ls = [r["chain_length"] for r in pts]
-                med = [r["timing_ms"]["median"] for r in pts]
-                color, marker = STYLE[m]
-                ax.plot(Ls, med, marker=marker, color=color, label=m, lw=1.6, ms=5)
+                ls = ":" if m == "gather_ceiling" else "-"
+                ax.plot(Ls, [r["timing_ms"]["median"] for r in pts], ls, marker=marker, color=color, label=m, lw=1.6, ms=5)
                 ax.fill_between(Ls, [r["timing_ms"]["p5"] for r in pts], [r["timing_ms"]["p95"] for r in pts],
                                 color=color, alpha=0.15, lw=0)
-            win = sorted((w for w in res.get("analysis", {}).get("windows", [])
-                          if w["state_kind"] == kind and w["chains"] == C and w["chain_length"] > 0
-                          and w.get("window_exists")), key=lambda w: w["chain_length"])
-            if win:
-                ax.fill_between([w["chain_length"] for w in win], [w["honest_p95_ms"] for w in win],
-                                [w["best_full_cheat_p5_ms"] for w in win], color="#2ca02c", alpha=0.18,
-                                label="deadline window (honest p95 .. best cheat p5)")
+            ww = sorted((w for w in win if w["state_kind"] == kind and w["chains"] == C and not w["mask_rounds"]
+                         and w.get("window_exists", {}).get("0.0")), key=lambda w: w["chain_length"])
+            if ww:
+                ax.fill_between([w["chain_length"] for w in ww], [w["honest_edge_ms"] for w in ww],
+                                [w["best_full_cheat_p5_ms"] for w in ww], color="#2ca02c", alpha=0.18,
+                                label="window: honest p99 .. fastest cheat p5")
+            reg = next((r.get("regime") for r in sel if r.get("regime")), None)
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
             ax.set_xlabel("chain length L (dependent reads per chain)")
             ax.set_ylabel("response time, ms (median; band = p5..p95)")
-            ax.set_title(f"{kind} state, {C} chains")
+            ax.set_title(f"{gpu}: {kind} state, {C} chains" + (f" ({reg}-bound)" if reg else ""), fontsize=10)
             ax.grid(True, which="both", alpha=0.25)
             ax.legend(fontsize=7, loc="upper left")
-    fig.suptitle(f"Memory challenge response time on {gpu} ({res['run_id']})", fontsize=10)
+    fig.suptitle(f"Memory challenge response time on {gpu}, {ib}-byte lines ({res['run_id']})", fontsize=10)
     fig.tight_layout()
     p = out_dir / f"{res['run_id']}_time_vs_length.png"
     fig.savefig(p, dpi=140)
@@ -130,32 +258,32 @@ def plots(res: dict, out_dir) -> list[Path]:
     files.append(p)
 
     # 2) GPU memory freed vs extra response time (the cheater's trade-off)
-    fig, axes = plt.subplots(1, len(kinds), figsize=(6.5 * len(kinds), 4.8), squeeze=False)
+    L = res["config"].get("partial_length")
+    fig, axes = plt.subplots(1, len(kinds), figsize=(7.0 * len(kinds), 5.0), squeeze=False)
+    fams = (("partial_offload", "#1f77b4"), ("partial_compress", "#d62728"), ("partial_comp_offload", "#9467bd"))
     for i, kind in enumerate(kinds):
         ax = axes[0][i]
-        L = res["config"].get("partial_length")
         for C in chains:
-            for fam, color in (("partial_offload", "#1f77b4"), ("partial_compress", "#d62728")):
+            for fam, color in fams:
                 for s, ls in ((1, "-"), (32, "--")):
-                    pts = sorted((r for r in recs if r["state_kind"] == kind and r["chains"] == C and r["method"] == fam
-                                  and r["stride"] == s and "extra_ms_vs_honest" in r),
-                                 key=lambda r: r["gpu_mem_freed_fraction"])
+                    pts = sorted((r for r in sweep if r["state_kind"] == kind and r["chains"] == C and r["method"] == fam
+                                  and r["stride"] == s and "extra_ms_vs_honest" in r), key=lambda r: r["gpu_mem_freed_fraction"])
                     if not pts:
                         continue
-                    ax.plot([r["extra_ms_vs_honest"]["median"] for r in pts],
+                    ax.plot([max(r["extra_ms_vs_honest"]["median"], 1e-4) for r in pts],
                             [100 * r["gpu_mem_freed_fraction"] for r in pts], ls, marker="o", color=color,
-                            alpha=1.0 if C == chains[0] else 0.55, ms=4,
+                            alpha=1.0 if C == chains[0] else 0.5, ms=4,
                             label=f"{fam} C={C} {'1 chain/thread' if s == 1 else '1 chain/warp'}")
-            for r in recs:
+            for r in sweep:
                 if (r["state_kind"] == kind and r["chains"] == C and r["chain_length"] == L and r["stride"] == 1
-                        and r["method"] in FULL_CHEATS and "extra_ms_vs_honest" in r):
+                        and r["method"] in STYLE and r["method"] != "honest" and "extra_ms_vs_honest" in r):
                     color, marker = STYLE[r["method"]]
-                    ax.scatter(r["extra_ms_vs_honest"]["median"], 100 * r["gpu_mem_freed_fraction"], color=color,
-                               marker=marker, s=40, zorder=3, label=f"{r['method']} C={C}")
-        ax.set_xscale("symlog", linthresh=0.01)
-        ax.set_xlabel(f"extra response time vs honest, ms (median, L={L})")
+                    ax.scatter(max(r["extra_ms_vs_honest"]["median"], 1e-4), 100 * r["gpu_mem_freed_fraction"],
+                               color=color, marker=marker, s=40, zorder=3, label=f"{r['method']} C={C}")
+        ax.set_xscale("log")
+        ax.set_xlabel(f"extra response time vs honest, ms (median paired difference, L={L})")
         ax.set_ylabel("GPU memory freed, % of state")
-        ax.set_title(f"{kind} state: cheater's trade-off")
+        ax.set_title(f"{gpu}: {kind} state, cheater's trade-off (lower bound on cost)", fontsize=10)
         ax.grid(True, which="both", alpha=0.25)
         ax.legend(fontsize=6, loc="lower right")
     fig.suptitle(f"GPU memory freed vs extra time on {gpu} ({res['run_id']})", fontsize=10)
@@ -164,7 +292,68 @@ def plots(res: dict, out_dir) -> list[Path]:
     fig.savefig(p, dpi=140)
     plt.close(fig)
     files.append(p)
+
+    # 3) masking: mask throughput vs R, and response time vs R
+    thr = [r for r in res["records"] if r["method"] == "mask_throughput"]
+    masked = [r for r in recs if r.get("mask_rounds") and r["method"] != "mask_throughput"]
+    if thr or masked:
+        mk = sorted({r["state_kind"] for r in thr + masked})
+        fig, axes = plt.subplots(len(mk), 2, figsize=(13, 4.6 * len(mk)), squeeze=False)
+        for i, kind in enumerate(mk):
+            ax = axes[i][0]
+            t = sorted((r for r in thr if r["state_kind"] == kind), key=lambda r: r["mask_rounds"])
+            if t:
+                ax.plot([r["mask_rounds"] for r in t], [r["mask_throughput_GBps"] for r in t], "o-", label="mask generation")
+                ax.plot([r["mask_rounds"] for r in t], [r["stream_unmask_GBps"] for r in t], "s--", label="read + unmask (stream)")
+                bw = t[0].get("theoretical_mem_bw_GBps")
+                if bw:
+                    ax.axhline(bw, color="k", ls=":", label=f"theoretical memory BW {bw:.0f} GB/s")
+            ax.set_xscale("log", base=2)
+            ax.set_yscale("log")
+            ax.set_xlabel("mask rounds R")
+            ax.set_ylabel("GB/s")
+            ax.set_title(f"{gpu}: {kind} state, mask throughput", fontsize=10)
+            ax.grid(True, which="both", alpha=0.25)
+            ax.legend(fontsize=7)
+            ax = axes[i][1]
+            C0 = max((r["chains"] for r in masked if r["state_kind"] == kind), default=None)
+            for m, color in (("honest", "#222222"), ("mask_regen_perread", "#d62728"), ("mask_regen_bulk", "#1f77b4")):
+                pts = sorted((r for r in masked if r["state_kind"] == kind and r["method"] == m and r["chains"] == C0
+                              and r["stride"] == 1), key=lambda r: r["mask_rounds"])
+                if pts:
+                    ax.errorbar([r["mask_rounds"] for r in pts], [r["timing_ms"]["median"] for r in pts],
+                                yerr=[[r["timing_ms"]["median"] - r["timing_ms"]["p5"] for r in pts],
+                                      [r["timing_ms"]["p95"] - r["timing_ms"]["median"] for r in pts]],
+                                marker="o", color=color, label=m, capsize=3)
+            ax.set_xscale("log", base=2)
+            ax.set_yscale("log")
+            ax.set_xlabel("mask rounds R")
+            ax.set_ylabel("response time, ms (median, p5..p95)")
+            ax.set_title(f"{gpu}: {kind} state, masked challenge, C={C0}, L={L}", fontsize=10)
+            ax.grid(True, which="both", alpha=0.25)
+            ax.legend(fontsize=7)
+        fig.suptitle(f"Masked state on {gpu} ({res['run_id']})", fontsize=10)
+        fig.tight_layout()
+        p = out_dir / f"{res['run_id']}_mask.png"
+        fig.savefig(p, dpi=140)
+        plt.close(fig)
+        files.append(p)
     return files
+
+
+def summary(res: dict) -> str:
+    a = res.get("analysis", {})
+    lines = [a.get("hardware_assumption", "")]
+    for w in a.get("windows", []):
+        if "gap_ms" not in w:
+            continue
+        lines.append(f"{w['state_kind']:7s} R={w['mask_rounds']:<2d} C={w['chains']:<6d} L={w['chain_length']:<5d} "
+                     f"{w['regime'] or '':9s} honest {w['honest_edge_stat']} {w['honest_edge_ms']:9.3f} ms | fastest cheat "
+                     f"{w['best_full_cheat']:28s} p5 {w['best_full_cheat_p5_ms']:9.3f} ms | gap {w['gap_ms']:+9.3f} ms"
+                     + (" (overhead-dominated)" if w["overhead_dominated"] else ""))
+    for m in a.get("mask_window", []):
+        lines.append(m["line"])
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
@@ -173,3 +362,4 @@ if __name__ == "__main__":
     path.write_text(json.dumps(res, indent=1))
     for f in plots(res, path.parent):
         print(f)
+    print(summary(res))

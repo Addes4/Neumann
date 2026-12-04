@@ -1,4 +1,4 @@
-// The challenge function f and every prover's way of reading the state.
+// The challenge function f, the state mask, and every prover's way of reading the state.
 //
 // One source, compiled two ways:
 //   GPU: NVRTC (via CuPy), where __CUDACC__ is defined.
@@ -6,11 +6,23 @@
 // So the honest prover, every cheater and CPU mode run the same chain code.
 // ref.py is an independent NumPy implementation used to check this file.
 //
-// f(x, nonce):  x = state bytes, viewed as n_items 16-byte items (two little-endian u64 words).
+// f(x, nonce):  x = state bytes, viewed as n_items lines of ITEM_U64 little-endian u64 words
+//               (default 8 words = 64 bytes = 16 x 32-bit words).
 //   chain c:  h = fmix64(nonce ^ fmix64((c+1) * PHI))
-//             repeat L times:  i = ((h >> 32) * n_items) >> 32      (uniform index, n_items < 2^32)
-//                              h = fmix64(fmix64(h ^ x[i].w0) ^ x[i].w1)
+//             repeat L times:  i = (h * n_items) >> 64              (high half of the 128-bit product)
+//                              for each word w of line i:  h = fmix64(h ^ w)
 //   y = XOR of h over all C chains.
+//
+// Mask (PRD addendum v2, C.1): 32-bit word g of the state is XORed with
+//   m = mix32(g ^ seed), then m = mix32(m ^ r) for r = 1..R-1        (mix32 = MurmurHash3 fmix32)
+// The honest prover stores the masked bytes and runs f over them unchanged.
+
+#ifndef ITEM_U64
+#define ITEM_U64 8
+#endif
+#define ITEM_VALUES (4 * ITEM_U64)       // bf16 values per line
+#define REC_BYTES (6 * ITEM_U64)         // compressed record: 1 sign+mantissa byte + 4-bit code per value
+#define REC_U32 (REC_BYTES / 4)
 
 #if defined(__CUDACC__)
 typedef unsigned long long u64;
@@ -20,6 +32,7 @@ typedef unsigned int u32;
 // L2-only loads: random reads over GBs get no L1 reuse.
 #define LD64(p) __ldcg(p)
 #define LD32(p) __ldcg(p)
+#define LDRO64(p) __ldg(p)  // small, hot, read-only tables (codebooks): L1-cached
 #else
 #include <stdint.h>
 typedef uint64_t u64;
@@ -28,6 +41,7 @@ typedef uint32_t u32;
 #define UNROLL
 #define LD64(p) (*(p))
 #define LD32(p) (*(p))
+#define LDRO64(p) (*(p))
 #endif
 
 HD u64 fmix64(u64 k) {  // MurmurHash3 64-bit finalizer
@@ -39,23 +53,51 @@ HD u64 fmix64(u64 k) {  // MurmurHash3 64-bit finalizer
   return k;
 }
 
+HD u32 mix32(u32 h) {  // MurmurHash3 32-bit finalizer
+  h ^= h >> 16;
+  h *= 0x85ebca6bu;
+  h ^= h >> 13;
+  h *= 0xc2b2ae35u;
+  h ^= h >> 16;
+  return h;
+}
+
+HD u32 mask_word(u64 g, u32 seed, u32 rounds) {
+  u32 m = mix32((u32)g ^ seed);
+  for (u32 r = 1; r < rounds; r++) m = mix32(m ^ r);
+  return m;
+}
+
 struct Item {
-  u64 w0, w1;
+  u64 w[ITEM_U64];
 };
 
 HD u64 chain_seed(u64 nonce, u64 c) { return fmix64(nonce ^ fmix64((c + 1) * 0x9e3779b97f4a7c15ULL)); }
-HD u64 item_index(u64 h, u64 n_items) { return ((h >> 32) * n_items) >> 32; }
-HD u64 mix(u64 h, Item v) { return fmix64(fmix64(h ^ v.w0) ^ v.w1); }
+HD u64 item_index(u64 h, u64 n_items) {  // floor(h * n / 2^64): every line gets an equal share of hash values
+#if defined(__CUDACC__)
+  return __umul64hi(h, n_items);
+#else
+  return (u64)(((unsigned __int128)h * n_items) >> 64);
+#endif
+}
+HD u64 mix(u64 h, const Item& v) {
+  UNROLL
+  for (int j = 0; j < ITEM_U64; j++) h = fmix64(h ^ v.w[j]);
+  return h;
+}
 
 HD Item load_item(const u64* x, u64 i) {
   Item it;
 #if defined(__CUDACC__)
-  ulonglong2 v = __ldcg(reinterpret_cast<const ulonglong2*>(x) + i);  // one 16-byte load
-  it.w0 = v.x;
-  it.w1 = v.y;
+  const ulonglong2* p = reinterpret_cast<const ulonglong2*>(x + (u64)ITEM_U64 * i);
+  UNROLL
+  for (int j = 0; j < ITEM_U64 / 2; j++) {  // independent 16-byte loads from one line
+    ulonglong2 v = __ldcg(p + j);
+    it.w[2 * j] = v.x;
+    it.w[2 * j + 1] = v.y;
+  }
 #else
-  it.w0 = x[2 * i];
-  it.w1 = x[2 * i + 1];
+  for (int j = 0; j < ITEM_U64; j++) it.w[j] = x[(u64)ITEM_U64 * i + j];
 #endif
   return it;
 }
@@ -63,17 +105,25 @@ HD Item load_item(const u64* x, u64 i) {
 // ---------------------------------------------------------------- state readers
 
 // Honest (x in GPU memory) and zero-copy offload (x in mapped, pinned host memory): same code, different pointer.
+#if defined(__CUDACC__)
+#define PREFETCH(p)
+#else
+#define PREFETCH(p) __builtin_prefetch((const void*)(p))
+#endif
+
 struct Raw {
   const u64* x;
   HD Item read(u64 i) const { return load_item(x, i); }
+  HD void prefetch(u64 i) const { PREFETCH(x + (u64)ITEM_U64 * i); }
 };
 
-// Partial offload: items [0, n_dev) in GPU memory, the rest in mapped host memory.
+// Partial offload: lines [0, n_dev) in GPU memory, the rest in mapped host memory.
 struct Split {
   const u64* dev;
   const u64* host;
   u64 n_dev;
   HD Item read(u64 i) const { return i < n_dev ? load_item(dev, i) : load_item(host, i - n_dev); }
+  HD void prefetch(u64 i) const { PREFETCH(i < n_dev ? dev + (u64)ITEM_U64 * i : host + (u64)ITEM_U64 * (i - n_dev)); }
 };
 
 // Exception table: open addressing, linear probing without wraparound (the table has a tail).
@@ -87,46 +137,91 @@ HD u32 exc_lookup(const u64* t, u64 mask, u64 key) {
   }
 }
 
-// Compressed bf16 state (see codec.py). Item i is 12 bytes = 3 u32 at items[3i]:
-//   u32 0,1: sign+mantissa byte of each of the 8 bf16 values
-//   u32 2  : 8 x 4-bit exponent codes; code k < 15 -> exponent = codebook byte k of the item's block,
-//            code 15 -> exponent in the exception table.
-// One read of 12 bytes (plus a 16-byte codebook entry that does not depend on the item) decodes any item.
+// Compressed bf16 state (see codec.py). Line i is a REC_BYTES record at items + i * REC_BYTES:
+//   bytes [0, V)       sign+mantissa byte of each of the V bf16 values
+//   bytes [V, 1.5 V)   4-bit exponent code per value (value j in nibble j); code k < 15 -> exponent =
+//                      codebook byte k of the line's block, code 15 -> exponent in the exception table.
+// One read of the record (plus a 16-byte codebook entry that does not depend on the line) decodes any line.
 struct Comp {
   const u32* items;
   const u64* cb;  // 2 u64 (16 exponent bytes) per block
   const u64* exc;
   u64 exc_mask;
-  u32 block_shift;  // items per block = 1 << block_shift
+  u32 block_shift;  // lines per block = 1 << block_shift
   HD Item read(u64 i) const {
-    const u32* p = items + 3 * i;
-    u32 s0 = LD32(p), s1 = LD32(p + 1), codes = LD32(p + 2);
-    u64 blk = i >> block_shift;
-    u64 c0 = LD64(cb + 2 * blk), c1 = LD64(cb + 2 * blk + 1);
-    u64 w0 = 0, w1 = 0;
+    u32 rec[REC_U32];
+    const u32* p = items + (u64)REC_U32 * i;
+#if defined(__CUDACC__) && (REC_BYTES % 16 == 0)
     UNROLL
-    for (int j = 0; j < 8; j++) {
-      u32 sm = ((j < 4 ? s0 : s1) >> (8 * (j & 3))) & 0xFFu;
-      u32 code = (codes >> (4 * j)) & 0xFu;
-      u32 e = code < 15 ? (u32)(((code < 8 ? c0 : c1) >> (8 * (code & 7))) & 0xFFu)
-                        : exc_lookup(exc, exc_mask, i * 8 + (u64)j);
-      u64 v = ((u64)(sm & 0x80u) << 8) | ((u64)e << 7) | (u64)(sm & 0x7Fu);
-      if (j < 4) w0 |= v << (16 * j);
-      else w1 |= v << (16 * (j - 4));
+    for (int k = 0; k < REC_U32 / 4; k++) {
+      uint4 v = __ldcg(reinterpret_cast<const uint4*>(p) + k);
+      rec[4 * k] = v.x;
+      rec[4 * k + 1] = v.y;
+      rec[4 * k + 2] = v.z;
+      rec[4 * k + 3] = v.w;
     }
+#else
+    UNROLL
+    for (int k = 0; k < REC_U32; k++) rec[k] = LD32(p + k);
+#endif
+    u64 blk = i >> block_shift;
+    u64 c0 = LDRO64(cb + 2 * blk), c1 = LDRO64(cb + 2 * blk + 1);
     Item it;
-    it.w0 = w0;
-    it.w1 = w1;
+    UNROLL
+    for (int j = 0; j < ITEM_U64; j++) it.w[j] = 0;
+    UNROLL
+    for (int j = 0; j < ITEM_VALUES; j++) {
+      u32 sm = (rec[j >> 2] >> (8 * (j & 3))) & 0xFFu;
+      u32 code = (rec[ITEM_VALUES / 4 + (j >> 3)] >> (4 * (j & 7))) & 0xFu;
+      u32 e = code < 15 ? (u32)(((code < 8 ? c0 : c1) >> (8 * (code & 7))) & 0xFFu)
+                        : exc_lookup(exc, exc_mask, i * ITEM_VALUES + (u64)j);
+      u64 v = ((u64)(sm & 0x80u) << 8) | ((u64)e << 7) | (u64)(sm & 0x7Fu);
+      it.w[j >> 2] |= v << (16 * (j & 3));
+    }
     return it;
   }
+  HD void prefetch(u64 i) const { PREFETCH(items + (u64)REC_U32 * i); }
 };
 
-// Partial compression: items [0, n_dev) raw in GPU memory, the rest compressed in GPU memory.
+// Partial compression: lines [0, n_dev) raw in GPU memory, the rest compressed in GPU memory.
 struct SplitComp {
   const u64* dev;
   Comp c;
   u64 n_dev;
   HD Item read(u64 i) const { return i < n_dev ? load_item(dev, i) : c.read(i - n_dev); }
+  HD void prefetch(u64 i) const {
+    if (i < n_dev) PREFETCH(dev + (u64)ITEM_U64 * i);
+    else c.prefetch(i - n_dev);
+  }
+};
+
+// Compressed on the GPU, the rest in host RAM: lines [0, n_dev) compressed in GPU memory, the rest raw in
+// mapped host memory (zero-copy). Frees more than compression alone while paying PCIe only on the tail.
+struct CompHost {
+  Comp c;
+  const u64* host;
+  u64 n_dev;
+  HD Item read(u64 i) const { return i < n_dev ? c.read(i) : load_item(host, i - n_dev); }
+  HD void prefetch(u64 i) const {
+    if (i < n_dev) c.prefetch(i);
+    else PREFETCH(host + (u64)ITEM_U64 * (i - n_dev));
+  }
+};
+
+// Mask regenerated per read: the cheater holds the RAW state (here compressed) plus the seed, and
+// applies the mask only to the words it actually reads.
+struct CompMasked {
+  Comp c;
+  u32 seed, rounds;
+  HD Item read(u64 i) const {
+    Item it = c.read(i);
+    u64 g = i * (2 * ITEM_U64);
+    UNROLL
+    for (int j = 0; j < ITEM_U64; j++)
+      it.w[j] ^= (u64)mask_word(g + 2 * j, seed, rounds) | ((u64)mask_word(g + 2 * j + 1, seed, rounds) << 32);
+    return it;
+  }
+  HD void prefetch(u64 i) const { c.prefetch(i); }
 };
 
 template <class R>
@@ -196,16 +291,87 @@ extern "C" __global__ void k_split_comp(u64 dev, COMP_ARGS, u64 n_dev, u64 n_ite
   RUN(r);
 }
 
+extern "C" __global__ void k_comp_host(COMP_ARGS, u64 host, u64 n_dev, u64 n_items, TAIL) {
+  CompHost r;
+  MAKE_COMP(c);
+  r.c = c;
+  r.host = (const u64*)host;
+  r.n_dev = n_dev;
+  RUN(r);
+}
+
+// Calibration, not a prover: the same number of random line reads as the honest kernel (C x L), but with
+// independent addresses, so loads overlap freely. Its rate is the random-read ceiling of this GPU.
+extern "C" __global__ void k_gather(u64 x, u64 n_items, u64 nonce, u64 C, u32 L, u64 y) {
+  u64 c = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 acc = 0;
+  if (c < C) {
+#pragma unroll 8
+    for (u32 s = 0; s < L; s++) {
+      Item it = load_item((const u64*)x, item_index(fmix64(nonce ^ (c * L + s)), n_items));
+      UNROLL
+      for (int j = 0; j < ITEM_U64; j++) acc ^= it.w[j];
+    }
+  }
+  UNROLL
+  for (int off = 16; off > 0; off >>= 1) acc ^= __shfl_xor_sync(0xffffffffu, acc, off);
+  if ((threadIdx.x & 31) == 0 && acc) atomicXor((u64*)y, acc);
+}
+
+extern "C" __global__ void k_comp_masked(COMP_ARGS, u32 seed, u32 rounds, u64 n_items, TAIL) {
+  CompMasked r;
+  MAKE_COMP(c);
+  r.c = c;
+  r.seed = seed;
+  r.rounds = rounds;
+  RUN(r);
+}
+
 // Bulk decode of the whole compressed state into dst (grid-stride loop).
 extern "C" __global__ void k_decompress(COMP_ARGS, u64 n_items, u64 dst) {
   MAKE_COMP(c);
   for (u64 i = (u64)blockIdx.x * blockDim.x + threadIdx.x; i < n_items; i += (u64)gridDim.x * blockDim.x) {
     Item it = c.read(i);
-    ((ulonglong2*)dst)[i] = make_ulonglong2(it.w0, it.w1);
+    ulonglong2* d = (ulonglong2*)dst + (u64)(ITEM_U64 / 2) * i;
+    UNROLL
+    for (int j = 0; j < ITEM_U64 / 2; j++) d[j] = make_ulonglong2(it.w[2 * j], it.w[2 * j + 1]);
   }
 }
 
-// Naive offload: one launch per step; the host gathers items between launches.
+// XOR the mask into a buffer of n_words 32-bit words, in place (masking and unmasking are the same op).
+extern "C" __global__ void k_mask_apply(u64 buf, u64 n_words, u32 seed, u32 rounds) {
+  u32* b = (u32*)buf;
+  for (u64 g = (u64)blockIdx.x * blockDim.x + threadIdx.x; g < n_words; g += (u64)gridDim.x * blockDim.x)
+    b[g] ^= mask_word(g, seed, rounds);
+}
+
+// Mask generation throughput, compute only (no state traffic): XOR of all mask words -> *out.
+extern "C" __global__ void k_mask_gen(u64 n_words, u32 seed, u32 rounds, u64 out) {
+  u32 acc = 0;
+  for (u64 g = (u64)blockIdx.x * blockDim.x + threadIdx.x; g < n_words; g += (u64)gridDim.x * blockDim.x)
+    acc ^= mask_word(g, seed, rounds);
+  UNROLL
+  for (int off = 16; off > 0; off >>= 1) acc ^= __shfl_xor_sync(0xffffffffu, acc, off);
+  if ((threadIdx.x & 31) == 0) atomicXor((u32*)out, acc);
+}
+
+// Streaming unmask, as an honest inference workload would do it: read every masked word, unmask, reduce.
+extern "C" __global__ void k_mask_stream(u64 buf, u64 n_words, u32 seed, u32 rounds, u64 out) {
+  const uint4* b = (const uint4*)buf;
+  u32 acc = 0;
+  u64 n4 = n_words / 4;
+  for (u64 q = (u64)blockIdx.x * blockDim.x + threadIdx.x; q < n4; q += (u64)gridDim.x * blockDim.x) {
+    uint4 v = __ldcs(b + q);
+    u64 g = 4 * q;
+    acc ^= (v.x ^ mask_word(g, seed, rounds)) + (v.y ^ mask_word(g + 1, seed, rounds)) +
+           (v.z ^ mask_word(g + 2, seed, rounds)) + (v.w ^ mask_word(g + 3, seed, rounds));
+  }
+  UNROLL
+  for (int off = 16; off > 0; off >>= 1) acc ^= __shfl_xor_sync(0xffffffffu, acc, off);
+  if ((threadIdx.x & 31) == 0) atomicXor((u32*)out, acc);
+}
+
+// Naive offload: one launch per step; the host gathers lines between launches.
 extern "C" __global__ void k_seed_index(u64 nonce, u64 C, u64 n_items, u64 h, u64 idx) {
   u64 c = (u64)blockIdx.x * blockDim.x + threadIdx.x;
   if (c >= C) return;
@@ -218,8 +384,8 @@ extern "C" __global__ void k_mix_index(u64 C, u64 n_items, u64 items, u64 h, u64
   u64 c = (u64)blockIdx.x * blockDim.x + threadIdx.x;
   if (c >= C) return;
   Item it;
-  it.w0 = ((const u64*)items)[2 * c];
-  it.w1 = ((const u64*)items)[2 * c + 1];
+  UNROLL
+  for (int j = 0; j < ITEM_U64; j++) it.w[j] = ((const u64*)items)[(u64)ITEM_U64 * c + j];
   u64 v = mix(((u64*)h)[c], it);
   ((u64*)h)[c] = v;
   ((u64*)idx)[c] = item_index(v, n_items);
@@ -227,20 +393,51 @@ extern "C" __global__ void k_mix_index(u64 C, u64 n_items, u64 items, u64 h, u64
 
 #else
 // ---------------------------------------------------------------- CPU entry points (ctypes)
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+// Chains [c0, C). Each thread advances a group of up to 32 chains together and prefetches every chain's next
+// line, so many cache misses are in flight per core (a single dependent chain would leave one).
 template <class R>
-static u64 cpu_chains(const R& r, u64 n_items, u64 nonce, u64 C, u32 L, u64 out) {
+static u64 cpu_chains(const R& r, u64 n_items, u64 nonce, u64 c0, u64 C, u32 L, u64 out) {
+  if (C <= c0) return 0;
+  u64 n = C - c0;
+#ifdef _OPENMP
+  u64 threads = (u64)omp_get_max_threads();
+#else
+  u64 threads = 1;
+#endif
+  u64 G = n / threads;
+  G = G < 1 ? 1 : (G > 32 ? 32 : G);
+  long long groups = (long long)((n + G - 1) / G);
   u64 y = 0;
-#pragma omp parallel for reduction(^ : y) schedule(static)
-  for (long long c = 0; c < (long long)C; c++) {
-    u64 h = run_chain(r, n_items, nonce, (u64)c, L);
-    if (out) ((u64*)out)[c] = h;
-    y ^= h;
+#pragma omp parallel for reduction(^ : y) schedule(dynamic, 1)
+  for (long long g = 0; g < groups; g++) {
+    u64 base = c0 + (u64)g * G;
+    int k = (int)(C - base < G ? C - base : G);
+    u64 h[32], idx[32];
+    for (int j = 0; j < k; j++) {
+      h[j] = chain_seed(nonce, base + j);
+      idx[j] = item_index(h[j], n_items);
+      r.prefetch(idx[j]);
+    }
+    for (u32 s = 0; s < L; s++)
+      for (int j = 0; j < k; j++) {
+        h[j] = mix(h[j], r.read(idx[j]));
+        idx[j] = item_index(h[j], n_items);
+        r.prefetch(idx[j]);
+      }
+    for (int j = 0; j < k; j++) {
+      if (out) ((u64*)out)[base + j - c0] = h[j];
+      y ^= h[j];
+    }
   }
   return y;
 }
 
-#define CTAIL u64 nonce, u64 C, u32 L, u64 out
-#define CRUN(r) return cpu_chains(r, n_items, nonce, C, L, out)
+#define CTAIL u64 nonce, u64 c0, u64 C, u32 L, u64 out
+#define CRUN(r) return cpu_chains(r, n_items, nonce, c0, C, L, out)
 
 extern "C" u64 c_raw(u64 x, u64 n_items, CTAIL) {
   Raw r;
@@ -270,13 +467,46 @@ extern "C" u64 c_split_comp(u64 dev, COMP_ARGS, u64 n_dev, u64 n_items, CTAIL) {
   CRUN(r);
 }
 
+extern "C" u64 c_comp_host(COMP_ARGS, u64 host, u64 n_dev, u64 n_items, CTAIL) {
+  CompHost r;
+  MAKE_COMP(c);
+  r.c = c;
+  r.host = (const u64*)host;
+  r.n_dev = n_dev;
+  CRUN(r);
+}
+
+extern "C" int c_threads(void) {
+#ifdef _OPENMP
+  return omp_get_max_threads();
+#else
+  return 1;
+#endif
+}
+
+extern "C" u64 c_comp_masked(COMP_ARGS, u32 seed, u32 rounds, u64 n_items, CTAIL) {
+  CompMasked r;
+  MAKE_COMP(c);
+  r.c = c;
+  r.seed = seed;
+  r.rounds = rounds;
+  CRUN(r);
+}
+
 extern "C" void c_decompress(COMP_ARGS, u64 n_items, u64 dst) {
   MAKE_COMP(c);
 #pragma omp parallel for schedule(static)
   for (long long i = 0; i < (long long)n_items; i++) {
     Item it = c.read((u64)i);
-    ((u64*)dst)[2 * i] = it.w0;
-    ((u64*)dst)[2 * i + 1] = it.w1;
+    for (int j = 0; j < ITEM_U64; j++) ((u64*)dst)[(u64)ITEM_U64 * i + j] = it.w[j];
   }
 }
+
+extern "C" void c_mask_apply(u64 buf, u64 n_words, u32 seed, u32 rounds) {
+  u32* b = (u32*)buf;
+#pragma omp parallel for schedule(static)
+  for (long long g = 0; g < (long long)n_words; g++) b[g] ^= mask_word((u64)g, seed, rounds);
+}
+
+extern "C" int c_item_u64(void) { return ITEM_U64; }
 #endif

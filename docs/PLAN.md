@@ -20,11 +20,21 @@ tests/         reference vs compiled kernel, codec round trip.
 
 ## Decisions (and why)
 
-- **f**: C parallel chains, each L dependent reads. State = native bytes, padded to 16-byte items.
-  `h0 = fmix64(nonce ^ fmix64((c+1)*φ))`; per step `i = ((h>>32)*n_items)>>32`, `(w0,w1) = x[i]`,
-  `h = fmix64(fmix64(h ^ w0) ^ w1)`. `y = XOR of all chain h`. fmix64 = MurmurHash3 finalizer:
-  integer-only, so CPU and GPU are bit-identical. Every byte of the read item affects h.
-- **Item = 16 bytes** (one vector load; a GPU DRAM sector is 32 B, so honest reads already pay a full sector).
+- **f**: C parallel chains, each L dependent reads. State = native bytes, padded to whole 64-byte lines.
+  `h0 = fmix64(nonce ^ fmix64((c+1)*φ))`; per step `i = (h * n_lines) >> 64` (high half of the 128-bit
+  product, so every line gets an equal share of hash values), then `h = fmix64(h ^ w)` for each of the
+  line's 8 u64 words. `y = XOR of all chain h`. fmix64 = MurmurHash3 finalizer: integer-only, so NumPy,
+  C++ and CUDA are bit-identical. Every byte of the line affects h.
+- **Line = 64 bytes = 16 x 32-bit words** (PRD addendum v2 defines the mask per "line i, word k = 0..15").
+  `--item-bytes 16` is kept for comparison; the go/no-go run used 16-byte items.
+- **Mask** (addendum C.1): word g gets `m = mix32(g ^ seed)`, then `m = mix32(m ^ r)` for r = 1..R-1;
+  mix32 = MurmurHash3 fmix32 (the addendum names mix32 without defining it). g wraps mod 2^32, so the mask
+  repeats every 16 GiB of state (our largest state, H100 weights, is 15.2 GB).
+- **Mask cheats**: `mask_regen_bulk` as specified (zstd-1 per 4 KB block in CPU RAM + seed; decompress, copy,
+  mask, f; parts timed separately) and `mask_regen_perread` (our addition, the smart version: raw state
+  compressed on the GPU + seed, mask regenerated only for the words each read touches).
+- **Not built here**: game.py, operator cost, game_latest.json (a colleague owns M7). results/latest.json keeps
+  stable per-record keys (report.RECORD_KEYS) for it.
 - **Response time** = host wall clock from nonce to y in host memory (kernel launch + run + 8-byte copy).
   Prep that doesn't depend on the nonce (zeroing the output word) happens before the clock starts, for every method.
 - **Honest prover** = one kernel, one thread per chain, whole chain in registers, L2-only loads. No per-step launches.
@@ -39,4 +49,13 @@ tests/         reference vs compiled kernel, codec round trip.
   (lanes in a warp move in lockstep) and one chain per warp (chains independent).
 - **Extra cheats**: bulk swap-in (copy all of x over PCIe at challenge time), bulk GPU decompress, and CPU compute
   (the host computes f itself from RAM).
-- Every timed run uses a fresh nonce and its y is compared with the honest GPU y for that nonce.
+- Every timed run uses a fresh nonce. Every cheater run is paired with an honest run on the same nonce (y
+  compared, both timed, order alternated), so drift between measurements cancels in the paired difference.
+- **Launch config**: block size shrinks (256 -> 32) until every SM has work, the same rule for every method.
+- **Smart CPU cheat**: each thread interleaves up to 32 chains with prefetch (many misses in flight per core).
+- **Hybrid cheat**: y is an XOR of chains, so a share of chains can run on the host CPU while the GPU runs a
+  cheating kernel on the rest; the share is autotuned per (C, L).
+- **Window**: honest edge = honest p99 (200 runs), cheater edge = p5; a window exists for network
+  uncertainty u if the gap exceeds u (u = 0, 0.05, 0.5 ms). Regime (latency/bandwidth) is tagged per point.
+- **Calibration**: `gather_ceiling` does the same C x L random line reads with independent addresses: the GPU's
+  random-read ceiling, to show how close the honest kernel is to the hardware.

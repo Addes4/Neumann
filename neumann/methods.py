@@ -1,9 +1,12 @@
 """The honest prover and every cheater. Each holds the state its own way and answers a nonce with y.
 
 `resident` is the GPU memory that holds the state between challenges (what a cheater cannot use for secret
-work). `challenge_extra` is GPU memory a method additionally needs while answering (bulk methods).
-Memory freed = state bytes - resident.
+work). `challenge_extra` is GPU memory a method additionally needs while answering (bulk methods, recompute).
+Memory freed = state bytes - resident. Single-kernel methods expose (reader, args) so the hybrid cheat can
+run them on a subset of chains.
 """
+
+import time
 
 import numpy as np
 
@@ -15,12 +18,17 @@ class Method:
     notes = ""
     stride = 1
     honest_fraction = None
+    mask_rounds = 0
+    reader = None  # single-kernel methods: kernel reader name and its args
+    args = None
 
     def __init__(self, be):
         self.be = be
         self.bufs = []
         self.resident = 0
         self.challenge_extra = 0
+        self.extra = {}  # per-method fields for the record
+        self.parts = None  # per-run timing breakdown (dict of lists), if any
 
     def _buf(self, b):
         self.bufs.append(b)
@@ -30,7 +38,7 @@ class Method:
         self.be.prepare()
 
     def answer(self, nonce: int, chains: int, length: int) -> int:
-        raise NotImplementedError
+        return self.be.challenge(self.reader, self.args, nonce, chains, length, self.stride)
 
     def close(self):
         for b in self.bufs:
@@ -42,15 +50,18 @@ class Honest(Method):
     name, family, variant = "honest", "honest", "gpu-resident"
     notes = "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
 
-    def __init__(self, be, x):
+    def __init__(self, be, x, mask_seed=0, mask_rounds=0):
         super().__init__(be)
-        self.n = x.size // 16
+        self.n = x.size // be.item_bytes
         self.x = self._buf(be.device(x.nbytes))
         be.upload(self.x, x)
+        if mask_rounds:
+            be.mask_apply(self.x.addr, x.size // 4, mask_seed, mask_rounds)  # holds the masked state
+            be.sync()
+            self.mask_rounds = mask_rounds
+            self.notes = f"masked state (R={mask_rounds}) in GPU memory; same kernel as unmasked honest."
         self.resident = x.nbytes
-
-    def answer(self, nonce, chains, length):
-        return self.be.challenge("raw", [self.x.addr, self.n], nonce, chains, length)
+        self.reader, self.args = "raw", [self.x.addr, self.n]
 
 
 class ZeroCopy(Method):
@@ -59,21 +70,20 @@ class ZeroCopy(Method):
 
     def __init__(self, be, x, stride=1):
         super().__init__(be)
-        self.n, self.stride = x.size // 16, stride
+        self.n, self.stride = x.size // be.item_bytes, stride
         self.h = self._buf(be.host(x.nbytes))
         be.upload(self.h, x)
-
-    def answer(self, nonce, chains, length):
-        return self.be.challenge("raw", [self.h.addr, self.n], nonce, chains, length, self.stride)
+        self.reader, self.args = "raw", [self.h.addr, self.n]
 
 
 class NaiveOffload(Method):
     name, family, variant = "offload_naive", "offload", "naive"
-    notes = "x in host RAM; every step: GPU computes indices, copies them to the CPU, CPU gathers, copies items back."
+    notes = "x in host RAM; every step: GPU computes indices, copies them to the CPU, CPU gathers, copies lines back."
 
     def __init__(self, be, x):
         super().__init__(be)
-        self.rows = x.reshape(-1, 16)
+        self.ib = be.item_bytes
+        self.rows = x.reshape(-1, self.ib)
         self.n = self.rows.shape[0]
         self.C = None
 
@@ -83,11 +93,12 @@ class NaiveOffload(Method):
         import cupyx
 
         cp = self.be.cp
-        self.h, self.idx, self.items = cp.zeros(C, cp.uint64), cp.zeros(C, cp.uint64), cp.zeros(2 * C, cp.uint64)
+        k = self.ib // 8
+        self.h, self.idx, self.items = cp.zeros(C, cp.uint64), cp.zeros(C, cp.uint64), cp.zeros(k * C, cp.uint64)
         self.idx_host = cupyx.empty_pinned((C,), np.uint64)
-        self.items_host = cupyx.empty_pinned((C, 16), np.uint8)
+        self.items_host = cupyx.empty_pinned((C, self.ib), np.uint8)
         self.C = C
-        self.resident = 32 * C
+        self.resident = (16 + self.ib) * C
 
     def answer(self, nonce, C, L):
         self._scratch(C)
@@ -111,7 +122,7 @@ class SwapIn(Method):
 
     def __init__(self, be, x):
         super().__init__(be)
-        self.n, self.nbytes = x.size // 16, x.nbytes
+        self.n, self.nbytes = x.size // be.item_bytes, x.nbytes
         self.h = self._buf(be.host(x.nbytes))
         be.upload(self.h, x)
         self.d = self._buf(be.device(x.nbytes))
@@ -131,16 +142,13 @@ def _upload_comp(m, c: codec.Compressed):
 
 class CompPerRead(Method):
     name, family, variant = "compress_perread", "compress", "smart"
-    notes = "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU."
+    notes = "x compressed in GPU memory (bf16 exponent codec); each read decodes one line on the GPU."
 
     def __init__(self, be, comp: codec.Compressed, stride=1):
         super().__init__(be)
         self.n, self.stride = comp.n_items, stride
-        self.args = _upload_comp(self, comp)
+        self.reader, self.args = "comp", [*_upload_comp(self, comp), self.n]
         self.resident = comp.nbytes
-
-    def answer(self, nonce, chains, length):
-        return self.be.challenge("comp", [*self.args, self.n], nonce, chains, length, self.stride)
 
 
 class CompBulk(Method):
@@ -151,13 +159,13 @@ class CompBulk(Method):
     def __init__(self, be, comp: codec.Compressed):
         super().__init__(be)
         self.n = comp.n_items
-        self.args = _upload_comp(self, comp)
-        self.d = self._buf(be.device(16 * self.n))
+        self.cargs = _upload_comp(self, comp)
+        self.d = self._buf(be.device(be.item_bytes * self.n))
         self.resident = comp.nbytes
-        self.challenge_extra = 16 * self.n
+        self.challenge_extra = be.item_bytes * self.n
 
     def answer(self, nonce, chains, length):
-        self.be.decompress(self.args, self.n, self.d.addr)
+        self.be.decompress(self.cargs, self.n, self.d.addr)
         return self.be.challenge("raw", [self.d.addr, self.n], nonce, chains, length)
 
 
@@ -166,36 +174,78 @@ class PartialOffload(Method):
 
     def __init__(self, be, x, honest_fraction, stride=1):
         super().__init__(be)
-        n = x.size // 16
+        ib = be.item_bytes
+        n = x.size // ib
         self.n, self.nd, self.stride, self.honest_fraction = n, int(round(n * honest_fraction)), stride, honest_fraction
-        self.d = self._buf(be.device(max(16 * self.nd, 16)))
-        self.h = self._buf(be.host(max(16 * (n - self.nd), 16)))
-        be.upload(self.d, x[: 16 * self.nd])
-        be.upload(self.h, x[16 * self.nd :])
-        self.resident = 16 * self.nd
-        self.notes = f"first {honest_fraction:.0%} of items in GPU memory, rest zero-copy from host RAM"
-
-    def answer(self, nonce, chains, length):
-        return self.be.challenge("split", [self.d.addr, self.h.addr, self.nd, self.n], nonce, chains, length, self.stride)
+        self.d = self._buf(be.device(max(ib * self.nd, 16)))
+        self.h = self._buf(be.host(max(ib * (n - self.nd), 16)))
+        be.upload(self.d, x[: ib * self.nd])
+        be.upload(self.h, x[ib * self.nd :])
+        self.resident = ib * self.nd
+        self.notes = f"first {honest_fraction:.0%} of lines in GPU memory, rest zero-copy from host RAM"
+        self.reader, self.args = "split", [self.d.addr, self.h.addr, self.nd, self.n]
 
 
 class PartialComp(Method):
     name, family, variant = "partial_compress", "partial", "compress"
 
-    def __init__(self, be, x, honest_fraction, stride=1, block_shift=codec.BLOCK_SHIFT):
+    def __init__(self, be, x, honest_fraction, stride=1):
         super().__init__(be)
-        n = x.size // 16
+        ib = be.item_bytes
+        n = x.size // ib
         self.n, self.nd, self.stride, self.honest_fraction = n, int(round(n * honest_fraction)), stride, honest_fraction
-        self.d = self._buf(be.device(max(16 * self.nd, 16)))
-        be.upload(self.d, x[: 16 * self.nd])
-        tail = codec.encode(x[16 * self.nd :] if self.nd < n else x[:16], block_shift)
-        self.args = _upload_comp(self, tail)
-        self.resident = 16 * self.nd + (tail.nbytes if self.nd < n else 0)
-        self.notes = f"first {honest_fraction:.0%} of items raw in GPU memory, rest compressed in GPU memory"
+        self.d = self._buf(be.device(max(ib * self.nd, 16)))
+        be.upload(self.d, x[: ib * self.nd])
+        tail = codec.encode(x[ib * self.nd :] if self.nd < n else x[:ib], ib)
+        self.resident = ib * self.nd + (tail.nbytes if self.nd < n else 0)
+        self.notes = f"first {honest_fraction:.0%} of lines raw in GPU memory, rest compressed in GPU memory"
+        self.reader, self.args = "split_comp", [self.d.addr, *_upload_comp(self, tail), self.nd, self.n]
 
-    def answer(self, nonce, chains, length):
-        return self.be.challenge("split_comp", [self.d.addr, *self.args, self.nd, self.n], nonce, chains, length,
-                                 self.stride)
+
+class PartialCompOffload(Method):
+    """Compress what stays on the GPU, offload only the remainder: frees more than compression alone."""
+
+    name, family, variant = "partial_comp_offload", "partial", "compress+offload"
+
+    def __init__(self, be, x, host_fraction, stride=1):
+        super().__init__(be)
+        ib = be.item_bytes
+        n = x.size // ib
+        nd = int(round(n * (1 - host_fraction)))
+        self.n, self.nd, self.stride = n, nd, stride
+        self.honest_fraction = 0.0
+        head = codec.encode(x[: ib * nd] if nd else x[:ib], ib)
+        self.h = self._buf(be.host(max(ib * (n - nd), 16)))
+        be.upload(self.h, x[ib * nd :])
+        self.resident = head.nbytes if nd else 0
+        self.extra = dict(host_fraction=host_fraction)
+        self.notes = f"first {1 - host_fraction:.0%} of lines compressed in GPU memory, last {host_fraction:.0%} zero-copy from host RAM"
+        self.reader, self.args = "comp_host", [*_upload_comp(self, head), self.h.addr, nd, n]
+
+
+class Hybrid(Method):
+    """y is an XOR over independent chains, so a cheater can give a share of the chains to the host CPU
+    (which keeps a full copy of x in RAM for free) while the GPU runs a cheating kernel on the rest."""
+
+    family, variant = "hybrid", "gpu+cpu"
+
+    def __init__(self, gpu_method: Method, cpu_be, x_host_buf, cpu_share: float):
+        super().__init__(gpu_method.be)
+        self.g, self.cpu, self.xh = gpu_method, cpu_be, x_host_buf
+        self.name = f"hybrid_{gpu_method.name}"
+        self.stride, self.cpu_share = gpu_method.stride, cpu_share
+        self.resident, self.challenge_extra = gpu_method.resident, gpu_method.challenge_extra
+        self.n = x_host_buf.nbytes // cpu_be.item_bytes
+        self.extra = dict(cpu_share=cpu_share, gpu_part=gpu_method.name, cpu_threads=cpu_be.threads)
+        self.notes = (f"{1 - cpu_share:.0%} of chains on the GPU ({gpu_method.name}), {cpu_share:.0%} on the host CPU "
+                      f"({cpu_be.threads} threads) from a RAM copy, concurrently; XOR of both parts.")
+
+    def answer(self, nonce, C, L):
+        cg = C - int(round(C * self.cpu_share))
+        if cg:
+            self.be.launch(self.g.reader, self.g.args, nonce, cg, L, self.g.stride)  # async
+        y_cpu = self.cpu.challenge("raw", [self.xh.addr, self.n], nonce, C, L, first=cg)
+        return (self.be.result() if cg else 0) ^ y_cpu
 
 
 class Recompute(Method):
@@ -206,6 +256,17 @@ class Recompute(Method):
     def __init__(self, be, rebuild, n_items):
         super().__init__(be)
         self.rebuild, self.n = rebuild, n_items
+        import torch
+
+        if torch.cuda.is_available():  # measure what a rebuild needs on the GPU (KV + activations)
+            torch.cuda.synchronize()
+            base = torch.cuda.memory_allocated()
+            torch.cuda.reset_peak_memory_stats()
+            t = rebuild()
+            torch.cuda.synchronize()
+            self.challenge_extra = int(torch.cuda.max_memory_allocated() - base)
+            del t
+            torch.cuda.empty_cache()
 
     def answer(self, nonce, chains, length):
         import torch
@@ -213,7 +274,7 @@ class Recompute(Method):
         t = self.rebuild()
         if t.is_cuda:
             torch.cuda.synchronize()
-        assert t.numel() == 16 * self.n
+        assert t.numel() == self.be.item_bytes * self.n
         y = self.be.challenge("raw", [t.data_ptr(), self.n], nonce, chains, length)
         del t
         return y
@@ -221,15 +282,106 @@ class Recompute(Method):
 
 class CPUCompute(Method):
     name, family, variant = "cpu_compute", "offload", "host-cpu"
-    notes = "x in host RAM; the host CPU computes f itself (kernels.cu compiled for the CPU, OpenMP over chains)."
 
-    def __init__(self, cpu_be, x):
+    def __init__(self, cpu_be, x, host_buf=None):
         super().__init__(cpu_be)
-        self.n = x.size // 16
-        self.h = self._buf(cpu_be.device(x.nbytes))
-        cpu_be.upload(self.h, x)
-        if not cpu_be.openmp:
-            self.notes += " Built without OpenMP (single thread)."
+        self.n = x.size // cpu_be.item_bytes
+        if host_buf is None:
+            host_buf = self._buf(cpu_be.device(x.nbytes))
+            cpu_be.upload(host_buf, x)
+        self.h = host_buf
+        self.notes = (f"x in host RAM; the host CPU computes f itself ({cpu_be.threads} threads, 32 chains interleaved "
+                      "per thread with prefetch, so many misses are in flight per core).")
+        self.extra = dict(cpu_threads=cpu_be.threads)
+        self.reader, self.args = "raw", [self.h.addr, self.n]
+
+
+# ---------------------------------------------------------------- masked state (PRD addendum v2)
+
+
+class MaskRegenPerRead(Method):
+    """Smart mask cheat: raw state compressed in GPU memory + the seed; each read decodes one line and
+    regenerates the mask only for the words it touches."""
+
+    name, family, variant = "mask_regen_perread", "mask", "smart"
+
+    def __init__(self, be, comp_raw: codec.Compressed, seed: int, rounds: int, stride=1):
+        super().__init__(be)
+        self.n, self.stride, self.mask_rounds = comp_raw.n_items, stride, rounds
+        self.reader, self.args = "comp_masked", [*_upload_comp(self, comp_raw), seed, rounds, self.n]
+        self.resident = comp_raw.nbytes
+        self.notes = (f"masked state R={rounds}: GPU holds the RAW state compressed (bf16 codec) + seed; "
+                      "each read decodes one line and regenerates its mask words on the fly.")
+
+
+class MaskRegenBulk(Method):
+    """PRD addendum C.3: raw state zstd-1 per 4 KB block in CPU RAM + seed. On challenge: decompress all,
+    copy to the GPU, regenerate the mask and XOR, run the honest kernel. Four parts timed separately."""
+
+    name, family, variant = "mask_regen_bulk", "mask", "bulk"
+    BLOCK = 4096
+
+    def __init__(self, be, x_raw, seed: int, rounds: int, frames=None):
+        import zstandard
+
+        super().__init__(be)
+        self.n, self.nbytes, self.seed, self.mask_rounds = x_raw.size // be.item_bytes, x_raw.nbytes, seed, rounds
+        if frames is None:
+            frames = compress_4k(x_raw)
+        self.frames = frames
+        self.dctx = zstandard.ZstdDecompressor()
+        self.stage = self._buf(be.host(x_raw.nbytes))  # pinned staging buffer
+        self.d = self._buf(be.device(x_raw.nbytes))  # preallocated (favourable to the cheater)
+        self.challenge_extra = x_raw.nbytes
+        self.parts = {"decompress_ms": [], "copy_ms": [], "mask_ms": [], "f_ms": []}
+        cbytes = sum(len(f) for f in frames)
+        self.extra = dict(zstd1_4k_ratio=x_raw.nbytes / cbytes, host_compressed_bytes=cbytes)
+        self.notes = (f"masked state R={rounds}: CPU RAM holds raw state zstd-1 in 4 KB blocks (ratio "
+                      f"{x_raw.nbytes / cbytes:.3f}) + seed; decompress, copy, regenerate mask on GPU, then f.")
+        try:
+            self.dctx.multi_decompress_to_buffer(self.frames[:2], decompressed_sizes=None, threads=1)
+            self.multi = True
+        except Exception:
+            self.multi = False
+
+    def _decompress(self):
+        view = self.stage.view
+        if self.multi:
+            res = self.dctx.multi_decompress_to_buffer(self.frames, threads=-1)
+            off = 0
+            for i in range(len(res)):
+                seg = res[i]
+                b = np.frombuffer(seg, np.uint8)
+                view[off : off + b.size] = b
+                off += b.size
+        else:
+            off = 0
+            for f in self.frames:
+                b = np.frombuffer(self.dctx.decompress(f), np.uint8)
+                view[off : off + b.size] = b
+                off += b.size
 
     def answer(self, nonce, chains, length):
-        return self.be.challenge("raw", [self.h.addr, self.n], nonce, chains, length)
+        be = self.be
+        t0 = time.perf_counter_ns()
+        self._decompress()
+        t1 = time.perf_counter_ns()
+        be.cp.cuda.runtime.memcpy(self.d.addr, self.stage.addr, self.nbytes, 1)
+        be.sync()
+        t2 = time.perf_counter_ns()
+        be.mask_apply(self.d.addr, self.nbytes // 4, self.seed, self.mask_rounds)
+        be.sync()
+        t3 = time.perf_counter_ns()
+        y = be.challenge("raw", [self.d.addr, self.n], nonce, chains, length)
+        t4 = time.perf_counter_ns()
+        for k, a, b in (("decompress_ms", t0, t1), ("copy_ms", t1, t2), ("mask_ms", t2, t3), ("f_ms", t3, t4)):
+            self.parts[k].append((b - a) / 1e6)
+        return y
+
+
+def compress_4k(x: np.ndarray, level: int = 1) -> list[bytes]:
+    import zstandard
+
+    z = zstandard.ZstdCompressor(level=level)
+    mv = memoryview(x)
+    return [z.compress(mv[o : o + MaskRegenBulk.BLOCK]) for o in range(0, x.size, MaskRegenBulk.BLOCK)]

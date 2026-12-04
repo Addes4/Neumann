@@ -1,10 +1,10 @@
 """Lossless bf16 codec with single-read random access, plus a compression-ratio report.
 
 A bf16 value is sign(1) | exponent(8) | mantissa(7). The 8 sign+mantissa bits are close to random, so we keep
-them raw. The exponent is highly skewed in real model state, so each block of 2^block_shift items gets a
-codebook of its 15 most frequent exponents and every value stores a 4-bit code; code 15 means "look it up in
-the exception table". A 16-byte item (8 values) becomes 12 bytes at a fixed offset, so the GPU decodes any
-item from one read. kernels.cu (struct Comp) is the GPU/CPU decoder; decode() below is the NumPy one.
+them raw. The exponent is highly skewed in real model state, so each block of lines gets a codebook of its 15
+most frequent exponents and every value stores a 4-bit code; code 15 means "look it up in the exception
+table". A line of V bf16 values (V = line bytes / 2) becomes a 1.5 V-byte record at a fixed offset, so the GPU
+decodes any line from one read. kernels.cu (struct Comp) is the GPU/CPU decoder; decode() below is NumPy's.
 """
 
 import lzma
@@ -16,19 +16,24 @@ import numpy as np
 
 from .ref import fmix64
 
-BLOCK_SHIFT = 16  # 65536 items = 1 MiB of raw state per codebook
+BLOCK_BYTES_LOG2 = 20  # one codebook per 1 MiB of raw state
 ESC = 15
+
+
+def default_block_shift(item_bytes: int) -> int:
+    return BLOCK_BYTES_LOG2 - (item_bytes.bit_length() - 1)
 
 
 @dataclass
 class Compressed:
-    items: np.ndarray  # uint8, 12 bytes per item
+    items: np.ndarray  # uint8, 1.5 * values-per-line bytes per line
     cb: np.ndarray  # uint8, 16 bytes per block (bytes 0..14 used)
     exc: np.ndarray  # uint64 hash table
     exc_mask: int
     block_shift: int
     n_items: int
     n_exc: int
+    item_bytes: int
 
     @property
     def nbytes(self) -> int:
@@ -41,36 +46,38 @@ def _split(v: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return e, sm
 
 
-def encode(x: np.ndarray, block_shift: int = BLOCK_SHIFT) -> Compressed:
-    assert x.dtype == np.uint8 and x.size % 16 == 0
-    n_items = x.size // 16
+def encode(x: np.ndarray, item_bytes: int, block_shift: int | None = None) -> Compressed:
+    assert x.dtype == np.uint8 and x.size % item_bytes == 0
+    V = item_bytes // 2  # bf16 values per line
+    if block_shift is None:
+        block_shift = default_block_shift(item_bytes)
+    n_items = x.size // item_bytes
     ipb = 1 << block_shift
     n_blocks = (n_items + ipb - 1) // ipb
-    items = np.empty((n_items, 12), np.uint8)
+    items = np.empty((n_items, V + V // 2), np.uint8)
     cb = np.zeros((n_blocks, 16), np.uint8)
     keys, exps = [], []
-    shifts = (np.arange(8, dtype=np.uint32) * 4)[None, :]
     v_all = x.view("<u2")
     for b in range(n_blocks):
         lo, hi = b * ipb, min(n_items, (b + 1) * ipb)
-        e, sm = _split(v_all[lo * 8 : hi * 8])
+        e, sm = _split(v_all[lo * V : hi * V])
         counts = np.bincount(e, minlength=256)
         top = np.argsort(-counts, kind="stable")[:ESC]
         lut = np.full(256, ESC, np.uint8)
         lut[top] = np.arange(ESC, dtype=np.uint8)
         cb[b, :ESC] = top
         codes = lut[e]
-        items[lo:hi, :8] = sm.reshape(-1, 8)
-        packed = np.bitwise_or.reduce(codes.reshape(-1, 8).astype(np.uint32) << shifts, axis=1).astype("<u4")
-        items[lo:hi, 8:] = packed.view(np.uint8).reshape(-1, 4)
+        items[lo:hi, :V] = sm.reshape(-1, V)
+        c2 = codes.reshape(-1, V)
+        items[lo:hi, V:] = c2[:, 0::2] | (c2[:, 1::2] << 4)  # value j -> nibble j (low nibble first)
         esc = np.flatnonzero(codes == ESC)
         if esc.size:
-            keys.append(esc.astype(np.uint64) + np.uint64(lo * 8))
+            keys.append(esc.astype(np.uint64) + np.uint64(lo * V))
             exps.append(e[esc])
     keys = np.concatenate(keys) if keys else np.zeros(0, np.uint64)
     exps = np.concatenate(exps) if exps else np.zeros(0, np.uint8)
     exc, mask = _build_table(keys, exps)
-    return Compressed(items.reshape(-1), cb.reshape(-1), exc, mask, block_shift, n_items, int(keys.size))
+    return Compressed(items.reshape(-1), cb.reshape(-1), exc, mask, block_shift, n_items, int(keys.size), item_bytes)
 
 
 def _build_table(keys: np.ndarray, exps: np.ndarray) -> tuple[np.ndarray, int]:
@@ -91,11 +98,14 @@ def _build_table(keys: np.ndarray, exps: np.ndarray) -> tuple[np.ndarray, int]:
 
 def decode(c: Compressed) -> np.ndarray:
     """NumPy decoder (verification only)."""
-    rec = c.items.reshape(c.n_items, 12)
-    sm = rec[:, :8].reshape(-1).astype(np.uint16)
-    packed = rec[:, 8:].copy().view("<u4").reshape(-1, 1)
-    codes = ((packed >> (np.arange(8, dtype=np.uint32) * 4)[None, :]) & 0xF).reshape(-1).astype(np.uint8)
-    blk = (np.arange(c.n_items * 8, dtype=np.int64) >> 3) >> c.block_shift
+    V = c.item_bytes // 2
+    rec = c.items.reshape(c.n_items, V + V // 2)
+    sm = rec[:, :V].reshape(-1).astype(np.uint16)
+    nib = rec[:, V:]
+    codes = np.empty((c.n_items, V), np.uint8)
+    codes[:, 0::2], codes[:, 1::2] = nib & 0xF, nib >> 4
+    codes = codes.reshape(-1)
+    blk = (np.arange(c.n_items * V, dtype=np.int64) // V) >> c.block_shift
     e = c.cb.reshape(-1, 16)[blk, np.minimum(codes, 14)].astype(np.uint16)
     esc = np.flatnonzero(codes == ESC)
     if esc.size:
@@ -121,10 +131,10 @@ def _sample(x: np.ndarray, nbytes: int, chunk: int = 1 << 20) -> np.ndarray:
     return np.concatenate([x[s : s + chunk] for s in starts])
 
 
-def exponent_entropy_bits(x: np.ndarray, block_shift: int = BLOCK_SHIFT) -> float:
+def exponent_entropy_bits(x: np.ndarray, block_bytes: int = 1 << BLOCK_BYTES_LOG2) -> float:
     """Mean order-0 entropy of the exponent byte, measured per codebook block (bits per value)."""
     v = x.view("<u2")
-    vpb = 8 << block_shift
+    vpb = block_bytes // 2
     total = 0.0
     for lo in range(0, v.size, vpb):
         e, _ = _split(v[lo : lo + vpb])
@@ -164,7 +174,7 @@ def report(x: np.ndarray, comp: Compressed | None, kind: str, sample_mb: int = 3
             f"ours; {comp.n_exc} exception values ({comp.n_exc / (raw / 2):.2e} of values), "
             f"table {comp.exc.nbytes} B, codebooks {comp.cb.nbytes} B",
         )
-        h = exponent_entropy_bits(x, comp.block_shift)
+        h = exponent_entropy_bits(x)
         rec(
             "bf16_exponent_entropy_bound",
             raw * (8 + h) / 16,
