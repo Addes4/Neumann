@@ -111,9 +111,20 @@ HD Item load_item(const u64* x, u64 i) {
 #define PREFETCH(p) __builtin_prefetch((const void*)(p))
 #endif
 
+#if defined(__CUDACC__)
+// One 16-byte quarter of a 64-byte line (for the lane-cooperative layout).
+HD ulonglong2 load_quarter(const u64* x, u64 i, u32 q) {
+  return __ldcg(reinterpret_cast<const ulonglong2*>(x + (u64)ITEM_U64 * i) + q);
+}
+#define QUARTER(...) HD ulonglong2 quarter(__VA_ARGS__) const
+#endif
+
 struct Raw {
   const u64* x;
   HD Item read(u64 i) const { return load_item(x, i); }
+#if defined(__CUDACC__)
+  QUARTER(u64 i, u32 q) { return load_quarter(x, i, q); }
+#endif
   HD void prefetch(u64 i) const { PREFETCH(x + (u64)ITEM_U64 * i); }
 };
 
@@ -124,6 +135,9 @@ struct Split {
   u64 n_dev;
   HD Item read(u64 i) const { return i < n_dev ? load_item(dev, i) : load_item(host, i - n_dev); }
   HD void prefetch(u64 i) const { PREFETCH(i < n_dev ? dev + (u64)ITEM_U64 * i : host + (u64)ITEM_U64 * (i - n_dev)); }
+#if defined(__CUDACC__)
+  QUARTER(u64 i, u32 q) { return i < n_dev ? load_quarter(dev, i, q) : load_quarter(host, i - n_dev, q); }
+#endif
 };
 
 // Exception table: open addressing, linear probing without wraparound (the table has a tail).
@@ -260,6 +274,37 @@ __device__ __forceinline__ void chain_kernel(const R& r, u64 n_items, u64 nonce,
   if ((threadIdx.x & 31) == 0 && h) atomicXor((u64*)y, h);
 }
 
+#if ITEM_U64 == 8
+// Lane-cooperative layout ("stride 4"): 4 lanes carry the same chain; each fetches one 16-byte quarter of the
+// line, so the 64-byte line is one coalesced request (instead of four from one thread), then the lanes share
+// the words by shuffles. Matters most for reads over PCIe (zero-copy).
+template <class R>
+__device__ __forceinline__ void chain_kernel_q4(const R& r, u64 n_items, u64 nonce, u64 C, u32 L, u64 out, u64 y) {
+  u64 t = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 c = t >> 2;
+  u32 q = threadIdx.x & 3, base = threadIdx.x & 28;
+  bool active = c < C;
+  u64 h = active ? chain_seed(nonce, c) : 0;
+  for (u32 s = 0; s < L; s++) {
+    ulonglong2 v = make_ulonglong2(0, 0);
+    if (active) v = r.quarter(item_index(h, n_items), q);
+    Item it;
+    UNROLL
+    for (int j = 0; j < 4; j++) {
+      it.w[2 * j] = __shfl_sync(0xffffffffu, v.x, base + j);
+      it.w[2 * j + 1] = __shfl_sync(0xffffffffu, v.y, base + j);
+    }
+    h = mix(h, it);
+  }
+  if (active && q == 0 && out) ((u64*)out)[c] = h;
+  h = (active && q == 0) ? h : 0;
+  UNROLL
+  for (int off = 16; off > 0; off >>= 1) h ^= __shfl_xor_sync(0xffffffffu, h, off);
+  if ((threadIdx.x & 31) == 0 && h) atomicXor((u64*)y, h);
+}
+#define RUNQ(r) chain_kernel_q4(r, n_items, nonce, C, L, out, y)
+#endif
+
 #define TAIL u64 nonce, u64 C, u32 L, u32 stride, u64 out, u64 y
 #define RUN(r) chain_kernel(r, n_items, nonce, C, L, stride, out, y)
 
@@ -276,6 +321,22 @@ extern "C" __global__ void k_split(u64 dev, u64 host, u64 n_dev, u64 n_items, TA
   r.n_dev = n_dev;
   RUN(r);
 }
+
+#if ITEM_U64 == 8
+extern "C" __global__ void k_raw_q4(u64 x, u64 n_items, TAIL) {
+  Raw r;
+  r.x = (const u64*)x;
+  RUNQ(r);
+}
+
+extern "C" __global__ void k_split_q4(u64 dev, u64 host, u64 n_dev, u64 n_items, TAIL) {
+  Split r;
+  r.dev = (const u64*)dev;
+  r.host = (const u64*)host;
+  r.n_dev = n_dev;
+  RUNQ(r);
+}
+#endif
 
 extern "C" __global__ void k_comp(COMP_ARGS, u64 n_items, TAIL) {
   MAKE_COMP(r);

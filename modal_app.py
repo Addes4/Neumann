@@ -1,14 +1,26 @@
-"""Run the benchmark on a Modal GPU.
+"""Run the benchmark on Modal GPUs.
 
-    modal run modal_app.py::smoke                      # GPU kernel tests on a T4
-    modal run modal_app.py --gpu T4 --args "--profile t4"
-    modal run modal_app.py --gpu H100 --args "--profile h100"
+Pick the smallest command that answers your question:
 
-Results come back into ./results/. Model downloads are cached in a Modal volume.
+    modal run modal_app.py::smoke                       # ~2 min   GPU kernel tests on a T4
+    modal run modal_app.py::quick                       # ~3-4 min --quick bench (small state, few points) on one T4
+    modal run modal_app.py::quick --args "--states kv --phases sweep --methods honest,compress_perread"
+    modal run --detach modal_app.py::sweep              # full t4 profile, split over ~13 T4s running in parallel
+    modal run modal_app.py::pull                        # fetch + merge the latest sweep (works mid-run too)
+    modal run --detach modal_app.py::sweep --gpu H100 --profile h100 --memory 196608 --cpu 16
+    modal run modal_app.py::main --gpu T4 --args "--profile t4"   # old way: everything serially on one GPU
+
+Every shard writes its JSON to the `neumann-results` volume as it goes (committed every 30 s), so a lost
+connection loses nothing: `pull` merges whatever is there. Merged results land in results/ (and results/latest.json,
+which the front end reads). Quick runs land in results/quick/ and never touch results/latest.json.
+Model downloads and built state are cached in the `neumann-cache` volume.
 """
 
 import shlex
 import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 import modal
@@ -22,10 +34,12 @@ base = (
 full = base.pip_install("torch", index_url="https://download.pytorch.org/whl/cu128").pip_install(
     "transformers", "accelerate", "huggingface_hub"
 )
-IGNORE = [".venv", ".git", "results", "**/__pycache__", ".pytest_cache"]
+IGNORE = [".venv", ".git", "results", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
 smoke_image = base.add_local_dir(".", "/repo", ignore=IGNORE)
 full_image = full.add_local_dir(".", "/repo", ignore=IGNORE)
 cache = modal.Volume.from_name("neumann-cache", create_if_missing=True)
+results_vol = modal.Volume.from_name("neumann-results", create_if_missing=True)
+LOCAL_PY = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3"
 
 
 @app.function(gpu="T4", image=smoke_image, timeout=900)
@@ -40,24 +54,151 @@ def smoke():
     print(smoke_remote.remote())
 
 
-@app.function(gpu="T4", image=full_image, timeout=3 * 3600, memory=65536, cpu=8, volumes={"/cache": cache})
-def bench_remote(args: str, commit: str = "") -> dict:
-    env = {"HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann", "PYTHONUNBUFFERED": "1",
-           "NEUMANN_GIT_COMMIT": commit}
+@app.function(gpu="T4", image=full_image, timeout=3 * 3600, memory=65536, cpu=8,
+              volumes={"/cache": cache, "/results": results_vol})
+def bench_remote(args: str, commit: str = "", group: str = "", shard: str = "") -> dict:
     import os
 
-    env = {**os.environ, **env}
-    cmd = ["python", "-m", "neumann.bench", *shlex.split(args), "--out", "/tmp/results"]
-    subprocess.run(cmd, cwd="/repo", env=env, check=False)
-    cache.commit()
-    return {p.name: p.read_bytes() for p in Path("/tmp/results").glob("*") if p.is_file()}
+    out = Path("/results") / group / (shard or "all") if group else Path("/tmp/results")
+    out.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
+           "NEUMANN_STATE_CACHE": "/cache/state", "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit,
+           # in a sweep only one shard per state writes the (GB-sized) state cache, so shards don't all upload it
+           "NEUMANN_STATE_CACHE_WRITE": "1" if not group or shard.endswith("-honest") else "0"}
+    stop = threading.Event()
+
+    def committer():  # partial results become visible to `pull` while the shard runs
+        while not stop.wait(30):
+            try:
+                results_vol.commit()
+            except Exception as e:
+                print("results commit failed:", repr(e), flush=True)
+
+    t = threading.Thread(target=committer, daemon=True)
+    if group:
+        t.start()
+    cmd = ["python", "-m", "neumann.bench", *shlex.split(args), "--out", str(out)]
+    print(f"[{shard or 'bench'}]", " ".join(cmd), flush=True)
+    try:
+        subprocess.run(cmd, cwd="/repo", env=env, check=False)
+    finally:
+        stop.set()
+        cache.commit()
+        if group:
+            results_vol.commit()
+    keep = (lambda p: p.suffix == ".json" and p.name != "latest.json") if group else (lambda p: True)
+    return {p.name: p.read_bytes() for p in out.glob("*") if p.is_file() and keep(p)}
+
+
+def _commit() -> str:
+    c = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "neumann"], capture_output=True, text=True).stdout.strip()
+    return c + ("-dirty" if dirty else "")
+
+
+def _merge(paths, out: Path, latest: bool):
+    cmd = [LOCAL_PY, "-m", "neumann.merge", *map(str, paths), "--out", str(out)] + ([] if latest else ["--no-latest"])
+    subprocess.run(cmd, check=False)
+
+
+# One run, split by phase and method family. Every shard proves correctness first and pairs each cheater run with
+# an honest run on the same GPU and nonce, so shards don't depend on each other.
+FAMILIES = {
+    "honest": "--phases calib,sweep --methods honest",
+    "offload": "--phases sweep --methods offload_zerocopy,offload_naive,offload_swapin",
+    "compress": "--phases sweep --methods compress_perread,compress_bulk",
+    "cpu": "--phases sweep --methods cpu_compute,hybrid_offload_zerocopy,hybrid_compress_perread",
+    "partial": "--phases partial",
+    "mask-lo": "--phases mask --mask-rounds 1,4",
+    "mask-hi": "--phases mask --mask-rounds 16,64",
+}
+
+
+def shard_plan(states: str, quick: bool, only: str = "") -> list[tuple[str, str]]:
+    plan = []
+    for k in states.split(","):
+        for fam, args in FAMILIES.items():
+            if quick and fam == "mask-hi":
+                continue
+            if quick and fam == "mask-lo":
+                args = "--phases mask"  # the quick profile's own single mask round
+            if fam == "honest" and k == "kv":
+                args = args.replace("calib,sweep", "calib,sweep,recompute")
+            plan.append((f"{k}-{fam}", f"--states {k} {args}"))
+    if only:
+        want = set(only.split(","))
+        plan = [p for p in plan if p[0] in want or p[0].split("-", 1)[1] in want]
+    return plan
 
 
 @app.local_entrypoint()
-def main(gpu: str = "T4", args: str = "--profile t4"):
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "neumann"], capture_output=True, text=True).stdout.strip()
-    files = bench_remote.with_options(gpu=gpu).remote(args, commit + ("-dirty" if dirty else ""))
+def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quick: bool = False, only: str = "",
+          extra: str = "", memory: int = 65536, cpu: float = 8.0, tag: str = ""):
+    """Fan one run out over parallel GPUs, then merge. --only kv-offload,partial reruns just those shards."""
+    group = f"{time.strftime('%Y%m%dT%H%M%S')}_{gpu}_{profile}{'_quick' if quick else ''}{('_' + tag) if tag else ''}"
+    plan = shard_plan(states, quick, only)
+    commit = _commit()
+    flags = f"--profile {profile}{' --quick' if quick else ''} {extra}".strip()
+    print(f"group {group}: {len(plan)} shards on {gpu}: {', '.join(n for n, _ in plan)}")
+    print(f"if this terminal dies, results are still on the volume:  modal run modal_app.py::pull --group {group}")
+    local = Path("results") / "shards" / group
+    local.mkdir(parents=True, exist_ok=True)
+    fn = bench_remote.with_options(gpu=gpu, memory=memory, cpu=cpu)
+    calls = [(f"{flags} --shard {name} {args}", commit, group, name) for name, args in plan]
+    t0, done = time.time(), 0
+    for files in fn.starmap(calls, order_outputs=False, return_exceptions=True):
+        done += 1
+        if isinstance(files, BaseException):
+            print(f"[{done}/{len(plan)}] shard failed: {files!r}")
+            continue
+        for name, data in files.items():
+            (local / name).write_bytes(data)
+        print(f"[{done}/{len(plan)}] {time.time() - t0:5.0f}s  {', '.join(files)}")
+    _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if quick else ""), latest=not quick)
+
+
+@app.local_entrypoint()
+def pull(group: str = ""):
+    """Download a sweep's shard JSONs from the volume (finished or not) and merge them."""
+    if not group:
+        groups = sorted(e.path.strip("/") for e in results_vol.listdir("/") if e.type == modal.volume.FileEntryType.DIRECTORY)
+        if not groups:
+            sys.exit("no sweeps on the neumann-results volume yet")
+        group = groups[-1]
+    local = Path("results") / "shards" / group
+    local.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for e in results_vol.listdir(f"/{group}", recursive=True):
+        if e.path.endswith(".json") and not e.path.endswith("latest.json"):
+            (local / Path(e.path).name).write_bytes(b"".join(results_vol.read_file(e.path)))
+            n += 1
+    print(f"group {group}: {n} shard file(s) -> {local}")
+    if n:
+        _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if "_quick" in group else ""),
+               latest="_quick" not in group)
+
+
+@app.local_entrypoint()
+def quick(gpu: str = "T4", profile: str = "t4", args: str = "--states kv"):
+    """One container, --quick profile: for checking a change on a real GPU in a few minutes."""
+    files = bench_remote.with_options(gpu=gpu).remote(f"--profile {profile} --quick {args}", _commit())
+    out = Path("results") / "quick"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        if name != "latest.json":
+            (out / name).write_bytes(data)
+            print("wrote", out / name)
+    js = [out / n for n in files if n.endswith(".json") and n != "latest.json"]
+    if js:
+        subprocess.run([LOCAL_PY, "-c", "import json,sys; from neumann import report; "
+                        "print(report.summary(json.load(open(sys.argv[1]))))", str(js[0])], check=False)
+
+
+@app.local_entrypoint()
+def main(gpu: str = "T4", args: str = "--profile t4", memory: int = 65536, cpu: float = 8.0):
+    """Everything serially in one container (the original runner)."""
+    fn = bench_remote.with_options(gpu=gpu, memory=memory, cpu=cpu)
+    files = fn.remote(args, _commit())
     out = Path("results")
     out.mkdir(exist_ok=True)
     for name, data in files.items():

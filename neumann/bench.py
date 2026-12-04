@@ -44,6 +44,10 @@ PROFILES = {
                  chains=["fill", "warps"], lengths=[0, 16, 64, 256, 1024], runs=30, honest_runs=200,
                  partial_length=256, fractions=[0.0, 0.5, 0.75, 0.9, 0.95, 0.99], mask_rounds=[1, 4, 16, 64]),
 }
+# --quick: same code paths, smaller state and fewer points. For iterating on a GPU in a few minutes; never headline numbers.
+QUICK = dict(lengths=[0, 64, 256], runs=10, honest_runs=50, max_seconds=2.0, honest_max_seconds=2.0, warmup_s=0.1,
+             fractions=[0.0, 0.9], mask_rounds=[4], hybrid_shares=[0.1], comp_offload_fractions=[0.1], max_state_mb=512)
+PHASES = ["calib", "sweep", "partial", "mask", "recompute"]
 SWEEP_METHODS = ["honest", "offload_zerocopy", "offload_naive", "offload_swapin", "compress_perread",
                  "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy", "hybrid_compress_perread"]
 GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy", "hybrid_compress_perread"}
@@ -103,7 +107,8 @@ def collect_env(be, cpu_be) -> dict:
                    nvidia_smi=_run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,clocks.max.sm,"
                                     "clocks.max.mem,pcie.link.gen.max,pcie.link.width.max,pcie.link.gen.current,"
                                     "pcie.link.width.current,power.limit", "--format=csv,noheader"]),
-                   nvidia_smi_topo=_run(["nvidia-smi", "topo", "-m"]))
+                   nvidia_smi_topo=_run(["nvidia-smi", "topo", "-m"]),
+                   gpu_uuid=_run(["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"]))
         try:
             env["l2_fetch_granularity_bytes"] = cp.cuda.runtime.deviceGetLimit(0x05)
         except Exception:
@@ -121,8 +126,39 @@ def gpu_snapshot():
 # ---------------------------------------------------------------- state
 
 
-def build_state(kind, prof, be):
-    """Return (x as host uint8 array, info dict, rebuild function or None, model or None)."""
+def _state_cache_path(kind, prof):
+    root = os.environ.get("NEUMANN_STATE_CACHE")
+    if not root:
+        return None
+    key = f"{kind}_{prof['model'].replace('/', '--')}_{prof['kv_seqs']}x{prof['seq_len']}_max{prof['max_state_mb']}"
+    return Path(root) / key
+
+
+def build_state(kind, prof, be, need_rebuild=False):
+    """Return (x as host uint8 array, info dict, rebuild function or None, model or None).
+
+    If NEUMANN_STATE_CACHE is set, the state's bytes are cached there (x.npy + info.json) and reused by later
+    runs with the same model and size, unless a rebuild function is needed (the recompute cheat)."""
+    cp = _state_cache_path(kind, prof)
+    if cp is not None and not need_rebuild and (cp / "info.json").exists():
+        x = np.load(cp / "x.npy")
+        info = json.loads((cp / "info.json").read_text())
+        info["state_cache"] = "hit"
+        return x, info, None, None
+    x, info, rebuild, model = _build_state(kind, prof, be)
+    if cp is not None and os.environ.get("NEUMANN_STATE_CACHE_WRITE", "1") == "1":
+        try:
+            cp.mkdir(parents=True, exist_ok=True)
+            np.save(cp / "x.tmp.npy", x)
+            os.replace(cp / "x.tmp.npy", cp / "x.npy")
+            (cp / "info.json").write_text(json.dumps(info))
+        except OSError as e:
+            log("state cache write failed:", repr(e))
+    info["state_cache"] = "miss"
+    return x, info, rebuild, model
+
+
+def _build_state(kind, prof, be):
     import torch
 
     from . import state
@@ -243,6 +279,10 @@ def main(argv=None):
     ap.add_argument("--item-bytes", type=int, default=None, choices=[16, 64])
     ap.add_argument("--mask-rounds", default=None, help="comma list; 0 or empty disables the masked phase")
     ap.add_argument("--mask-seed", type=lambda v: int(v, 0), default=None)
+    ap.add_argument("--phases", default=",".join(PHASES), help="comma list of " + ",".join(PHASES) +
+                    " (correctness always runs)")
+    ap.add_argument("--quick", action="store_true", help="small state, few points: for iterating, not for headline numbers")
+    ap.add_argument("--shard", default="", help="name of this shard when one run is split over several GPUs")
     ap.add_argument("--no-partial", action="store_true")
     ap.add_argument("--no-recompute", action="store_true")
     ap.add_argument("--model", default=None)
@@ -251,6 +291,10 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     prof = dict(PROFILES[a.profile])
+    if a.quick:
+        prof.update(QUICK, kv_seqs=max(2, prof["kv_seqs"] // 3))
+        if a.profile == "cpu":
+            prof["max_state_mb"] = PROFILES["cpu"]["max_state_mb"]
     for k, v in (("chains", a.chains and a.chains.split(",")), ("runs", a.runs), ("model", a.model),
                  ("item_bytes", a.item_bytes), ("mask_seed", a.mask_seed),
                  ("lengths", a.lengths and [int(v) for v in a.lengths.split(",")]),
@@ -259,7 +303,15 @@ def main(argv=None):
             prof[k] = v
     if a.mask_rounds is not None and not prof.get("mask_rounds"):
         prof["mask_rounds"] = []
-    method_names = a.methods.split(",")
+    method_names = [m for m in a.methods.split(",") if m]
+    a.phase_set = {p for p in a.phases.split(",") if p}
+    if a.no_partial:
+        a.phase_set.discard("partial")
+    if a.no_recompute:
+        a.phase_set.discard("recompute")
+    bad = a.phase_set - set(PHASES)
+    if bad:
+        ap.error(f"unknown phases {sorted(bad)}; choose from {PHASES}")
     ib = prof["item_bytes"]
 
     from .backend import CPUBackend, GPUBackend
@@ -270,8 +322,10 @@ def main(argv=None):
     log("env:", json.dumps({k: v for k, v in env.items() if k not in ("kernels", "nvidia_smi_topo")}))
     created = dt.datetime.now(dt.timezone.utc)
     gpu_slug = env["gpu"].split("(")[0].strip().replace(" ", "-").replace("NVIDIA-", "") if be.kind == "gpu" else "cpu"
-    run_id = f"{created:%Y%m%dT%H%M%SZ}_{gpu_slug}_{a.profile}{('_' + a.tag) if a.tag else ''}"
+    run_id = (f"{created:%Y%m%dT%H%M%SZ}_{gpu_slug}_{a.profile}{'_quick' if a.quick else ''}"
+              f"{('_' + a.tag) if a.tag else ''}{('_' + a.shard) if a.shard else ''}")
     res = dict(schema_version=SCHEMA_VERSION, run_id=run_id, created_utc=created.isoformat(), profile=a.profile,
+               quick=a.quick, shard=a.shard or None, phases=sorted(a.phase_set),
                env=env, config=dict(prof, methods=method_names, naive_max_length=NAIVE_MAX_LENGTH,
                                     codec_block_bytes=1 << codec.BLOCK_BYTES_LOG2),
                states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
@@ -324,7 +378,8 @@ def main(argv=None):
 def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
     log(f"=== state: {kind}")
     ib = prof["item_bytes"]
-    x, info, rebuild, model = build_state(kind, prof, be)
+    P = a.phase_set
+    x, info, rebuild, model = build_state(kind, prof, be, need_rebuild=kind == "kv" and "recompute" in P)
     n_items = x.size // ib
     info.update(kind=kind, bytes=int(x.size), n_items=int(n_items))
     log(f"state {kind}: {x.size / 2**20:.1f} MiB, {info}")
@@ -405,7 +460,7 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
         return rec
 
     # ------------------------------------------------ calibration: random-read ceiling (GPU)
-    if be.kind == "gpu":
+    if be.kind == "gpu" and "calib" in P:
         def calib():
             for C in chain_list:
                 for L in [v for v in prof["lengths"] if v > 0]:
@@ -422,7 +477,7 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
                                                reads_per_s=C * L / (st["median"] / 1e3),
                                                notes="not a prover: same C x L random line reads, independent addresses "
                                                      "(the GPU's random-read ceiling for this state)"))
-                    log(f"  gather_ceiling C={C} L={L}: {st['median']:.3f} ms ({C * L / st['median'] / 1e3:.3g} reads/s)")
+                    log(f"  gather_ceiling C={C} L={L}: {st['median']:.3f} ms ({C * L / (st['median'] / 1e3):.3g} reads/s)")
         guarded("calibration", calib, base)
 
     # ------------------------------------------------ sweep over chain length
@@ -440,18 +495,27 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
                 best = s
         return best, scan
 
-    for name in method_names:
+    for name in (method_names if "sweep" in P else []):
         if name in GPU_ONLY and be.kind != "gpu":
             res["skipped"].append(dict(base, method=name, reason="GPU-only method; CPU mode"))
             continue
 
         def sweep(name=name):
             m = honest if name == "honest" else make_method(name, be, cpu_be, x, xh, comp, rebuild)
+            coop = be.kind == "gpu" and ib == 64 and name in ("honest", "offload_zerocopy", "hybrid_offload_zerocopy")
+            if coop and name == "hybrid_offload_zerocopy":
+                m.stride = 4  # zero-copy with 4-lane line fetch (one coalesced request per line)
             try:
                 for C in chain_list:
                     for L in prof["lengths"]:
                         if name == "offload_naive" and L > NAIVE_MAX_LENGTH:
                             continue
+                        if coop and name in ("honest", "offload_zerocopy"):
+                            v = honest_variant(be, honest, 4) if name == "honest" else m
+                            if name == "offload_zerocopy":
+                                m.stride = 4
+                            run_point(v, C, L)
+                            m.stride = 1
                         if name.startswith("hybrid_"):
                             if L == 0:
                                 continue
@@ -470,9 +534,18 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
         guarded(f"sweep {name}", sweep, base)
 
     # ------------------------------------------------ partial cheating curve
-    if not a.no_partial:
-        def strides(C):  # one chain per warp only if every chain still gets a resident warp
-            return [1, 32] if be.kind == "gpu" and C * 32 <= be.sm_count * be.max_threads_per_sm else [1]
+    if "partial" in P:
+        def strides(C, fam=None):
+            """1 = chain per thread; 4 = 4-lane line fetch (raw/split readers, 64-byte lines); 32 = chain per warp,
+            only if every chain still gets a resident warp."""
+            if be.kind != "gpu":
+                return [1]
+            out = [1]
+            if ib == 64 and fam in (None, "partial_offload"):
+                out.append(4)
+            if C * 32 <= be.sm_count * be.max_threads_per_sm:
+                out.append(32)
+            return out
 
         def ensure_honest():
             have = {(r["chains"], r["chain_length"], r["stride"]) for r in res["records"]
@@ -480,8 +553,9 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
             for C in chain_list:
                 if (C, L_part, 1) not in have:
                     run_point(honest, C, L_part)
-                if 32 in strides(C) and (C, L_part, 32) not in have:
-                    run_point(honest_stride32(be, honest), C, L_part)
+                for s in strides(C):
+                    if s != 1 and (C, L_part, s) not in have:
+                        run_point(honest_variant(be, honest, s), C, L_part)
 
         guarded("partial honest baselines", ensure_honest, base)
         jobs = [("partial_offload", dict(honest_fraction=f)) for f in prof["fractions"]]
@@ -492,7 +566,7 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
                 m = make_method(fam, be, cpu_be, x, xh, comp, rebuild, **kw)
                 try:
                     for C in chain_list:
-                        for s in strides(C):
+                        for s in strides(C, fam):
                             m.stride = s
                             run_point(m, C, L_part)
                 finally:
@@ -501,12 +575,12 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
             guarded(f"partial {fam} {kw}", part, base)
 
     # ------------------------------------------------ masked state (PRD addendum v2, M4b)
-    if prof.get("mask_rounds"):
+    if prof.get("mask_rounds") and "mask" in P:
         guarded("masked phase", lambda: masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res,
                                                      run_point, guarded), base)
 
     # ------------------------------------------------ recompute (KV only, last)
-    if rebuild is not None and not a.no_recompute:
+    if rebuild is not None and "recompute" in P:
         def rec():
             old = dict(prof)
             prof.update(runs=5, warmup=1, warmup_s=0.0)
@@ -647,11 +721,12 @@ def make_method(name, be, cpu_be, x, xh, comp, rebuild, **kw):
     raise KeyError(name)
 
 
-def honest_stride32(be, honest):
-    """Honest kernel with one chain per warp: the reference point for the stride-32 partial curve."""
+def honest_variant(be, honest, stride):
+    """Honest kernel in another thread layout (same buffer): stride 4 = 4-lane line fetch, 32 = chain per warp."""
     m = M.Method(be)
-    m.name, m.family, m.variant, m.stride = "honest", "honest", "gpu-resident, one chain per warp", 32
-    m.notes = "honest kernel with one chain per warp (reference for stride-32 cheats)"
+    layout = {4: "4 lanes per line fetch", 32: "one chain per warp"}[stride]
+    m.name, m.family, m.variant, m.stride = "honest", "honest", f"gpu-resident, {layout}", stride
+    m.notes = f"honest kernel, {layout}; the honest baseline at each point is the fastest layout"
     m.resident = honest.resident
     m.reader, m.args = honest.reader, honest.args
     return m

@@ -66,6 +66,8 @@ class GPUBackend:
         self.mod = cp.RawModule(code=SRC, options=("--std=c++17", f"-DITEM_U64={item_bytes // 8}"))
         names = ["k_" + r for r in READERS] + ["k_decompress", "k_seed_index", "k_mix_index", "k_mask_apply",
                                                "k_mask_gen", "k_mask_stream", "k_gather"]
+        if item_bytes == 64:
+            names += ["k_raw_q4", "k_split_q4"]
         self.fn = {n: self.mod.get_function(n) for n in names}
         self.y = cp.zeros(1, dtype=cp.uint64)
         self.y_host = cupyx.empty_pinned((1,), dtype=np.uint64)
@@ -162,12 +164,15 @@ class GPUBackend:
         return self.result()
 
     def launch(self, reader: str, args, nonce: int, chains: int, length: int, stride: int = 1, out: int = 0):
+        """stride 1: one chain per thread. stride 32: one chain per warp (31 lanes idle). stride 4: four lanes
+        cooperate on each chain's 64-byte line fetch (raw and split readers, 64-byte lines only)."""
+        name = "k_" + reader + ("_q4" if stride == 4 else "")
         block = self.block_for(chains * stride)
         self.last_block = block
         grid = (chains * stride + block - 1) // block
         tail = [np.uint64(nonce), np.uint64(chains), np.uint32(length), np.uint32(stride), np.uint64(out),
                 np.uint64(self.y.data.ptr)]
-        self.fn["k_" + reader]((max(grid, 1),), (block,), tuple(_cast(READERS[reader], args) + tail))
+        self.fn[name]((max(grid, 1),), (block,), tuple(_cast(READERS[reader], args) + tail))
 
     def result(self) -> int:
         self.y.get(out=self.y_host)  # waits for the kernel, copies 8 bytes

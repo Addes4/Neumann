@@ -225,10 +225,15 @@ def plots(res: dict, out_dir) -> list[Path]:
     for i, kind in enumerate(kinds):
         for j, C in enumerate(chains):
             ax = axes[i][j]
-            sel = [r for r in sweep if r["state_kind"] == kind and r["chains"] == C and r["stride"] == 1
+            sel = [r for r in sweep if r["state_kind"] == kind and r["chains"] == C
                    and r["method"] in STYLE and r["chain_length"] > 0]
             for m, (color, marker) in STYLE.items():
-                pts = sorted((r for r in sel if r["method"] == m), key=lambda r: r["chain_length"])
+                best = {}  # fastest layout (stride) per chain length
+                for r in sel:
+                    if r["method"] == m and (r["chain_length"] not in best
+                                             or r["timing_ms"]["median"] < best[r["chain_length"]]["timing_ms"]["median"]):
+                        best[r["chain_length"]] = r
+                pts = [best[k] for k in sorted(best)]
                 if not pts:
                     continue
                 Ls = [r["chain_length"] for r in pts]
@@ -246,7 +251,7 @@ def plots(res: dict, out_dir) -> list[Path]:
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
             ax.set_xlabel("chain length L (dependent reads per chain)")
-            ax.set_ylabel("response time, ms (median; band = p5..p95)")
+            ax.set_ylabel("response time, ms (median; band = p5..p95; best layout)")
             ax.set_title(f"{gpu}: {kind} state, {C} chains" + (f" ({reg}-bound)" if reg else ""), fontsize=10)
             ax.grid(True, which="both", alpha=0.25)
             ax.legend(fontsize=7, loc="upper left")
@@ -356,10 +361,107 @@ def summary(res: dict) -> str:
     return "\n".join(lines)
 
 
+def _f(v, d=3):
+    return "–" if v is None else f"{v:.{d}f}"
+
+
+def markdown(res: dict) -> str:
+    """Tables for the README, generated from one results file (every number traceable to res['run_id'])."""
+    a, env = res.get("analysis", {}), res["env"]
+    gpu = env.get("gpu", "?")
+    out = [f"_Run `{res['run_id']}` on **{gpu}** (driver/CUDA {env.get('cuda_driver')}/{env.get('cuda_runtime')}, "
+           f"commit `{(env.get('git_commit') or '?')[:12]}`, {env.get('item_bytes')}-byte lines). "
+           f"{a.get('hardware_assumption', '')}._", ""]
+    recs = res["records"]
+    for st in res["states"]:
+        out.append(f"- **{st['kind']}** state: {st['model']}, {st['bytes'] / 2**30:.2f} GiB, dtype {st.get('dtype')}"
+                   + (f", {st['tokens']} tokens of {st['text_source']}" if st.get("tokens") else ""))
+    out += ["", f"**Compression ratios on {gpu} run** (raw = original bytes / compressed bytes; masked = after the mask)", "",
+            "| state | mask R | codec | ratio | GPU memory freed | random access on GPU |", "|---|---|---|---|---|---|"]
+    for c in res["compression"]:
+        if "ratio" in c:
+            out.append(f"| {c['state_kind']} | {c.get('mask_rounds', 0)} | {c['codec']}{' (sample)' if c.get('on_sample') else ''} | "
+                       f"{c['ratio']:.3f} | {100 * c['freed_fraction']:.1f}% | {'yes' if c.get('random_access_on_gpu') else 'no'} |")
+    fo = {(f["state_kind"], f["chains"]): f["honest_median_ms_at_L0"] for f in a.get("fixed_overhead", []) if not f["mask_rounds"]}
+    out += ["", f"**Deadline window on {gpu}** (honest edge = p99 of 200 runs; cheater edge = p5; gap = cheater edge − honest edge)", "",
+            "| state | chains | regime | L | honest median | honest p99 | fastest full cheat | its p5 | gap | window at 0.5 ms RTT uncertainty |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+    for w in a.get("windows", []):
+        if w["mask_rounds"] or "gap_ms" not in w:
+            continue
+        out.append(f"| {w['state_kind']} | {w['chains']} | {w['regime'] or ''} | {w['chain_length']} | {_f(w['honest_median_ms'])} | "
+                   f"{_f(w['honest_edge_ms'])} | {w['best_full_cheat']} ({100 * w['best_full_cheat_freed_fraction']:.0f}% freed) | "
+                   f"{_f(w['best_full_cheat_p5_ms'])} | {_f(w['gap_ms'])} | {'yes' if w['window_exists'][str(RTT_MS)] else 'no'}"
+                   f"{' (overhead-dominated)' if w['overhead_dominated'] else ''} |")
+    out += ["", "Fixed per-challenge overhead (honest, L = 0): " + ", ".join(
+        f"{k[0]} C={k[1]}: {v * 1000:.1f} µs" for k, v in sorted(fo.items()))]
+    L = res["config"].get("partial_length")
+    out += ["", f"**Every cheat at L = {L} on {gpu}** (extra = median of paired per-nonce differences vs honest)", "",
+            "| state | chains | method | stride | memory freed | median ms | p5 ms | extra ms | slowdown | y matches |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in sorted((r for r in recs if r.get("chain_length") == L and not r.get("mask_rounds")
+                     and r["method"] not in NOT_PROVERS), key=lambda r: (r["state_kind"], r["chains"], r["gpu_mem_freed_fraction"])):
+        ex = r.get("extra_ms_vs_honest", {}).get("median")
+        out.append(f"| {r['state_kind']} | {r['chains']} | {_label(r)} | {r['stride']} | {100 * r['gpu_mem_freed_fraction']:.1f}% | "
+                   f"{_f(r['timing_ms']['median'])} | {_f(r['timing_ms']['p5'])} | {_f(ex)} | "
+                   f"{_f(r.get('slowdown_vs_honest'), 2)}x | {r['y_matches_honest']} |")
+    out += ["", f"**Cheat budget on {gpu}**: most GPU memory any valid cheat frees while its p95 ≤ deadline "
+            "(deadline = honest p99 × (1 + slack) + network uncertainty)", "",
+            "| state | chains | L | slack | net ms | max memory freed | by |", "|---|---|---|---|---|---|---|"]
+    for b in a.get("cheat_budget", []):
+        if b["mask_rounds"] or b["chain_length"] != L:
+            continue
+        for row in b["rows"]:
+            if row["slack"] in (0.0, 0.25, 1.0):
+                out.append(f"| {b['state_kind']} | {b['chains']} | {b['chain_length']} | {row['slack']} | {row['net_ms']} | "
+                           f"{100 * row['max_freed_fraction']:.1f}% | {row['by']} |")
+    thr = [r for r in recs if r["method"] == "mask_throughput"]
+    if thr:
+        out += ["", f"**Masked state on {gpu}** (L = {L})", "",
+                "| state | R | mask GB/s | % of theoretical memory BW | honest p99 ms | mask_regen_perread p5 ms | mask_regen_bulk p5 ms |",
+                "|---|---|---|---|---|---|---|"]
+        for t in sorted(thr, key=lambda r: (r["state_kind"], r["mask_rounds"])):
+            def p(method, stat):
+                rr = [r for r in recs if r["method"] == method and r["state_kind"] == t["state_kind"]
+                      and r.get("mask_rounds") == t["mask_rounds"] and r.get("stride") == 1]
+                if not rr:
+                    return "–"
+                C0 = max(r["chains"] for r in rr)
+                r = next(r for r in rr if r["chains"] == C0)
+                return _f(r["timing_ms"][stat])
+            out.append(f"| {t['state_kind']} | {t['mask_rounds']} | {t['mask_throughput_GBps']:.1f} | "
+                       f"{100 * t['mask_vs_hbm']:.0f}% | {p('honest', 'p99')} | {p('mask_regen_perread', 'p5')} | "
+                       f"{p('mask_regen_bulk', 'p5')} |")
+        out += [""] + [f"- `{m['line']}`" for m in a.get("mask_window", [])]
+    g = [r for r in recs if r["method"] == "gather_ceiling"]
+    if g:
+        out += ["", f"**Honest kernel vs the random-read ceiling on {gpu}** (ceiling = same reads with independent addresses)", "",
+                "| state | chains | L | honest reads/s | ceiling reads/s | honest / ceiling |", "|---|---|---|---|---|---|"]
+        hon = {(r["state_kind"], r["chains"], r["chain_length"]): r for r in recs
+               if r["method"] == "honest" and r["stride"] == 1 and not r.get("mask_rounds")}
+        for r in g:
+            h = hon.get((r["state_kind"], r["chains"], r["chain_length"]))
+            if h:
+                hr = r["chains"] * r["chain_length"] / (h["timing_ms"]["median"] / 1e3)
+                out.append(f"| {r['state_kind']} | {r['chains']} | {r['chain_length']} | {hr:.3g} | {r['reads_per_s']:.3g} | "
+                           f"{hr / r['reads_per_s']:.2f} |")
+    if res.get("errors"):
+        out += ["", "**Errors during this run** (these parts produced no numbers):", ""] + [
+            f"- {e['what']}: `{e['error'][:200]}`" for e in res["errors"]]
+    sk = [s_ for s_ in res.get("skipped", []) if "CPU mode" not in s_["reason"]]
+    if sk:
+        out += ["", "**Skipped** (with reason):", ""] + sorted({f"- {s_.get('state_kind', '')} {s_.get('method')}: {s_['reason']}" for s_ in sk})
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "results/latest.json")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    path = Path(args[0] if args else "results/latest.json")
     res = annotate(json.loads(path.read_text()))
     path.write_text(json.dumps(res, indent=1))
-    for f in plots(res, path.parent):
-        print(f)
-    print(summary(res))
+    if "--markdown" in sys.argv:
+        print(markdown(res))
+    else:
+        for f in plots(res, path.parent):
+            print(f)
+        print(summary(res))

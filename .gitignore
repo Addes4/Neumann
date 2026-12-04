@@ -5,3 +5,5 @@ __pycache__/
 *.so
 *.dylib
 .pytest_cache/
+results/shards/
+results/quick/

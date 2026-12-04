@@ -55,8 +55,10 @@ def test_raw_device_and_zero_copy(gpu, x, chains, length):
         gpu.prepare()
         assert gpu.challenge("raw", [dev.addr, n], nonce, chains, length, 1, out.data.ptr) == y_ref
         assert np.array_equal(out.get(), h_ref)
-        for stride in (1, 32):
+        for stride in (1, 32) + ((4,) if ib == 64 else ()):
             assert run(gpu, "raw", [host.addr, n], nonce, chains, length, stride) == y_ref
+        if ib == 64:
+            assert run(gpu, "raw", [dev.addr, n], nonce, chains, length, 4) == y_ref
     host.close()
 
 
@@ -78,7 +80,7 @@ def test_comp_split_decompress(gpu, x):
         dev, host = gpu.device(max(nd * ib, 16)), gpu.host((n - nd) * ib)
         gpu.upload(dev, x[: nd * ib])
         gpu.upload(host, x[nd * ib :])
-        for stride in (1, 32):
+        for stride in (1, 32) + ((4,) if ib == 64 else ()):
             assert run(gpu, "split", [dev.addr, host.addr, nd, n], 99, 3000, 64, stride) == y_ref
         tb, targs = _comp(gpu, codec.encode(x[nd * ib :], ib, block_shift=8))
         assert run(gpu, "split_comp", [dev.addr, *targs, nd, n], 99, 3000, 64) == y_ref
