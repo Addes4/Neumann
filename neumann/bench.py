@@ -52,6 +52,8 @@ SWEEP_METHODS = ["honest", "offload_zerocopy", "offload_naive", "offload_swapin"
                  "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy", "hybrid_compress_perread"]
 GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy", "hybrid_compress_perread"}
 NAIVE_MAX_LENGTH = 256  # per-step host round trips make longer chains take minutes per run
+REWARM_MS = 20.0  # untimed honest GPU work before every timed run (see time_method)
+MASKED_CODEC_SAMPLE = 64 << 20  # bytes of masked state the bf16 codec ratio is measured on
 
 
 def log(*a):
@@ -237,28 +239,44 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
     if m.parts:
         for v in m.parts.values():
             v.clear()
-    times, htimes, diffs, ok, checked = [], [], [], True, 0
-    t_start = time.perf_counter()
+    rewarm_ms = prof.get("rewarm_ms", REWARM_MS) if honest.be.kind == "gpu" else 0
+
+    def timed(x, nonce):
+        # Every timed run starts right after >= rewarm_ms of untimed honest GPU work (at least one launch), so a
+        # cheat that leaves the GPU idle (host compute, per-step round trips) cannot downclock the GPU for the run
+        # after it. Same rule for honest and cheaters; it keeps the GPU at its working clocks, which favours
+        # cheaters that use the GPU.
+        if rewarm_ms:
+            t_w = time.perf_counter() + rewarm_ms / 1e3
+            while True:
+                honest.prepare()
+                honest.answer(secrets.randbits(64), C, L)
+                if time.perf_counter() >= t_w:
+                    break
+        return _timed(x, nonce, C, L)
+
+    times, htimes, diffs, ok, checked, spent = [], [], [], True, 0, 0.0
     gc.collect()
     gc.disable()
     try:
         for i in range(n_runs):
             nonce = secrets.randbits(64)
             if m is honest:
-                _, t = _timed(m, nonce, C, L)
+                _, t = timed(m, nonce)
             else:
                 if i % 2 == 0:
-                    y, t = _timed(m, nonce, C, L)
-                    yh, th = _timed(honest, nonce, C, L)
+                    y, t = timed(m, nonce)
+                    yh, th = timed(honest, nonce)
                 else:
-                    yh, th = _timed(honest, nonce, C, L)
-                    y, t = _timed(m, nonce, C, L)
+                    yh, th = timed(honest, nonce)
+                    y, t = timed(m, nonce)
                 ok &= y == yh
                 checked += 1
                 htimes.append(th)
                 diffs.append(t - th)
             times.append(t)
-            if i + 1 >= 5 and time.perf_counter() - t_start > max_seconds:
+            spent += (t + (th if m is not honest else 0)) / 1e3  # timed work only; rewarm is not counted
+            if i + 1 >= 5 and spent > max_seconds:
                 break
     finally:
         gc.enable()
@@ -623,12 +641,19 @@ def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run
         try:
             # 2) masking defeats compression: ratios on the masked state
             if R == prof["mask_rounds"][0] or R == prof["mask_rounds"][-1]:
-                cm = codec.encode(xm, ib)
-                rows = codec.report(xm, cm, kind)
-                res["compression"] += [dict(r, mask_rounds=R) for r in rows]
-                if cm.nbytes >= x.size:
+                # On masked bytes nearly every value is an exception, so encoding the whole state is slow and ~9x
+                # its size; a contiguous 64 MiB sample gives the ratio (generic codecs already use samples).
+                xs = xm[: min(xm.size, MASKED_CODEC_SAMPLE)]
+                cm = codec.encode(xs, ib)
+                rows = codec.report(xs, cm, kind)
+                on_sample = xs.size < xm.size
+                res["compression"] += [dict(r, mask_rounds=R, on_sample=r["on_sample"] or on_sample) for r in rows]
+                if cm.nbytes >= xs.size:
                     res["skipped"].append(dict(mbase, method="compress_bulk", reason=f"bf16 codec on the masked state has "
-                                               f"ratio {x.size / cm.nbytes:.3f} (< 1): it frees no memory, nothing to time"))
+                                               f"ratio {xs.size / cm.nbytes:.3f} (< 1"
+                                               f"{', on a 64 MiB sample' if on_sample else ''}): it frees no memory, "
+                                               "nothing to time"))
+                del cm
             if frames is not None:
                 z = sum(len(f) for f in frames)
                 res["compression"].append(dict(state_kind=kind, codec="zstd-1_4KB_blocks", mask_rounds=0, raw_bytes=int(x.size),

@@ -77,9 +77,13 @@ def annotate(res: dict) -> dict:
         if r["method"] == "honest" or not h:
             continue
         paired = r.get("extra_ms_paired")
+        # Extra time = cheater median - median of the fastest honest layout at the same point (honest timed back to
+        # back). The per-nonce paired difference is kept too, but on a T4 the paired honest run depends on what ran
+        # before it (clock and power management after idle or power-heavy cheats), see analysis.honest_drift.
         r["extra_ms_vs_honest"] = dict(
-            median=paired["median"] if paired else r["timing_ms"]["median"] - h["timing_ms"]["median"],
-            source="paired per-nonce difference" if paired else "difference of medians",
+            median=r["timing_ms"]["median"] - h["timing_ms"]["median"],
+            source="cheater median - fastest honest median",
+            paired_median=paired["median"] if paired else None,
             p5_vs_honest_edge=r["timing_ms"]["p5"] - honest_edge(h)[0])
         r["slowdown_vs_honest"] = r["timing_ms"]["median"] / h["timing_ms"]["median"] if h["timing_ms"]["median"] else None
 
@@ -310,7 +314,7 @@ def plots(res: dict, out_dir) -> list[Path]:
                     ax.scatter(max(r["extra_ms_vs_honest"]["median"], 1e-4), 100 * r["gpu_mem_freed_fraction"],
                                color=color, marker=marker, s=40, zorder=3, label=f"{r['method']} C={C}")
         ax.set_xscale("log")
-        ax.set_xlabel(f"extra response time vs honest, ms (median paired difference, L={L})")
+        ax.set_xlabel(f"extra response time vs honest, ms (cheater median - fastest honest median, L={L})")
         ax.set_ylabel("GPU memory freed, % of state")
         ax.set_title(f"{gpu}: {kind} state, cheater's trade-off (lower bound on cost)", fontsize=10)
         ax.grid(True, which="both", alpha=0.25)
@@ -425,14 +429,16 @@ def markdown(res: dict) -> str:
     out += ["", "Fixed per-challenge overhead (honest, L = 0): " + ", ".join(
         f"{k[0]} C={k[1]}: {v * 1000:.1f} µs" for k, v in sorted(fo.items()))]
     L = res["config"].get("partial_length")
-    out += ["", f"**Every cheat at L = {L} on {gpu}** (extra = median of paired per-nonce differences vs honest)", "",
-            "| state | chains | method | stride | memory freed | median ms | p5 ms | extra ms | slowdown | y matches |",
-            "|---|---|---|---|---|---|---|---|---|---|"]
+    out += ["", f"**Every cheat at L = {L} on {gpu}** (extra = cheater median − fastest honest median; paired = median of "
+            "per-nonce differences vs an honest run on the same nonce, which on a T4 depends on what ran before it)", "",
+            "| state | chains | method | stride | memory freed | median ms | p5 ms | extra ms | paired extra ms | slowdown | y matches |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in sorted((r for r in recs if r.get("chain_length") == L and not r.get("mask_rounds")
                      and r["method"] not in NOT_PROVERS), key=lambda r: (r["state_kind"], r["chains"], r["gpu_mem_freed_fraction"])):
         ex = r.get("extra_ms_vs_honest", {}).get("median")
+        pex = r.get("extra_ms_vs_honest", {}).get("paired_median")
         out.append(f"| {r['state_kind']} | {r['chains']} | {_label(r)} | {r['stride']} | {100 * r['gpu_mem_freed_fraction']:.1f}% | "
-                   f"{_f(r['timing_ms']['median'])} | {_f(r['timing_ms']['p5'])} | {_f(ex)} | "
+                   f"{_f(r['timing_ms']['median'])} | {_f(r['timing_ms']['p5'])} | {_f(ex)} | {_f(pex)} | "
                    f"{_f(r.get('slowdown_vs_honest'), 2)}x | {r['y_matches_honest']} |")
     out += ["", f"**Cheat budget on {gpu}**: most GPU memory any valid cheat frees while its p95 ≤ deadline "
             "(deadline = honest p99 × (1 + slack) + network uncertainty)", "",
@@ -466,8 +472,12 @@ def markdown(res: dict) -> str:
     if g:
         out += ["", f"**Honest kernel vs the random-read ceiling on {gpu}** (ceiling = same reads with independent addresses)", "",
                 "| state | chains | L | honest reads/s | ceiling reads/s | honest / ceiling |", "|---|---|---|---|---|---|"]
-        hon = {(r["state_kind"], r["chains"], r["chain_length"]): r for r in recs
-               if r["method"] == "honest" and r["stride"] == 1 and not r.get("mask_rounds")}
+        hon = {}  # fastest honest layout per point
+        for r in recs:
+            if r["method"] == "honest" and not r.get("mask_rounds"):
+                k = (r["state_kind"], r["chains"], r["chain_length"])
+                if k not in hon or r["timing_ms"]["median"] < hon[k]["timing_ms"]["median"]:
+                    hon[k] = r
         for r in g:
             h = hon.get((r["state_kind"], r["chains"], r["chain_length"]))
             if h:
@@ -483,12 +493,50 @@ def markdown(res: dict) -> str:
     return "\n".join(out)
 
 
+def headline(res: dict) -> str:
+    """A few bullets for the top of the README, generated from one results file."""
+    a, gpu = res.get("analysis", {}), res["env"].get("gpu", "?")
+    out = [f"**Measured on {gpu}** (run `{res['run_id']}`; {a.get('hardware_assumption', '')}). "
+           f"Response time is compute time; the verifier adds the network round trip.", ""]
+    ws = [w for w in a.get("windows", []) if "gap_ms" in w and not w["mask_rounds"]]
+    for kind in sorted({w["state_kind"] for w in ws}):
+        for C in sorted({w["chains"] for w in ws if w["state_kind"] == kind}, reverse=True):
+            sel = sorted((w for w in ws if w["state_kind"] == kind and w["chains"] == C), key=lambda w: w["chain_length"])
+            w = sel[-1]
+            minL = a.get("min_chain_length_with_window_at_rtt", {}).get(f"{kind}/C={C}")
+            reg = f"{w['regime']}-bound, " if w["regime"] else ""
+            out.append(f"- **{kind}, {reg}C = {C}, L = {w['chain_length']}**: honest {w['honest_edge_stat']} "
+                       f"{w['honest_edge_ms']:.3f} ms; fastest full cheat ({w['best_full_cheat']}, frees "
+                       f"{w['best_full_cheat_freed_fraction']:.0%} of the state's GPU memory) p5 "
+                       f"{w['best_full_cheat_p5_ms']:.3f} ms, {w['window_ratio']:.1f}x honest. "
+                       + (f"Shortest chain with a window at {RTT_MS} ms network uncertainty: L = {minL}." if minL else
+                          f"No chain length we measured has a window at {RTT_MS} ms network uncertainty."))
+    for m in a.get("mask_window", []):
+        out.append(f"- {m['line']}")
+    out += ["", "These are lower bounds on what cheating costs: our cheaters are simple, a better one can only be faster."]
+    return "\n".join(out)
+
+
+def fill_readme(res: dict, readme: Path):
+    """Replace the generated blocks between <!-- RESULTS:X --> and <!-- /RESULTS:X --> markers."""
+    import re
+    s = readme.read_text()
+    for tag, body in (("HEADLINE", headline(res)), ("TABLES", markdown(res))):
+        s, n = re.subn(rf"<!-- RESULTS:{tag} -->.*?<!-- /RESULTS:{tag} -->|<!-- RESULTS:{tag} -->",
+                       lambda _: f"<!-- RESULTS:{tag} -->\n{body}\n<!-- /RESULTS:{tag} -->", s, count=1, flags=re.S)
+        assert n == 1, f"marker RESULTS:{tag} not found in {readme}"
+    readme.write_text(s)
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = Path(args[0] if args else "results/latest.json")
     res = annotate(json.loads(path.read_text()))
     path.write_text(json.dumps(res, indent=1))
-    if "--markdown" in sys.argv:
+    if "--readme" in sys.argv:
+        fill_readme(res, Path(args[1] if len(args) > 1 else "README.md"))
+        print(headline(res))
+    elif "--markdown" in sys.argv:
         print(markdown(res))
     else:
         for f in plots(res, path.parent):

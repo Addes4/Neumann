@@ -59,3 +59,17 @@ tests/         reference vs compiled kernel, codec round trip.
   uncertainty u if the gap exceeds u (u = 0, 0.05, 0.5 ms). Regime (latency/bandwidth) is tagged per point.
 - **Calibration**: `gather_ceiling` does the same C x L random line reads with independent addresses: the GPU's
   random-read ceiling, to show how close the honest kernel is to the hardware.
+- **Thread layouts (stride)**: 1 = one chain per thread; 4 = four lanes per chain fetch each 64-byte line as one
+  coalesced request and share it by warp shuffle (raw and split readers, 64-byte lines); 32 = one chain per warp.
+  Honest, zero-copy and partial offload are measured in the layouts that apply; the honest edge uses the fastest.
+  Added after the first full T4 run showed per-thread zero-copy (four 16-byte PCIe reads per line) losing to naive
+  offload.
+- **Rewarm**: every timed run starts after >= 20 ms of untimed honest GPU work. A quick T4 sweep showed honest runs
+  paired after GPU-idle cheats (cpu_compute, offload_naive, mask_regen_bulk) at ~2x their normal time (GPU
+  downclocking). The window edges were not affected (honest's own runs are back to back); paired differences were.
+  report.analysis.honest_drift tracks how far paired honest runs are from the honest records.
+- **Masked codec ratio** on a contiguous 64 MiB sample: on masked bytes almost every value is an exception, so the
+  full encode is ~9x the state size.
+- **Extra time** = cheater median - fastest honest median at the same point. With 5 ms rewarm, a T4 quick run still
+  showed paired honest runs 1.1-1.7x slow after naive offload (long GPU idle) and 1.3-1.5x after power-heavy kernels
+  at fill (70 W cap), so the paired difference is kept as a secondary number only.

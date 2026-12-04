@@ -114,10 +114,22 @@ FAMILIES = {
 }
 
 
+def _sweep_methods() -> list[str]:
+    """SWEEP_METHODS from neumann/bench.py, read as text (the local Modal client may not have numpy)."""
+    import ast
+    import re
+
+    src = Path(__file__).with_name("neumann").joinpath("bench.py").read_text()
+    return ast.literal_eval(re.search(r"^SWEEP_METHODS = (\[.*?\])", src, re.S | re.M).group(1))
+
+
 def shard_plan(states: str, quick: bool, only: str = "") -> list[tuple[str, str]]:
+    covered = {m for a in FAMILIES.values() if "--methods" in a for m in a.split("--methods ")[1].split()[0].split(",")}
+    leftover = [m for m in _sweep_methods() if m not in covered]  # methods added later still get a shard
+    families = dict(FAMILIES, **({"other": f"--phases sweep --methods {','.join(leftover)}"} if leftover else {}))
     plan = []
     for k in states.split(","):
-        for fam, args in FAMILIES.items():
+        for fam, args in families.items():
             if quick and fam == "mask-hi":
                 continue
             if quick and fam == "mask-lo":

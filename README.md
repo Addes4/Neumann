@@ -11,6 +11,7 @@ the first public measurement of this on real model state. Our cheaters are simpl
 **lower bound on what cheating costs**: a better cheater can only be faster.
 
 <!-- RESULTS:HEADLINE -->
+<!-- /RESULTS:HEADLINE -->
 
 ## What is measured, in five minutes
 
@@ -19,7 +20,7 @@ the first public measurement of this on real model state. Our cheaters are simpl
 | **Challenge f** | C parallel chains × L dependent reads of a 64-byte line chosen by a hash; `y` = XOR of the chains' final hashes. Spec: [neumann/ref.py](neumann/ref.py) (NumPy). One CUDA/C++ source, [neumann/kernels.cu](neumann/kernels.cu), is compiled by NVRTC for the GPU and by the host compiler for the CPU. NumPy, C++ and CUDA agree bit for bit (42 GPU tests, 22 CPU tests). |
 | **State** | Real model state in its native bytes (bf16 stays bf16, also on a T4): the **KV cache** from running wikitext-2 through Qwen2.5, and the **weights** of the same model. Never synthetic, tiled or re-encoded. Sizes are far above the GPU's L2 cache. |
 | **Response time** | Host wall clock, from having the nonce to having *y* in host memory: launch, kernel, 8-byte copy. The same clock for every method. |
-| **Honest prover** | One kernel. One thread per chain, the whole chain in registers, L2-only loads, no per-step launches. Its fixed overhead (L = 0) is reported. It is compared with a random-read calibration kernel. |
+| **Honest prover** | One kernel, the whole chain in registers, L2-only loads, no per-step launches, in two thread layouts: one thread per chain, and four lanes per chain that fetch each 64-byte line as one coalesced request. At every point the faster layout is the honest baseline. Its fixed overhead (L = 0) is reported. It is compared with a random-read calibration kernel. |
 | **Cheaters** | Offload (naive per-step round trip, zero-copy reads of host RAM, bulk swap-in, host CPU computes *f*), compression (per-read GPU decode, bulk decode), hybrid CPU+GPU chain split, partial cheating (three families, two warp layouts), recompute of the KV cache, and against a masked state, bulk and per-read mask regeneration. Every cheater must return exactly the honest *y*. |
 | **Window** | Deadline *D* (compute time) with honest p99 ≤ *D* < fastest cheat p5. The verifier adds the round trip; any error in it is time a cheater can use, so we report the gap against 0, 0.05 and 0.5 ms of network uncertainty. |
 
@@ -59,11 +60,19 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
 
 - **Same answer.** Before a method is timed, three nonces must give the honest *y*. During timing, every
   cheater run is paired with an honest run on the same fresh nonce: *y* is compared and both are timed, in
-  alternating order. "Extra time" is the median of these paired differences, so clock drift cancels.
+  alternating order.
+- **Extra time** = cheater median − median of the fastest honest layout at the same point (honest timed back to
+  back). The paired per-nonce difference is reported next to it. We do not use it as the main number because on
+  a T4 the paired honest run depends on what ran just before it (clock and power management); the results file
+  reports how far paired honest runs drift (`analysis.honest_drift`).
 - **Same optimisation level.** Honest, zero-copy, partial and per-read compressed cheats run the *same* kernel
-  template, differing only in how a line is fetched. Launch configuration is one rule for every method (blocks
-  shrink until every SM has work). The CPU cheat interleaves 32 chains per thread with prefetch. The hybrid cheat
-  autotunes its CPU share per point.
+  template, differing only in how a line is fetched. Honest, zero-copy and partial offload each get the four-lane
+  line fetch; for zero-copy it turns four 16-byte PCIe reads per line into one 64-byte request. Launch configuration
+  is one rule for every method (blocks shrink until every SM has work). The CPU cheat interleaves 32 chains per
+  thread with prefetch. The hybrid cheat autotunes its CPU share per point.
+- **Same GPU state.** Every timed run, honest or cheater, starts right after at least 20 ms of untimed honest GPU
+  work. Without this, a cheat that leaves the GPU idle (host compute, per-step round trips) let the GPU lower its
+  clocks, and the honest run paired after it took about twice as long.
 - **Enough runs.** Warmup by count and by time. 200 timed runs for honest (the window uses p99) and up to 30 for
   cheaters (8 s cap per point, minimum 5), each with a fresh 64-bit nonce from `secrets`.
 - **Recorded environment.** GPU, driver, CUDA runtime, CuPy, torch, transformers, CPU, thread count, git commit,
@@ -75,6 +84,7 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
   its reason.
 
 <!-- RESULTS:TABLES -->
+<!-- /RESULTS:TABLES -->
 
 ## Limits
 
@@ -84,8 +94,6 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
 - **Network latency is an assumption** (0.5 ms same-site round trip), not a measurement. We report windows for
   0, 0.05 and 0.5 ms of uncertainty.
 - **Our cheaters are simple.** Untried ideas that could be faster:
-  - zero-copy with lanes cooperating to fetch a 64-byte line in one PCIe request (ours issues four 16-byte
-    reads per line);
   - posted-write chain migration to the host;
   - NUMA-pinned host buffers and huge pages for host memory;
   - a variable-length entropy codec (the table shows the exponent-entropy bound next to what our
@@ -107,7 +115,7 @@ python -m neumann.bench --profile cpu            # laptop, tiny state; checks th
 python -m pytest tests/                          # reference vs compiled kernels (GPU tests run if CuPy finds a GPU)
 modal run modal_app.py::main --gpu T4 --args "--profile t4"
 modal run modal_app.py::main --gpu H100 --args "--profile h100" --memory 196608 --cpu 16
-python -m neumann.report results/latest.json     # plots + summary; add --markdown for the README tables
+python -m neumann.report results/latest.json     # plots + summary; --markdown prints the tables, --readme fills README.md
 ```
 
 Colab: open [colab.ipynb](colab.ipynb) on a T4 runtime.
