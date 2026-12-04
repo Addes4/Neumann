@@ -1,0 +1,1272 @@
+{
+ "schema_version": 1,
+ "run_id": "20261204T220042Z_Tesla-T4_t4_gonogo",
+ "created_utc": "2026-12-04T22:00:42.474884+00:00",
+ "profile": "t4",
+ "env": {
+  "python": "3.12.1",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+  "numpy": "2.5.5",
+  "torch": "2.11.0+cu128",
+  "torch_cuda": "12.8",
+  "cpu": "unknown",
+  "cpu_count": 21,
+  "cpu_backend_openmp": true,
+  "git_commit": "4e3b682bb4931e4a7401790f1452039551dcbf62",
+  "backend": "gpu",
+  "transformers": "5.26.0",
+  "gpu": "Tesla T4",
+  "gpu_sm_count": 40,
+  "gpu_max_threads_per_sm": 1024,
+  "gpu_l2_bytes": 4194304,
+  "gpu_mem_bytes": 15651373056,
+  "gpu_mem_bus_width_bits": 256,
+  "gpu_compute_capability": "7.5",
+  "cupy": "14.2.0",
+  "cuda_runtime": 12090,
+  "cuda_driver": 13050,
+  "nvidia_smi": "Tesla T4, 620.70.06, 15360 MiB, 1590 MHz, 5001 MHz, 3, 16"
+ },
+ "config": {
+  "model": "Qwen/Qwen2.5-1.5B",
+  "kv_seqs": 18,
+  "seq_len": 2048,
+  "micro_batch": 2,
+  "max_state_mb": null,
+  "chains": [
+   "fill"
+  ],
+  "lengths": [
+   0,
+   16,
+   64,
+   256,
+   1024
+  ],
+  "runs": 30,
+  "warmup": 3,
+  "max_seconds": 8.0,
+  "partial_length": 256,
+  "fractions": [
+   0.0,
+   0.5,
+   0.75,
+   0.9,
+   0.95,
+   0.99
+  ],
+  "methods": [
+   "honest",
+   "offload_zerocopy",
+   "compress_perread",
+   "offload_swapin"
+  ],
+  "item_bytes": 16,
+  "codec_block_shift": 16,
+  "naive_max_length": 256
+ },
+ "states": [
+  {
+   "tokens": 36864,
+   "sequences": 18,
+   "seq_len": 2048,
+   "text_source": "wikitext-2-raw-v1 train",
+   "layers": 28,
+   "kv_heads": 2,
+   "head_dim": 128,
+   "dtype": "bfloat16",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "build_seconds": 39.37315029000001,
+   "kind": "kv",
+   "bytes": 1056964608,
+   "n_items": 66060288
+  }
+ ],
+ "compression": [
+  {
+   "state_kind": "kv",
+   "codec": "bf16_exp4_random_access",
+   "raw_bytes": 1056964608,
+   "compressed_bytes": 796933880,
+   "ratio": 1.3262889613878632,
+   "freed_fraction": 0.24601649481152732,
+   "on_sample": false,
+   "random_access_on_gpu": true,
+   "seconds": null,
+   "notes": "ours; 262003 exception values (4.96e-04 of values), table 4194296 B, codebooks 16128 B"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "bf16_exponent_entropy_bound",
+   "raw_bytes": 1056964608,
+   "compressed_bytes": 708717191,
+   "ratio": 1.491377126229028,
+   "freed_fraction": 0.329478786811947,
+   "on_sample": false,
+   "random_access_on_gpu": false,
+   "seconds": null,
+   "notes": "ideal: 8 raw sign+mantissa bits + 2.728 bits/exponent (order-0, per block). Not a codec; what a perfect entropy coder of the exponent alone would reach."
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zlib-6",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 26451459,
+   "ratio": 1.2685285904267134,
+   "freed_fraction": 0.21168509125709534,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 5.584934055000076,
+   "notes": "generic byte compressor (CPU)"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "lzma-6",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 5632404,
+   "ratio": 1.4893477101429513,
+   "freed_fraction": 0.3285651206970215,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 5.993666848000089,
+   "notes": "generic byte compressor (CPU)"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 25943600,
+   "ratio": 1.293360674694337,
+   "freed_fraction": 0.2268204689025879,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.07546066099996551,
+   "notes": "generic byte compressor (CPU)"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zstd-19",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 6072334,
+   "ratio": 1.3814470679643116,
+   "freed_fraction": 0.2761213779449463,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 2.3109144129999777,
+   "notes": "generic byte compressor (CPU)"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "lz4",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 33153524,
+   "ratio": 1.0120924701699885,
+   "freed_fraction": 0.011947989463806152,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.023654680999925404,
+   "notes": "generic byte compressor (CPU)"
+  },
+  {
+   "state_kind": "kv",
+   "codec": "bf16_bytesplit_zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 23501843,
+   "ratio": 1.4277361992419062,
+   "freed_fraction": 0.29959049820899963,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.20298276800008352,
+   "notes": "exponent / sign+mantissa streams"
+  }
+ ],
+ "correctness": [
+  {
+   "state_kind": "kv",
+   "checks": [
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "bcfd6a073d789d0e",
+     "y": "02c91ec4f9769f04",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "52e731070c7c32da",
+     "y": "62f962e5401f7e98",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "528aeb02c79f381f",
+     "y": "c6c8f45e21266bc8",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "05e81029fd16a47e",
+     "y": "551f93eb079ce67d",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "f9a1202af015df83",
+     "y": "8e86b8811e638f87",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "f1b202c40ff143c6",
+     "y": "a06b3446cae8afc6",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "27fec7610e29df13",
+     "y": "7f6c3f99a84410fa",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "aaacbf212356fa17",
+     "y": "c51b732981544925",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "73373836009c1e56",
+     "y": "9383387b58a4cb7a",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "754cd3eadd3cc7f0",
+     "y": "9ee43499c197a99f",
+     "ok": true
+    },
+    {
+     "what": "gpu_bulk_decode_equals_state",
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "records": [
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "honest",
+   "family": "honest",
+   "variant": "gpu-resident",
+   "chains": 40960,
+   "chain_length": 0,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.033494499999999996,
+    "p5": 0.032056049999999996,
+    "p95": 0.04411245,
+    "mean": 0.0347518,
+    "min": 0.031997,
+    "max": 0.047122,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": null,
+   "gpu_mem_resident_bytes": 1056964608,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "honest",
+   "family": "honest",
+   "variant": "gpu-resident",
+   "chains": 40960,
+   "chain_length": 16,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.36823649999999997,
+    "p5": 0.36446485,
+    "p95": 0.38218965,
+    "mean": 0.36964820000000004,
+    "min": 0.364271,
+    "max": 0.385231,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": null,
+   "gpu_mem_resident_bytes": 1056964608,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "honest",
+   "family": "honest",
+   "variant": "gpu-resident",
+   "chains": 40960,
+   "chain_length": 64,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.37189,
+    "p5": 1.36695595,
+    "p95": 1.3780999999999999,
+    "mean": 1.3725446000000003,
+    "min": 1.366015,
+    "max": 1.380553,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": null,
+   "gpu_mem_resident_bytes": 1056964608,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "honest",
+   "family": "honest",
+   "variant": "gpu-resident",
+   "chains": 40960,
+   "chain_length": 256,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 5.3778369999999995,
+    "p5": 5.37158045,
+    "p95": 5.3859224,
+    "mean": 5.378128266666667,
+    "min": 5.371072,
+    "max": 5.387513,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": null,
+   "gpu_mem_resident_bytes": 1056964608,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "honest",
+   "family": "honest",
+   "variant": "gpu-resident",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 21.4047395,
+    "p5": 21.39386225,
+    "p95": 21.41825255,
+    "mean": 21.4058511,
+    "min": 21.389608,
+    "max": 21.432155,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": null,
+   "gpu_mem_resident_bytes": 1056964608,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers."
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_zerocopy",
+   "family": "offload",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 0,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.0319445,
+    "p5": 0.0313549,
+    "p95": 0.035345749999999995,
+    "mean": 0.03253316666666667,
+    "min": 0.031273,
+    "max": 0.041021,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "notes": "x in pinned host RAM mapped into the GPU; the honest kernel reads it over PCIe (no CPU round trip).",
+   "extra_ms_vs_honest": {
+    "median": -0.0015499999999999958,
+    "p5_vs_honest_p95": -0.01275755
+   },
+   "slowdown_vs_honest": 0.953723745689591
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_zerocopy",
+   "family": "offload",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 16,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 10.257188,
+    "p5": 10.244343,
+    "p95": 10.2682403,
+    "mean": 10.252853466666664,
+    "min": 10.122943,
+    "max": 10.273869,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "notes": "x in pinned host RAM mapped into the GPU; the honest kernel reads it over PCIe (no CPU round trip).",
+   "extra_ms_vs_honest": {
+    "median": 9.8889515,
+    "p5_vs_honest_p95": 9.86215335
+   },
+   "slowdown_vs_honest": 27.854892168484113
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_zerocopy",
+   "family": "offload",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 64,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 40.3714535,
+    "p5": 40.347603,
+    "p95": 40.3915876,
+    "mean": 40.36690786666667,
+    "min": 40.197367,
+    "max": 40.399933,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "notes": "x in pinned host RAM mapped into the GPU; the honest kernel reads it over PCIe (no CPU round trip).",
+   "extra_ms_vs_honest": {
+    "median": 38.9995635,
+    "p5_vs_honest_p95": 38.969503
+   },
+   "slowdown_vs_honest": 29.42761701011014
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_zerocopy",
+   "family": "offload",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 256,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 160.8180515,
+    "p5": 160.7688794,
+    "p95": 160.8448274,
+    "mean": 160.81265893333332,
+    "min": 160.700475,
+    "max": 160.86674,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "notes": "x in pinned host RAM mapped into the GPU; the honest kernel reads it over PCIe (no CPU round trip).",
+   "extra_ms_vs_honest": {
+    "median": 155.4402145,
+    "p5_vs_honest_p95": 155.382957
+   },
+   "slowdown_vs_honest": 29.903853817064373
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_zerocopy",
+   "family": "offload",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 642.608161,
+    "p5": 642.4833012,
+    "p95": 643.6484948,
+    "mean": 642.785206769231,
+    "min": 642.387753,
+    "max": 645.072011,
+    "n": 13
+   },
+   "y_matches_honest": true,
+   "n_checked": 13,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "notes": "x in pinned host RAM mapped into the GPU; the honest kernel reads it over PCIe (no CPU round trip).",
+   "extra_ms_vs_honest": {
+    "median": 621.2034215,
+    "p5_vs_honest_p95": 621.06504865
+   },
+   "slowdown_vs_honest": 30.021769758048208
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "compress_perread",
+   "family": "compress",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 0,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.036563,
+    "p5": 0.0349236,
+    "p95": 0.044988249999999994,
+    "mean": 0.0377565,
+    "min": 0.034861,
+    "max": 0.050229,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "notes": "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU.",
+   "extra_ms_vs_honest": {
+    "median": 0.0030685000000000018,
+    "p5_vs_honest_p95": -0.009188849999999998
+   },
+   "slowdown_vs_honest": 1.091612055710639
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "compress_perread",
+   "family": "compress",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 16,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.463856,
+    "p5": 0.45826225,
+    "p95": 0.47290954999999996,
+    "mean": 0.464586,
+    "min": 0.455762,
+    "max": 0.491637,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "notes": "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU.",
+   "extra_ms_vs_honest": {
+    "median": 0.09561950000000002,
+    "p5_vs_honest_p95": 0.07607259999999999
+   },
+   "slowdown_vs_honest": 1.2596687183372643
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "compress_perread",
+   "family": "compress",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 64,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.696015,
+    "p5": 1.68573745,
+    "p95": 1.71857685,
+    "mean": 1.6997941999999997,
+    "min": 1.681615,
+    "max": 1.722126,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "notes": "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU.",
+   "extra_ms_vs_honest": {
+    "median": 0.324125,
+    "p5_vs_honest_p95": 0.3076374500000001
+   },
+   "slowdown_vs_honest": 1.236261653631122
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "compress_perread",
+   "family": "compress",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 256,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 6.608624,
+    "p5": 6.58985335,
+    "p95": 6.626322500000001,
+    "mean": 6.608795466666668,
+    "min": 6.584424,
+    "max": 6.628575,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "notes": "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU.",
+   "extra_ms_vs_honest": {
+    "median": 1.2307870000000003,
+    "p5_vs_honest_p95": 1.2039309500000002
+   },
+   "slowdown_vs_honest": 1.228862830911387
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "compress_perread",
+   "family": "compress",
+   "variant": "smart",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 26.238437500000003,
+    "p5": 26.13175215,
+    "p95": 26.2769466,
+    "mean": 26.2279194,
+    "min": 26.02086,
+    "max": 26.287677,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "notes": "x compressed in GPU memory (bf16 exponent codec); each read decodes one item on the GPU.",
+   "extra_ms_vs_honest": {
+    "median": 4.833698000000002,
+    "p5_vs_honest_p95": 4.713499600000002
+   },
+   "slowdown_vs_honest": 1.2258237246942436
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_swapin",
+   "family": "offload",
+   "variant": "bulk",
+   "chains": 40960,
+   "chain_length": 0,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 168.631228,
+    "p5": 168.5887596,
+    "p95": 168.89926405,
+    "mean": 168.67528733333336,
+    "min": 168.587211,
+    "max": 168.926309,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in pinned host RAM; on challenge copy all of x to the GPU, then run the honest kernel. Favourable to the cheater: the destination buffer is preallocated (eviction of secret work not timed).",
+   "extra_ms_vs_honest": {
+    "median": 168.5977335,
+    "p5_vs_honest_p95": 168.54464715
+   },
+   "slowdown_vs_honest": 5034.594575228769
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_swapin",
+   "family": "offload",
+   "variant": "bulk",
+   "chains": 40960,
+   "chain_length": 16,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 168.94894299999999,
+    "p5": 168.90616169999998,
+    "p95": 169.15592535,
+    "mean": 168.98839869999998,
+    "min": 168.9027,
+    "max": 169.214015,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in pinned host RAM; on challenge copy all of x to the GPU, then run the honest kernel. Favourable to the cheater: the destination buffer is preallocated (eviction of secret work not timed).",
+   "extra_ms_vs_honest": {
+    "median": 168.5807065,
+    "p5_vs_honest_p95": 168.52397205
+   },
+   "slowdown_vs_honest": 458.80553122789297
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_swapin",
+   "family": "offload",
+   "variant": "bulk",
+   "chains": 40960,
+   "chain_length": 64,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 169.94658950000002,
+    "p5": 169.90472714999999,
+    "p95": 170.1536783,
+    "mean": 169.99205386666665,
+    "min": 169.898724,
+    "max": 170.254116,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in pinned host RAM; on challenge copy all of x to the GPU, then run the honest kernel. Favourable to the cheater: the destination buffer is preallocated (eviction of secret work not timed).",
+   "extra_ms_vs_honest": {
+    "median": 168.5746995,
+    "p5_vs_honest_p95": 168.52662715
+   },
+   "slowdown_vs_honest": 123.87770848974773
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_swapin",
+   "family": "offload",
+   "variant": "bulk",
+   "chains": 40960,
+   "chain_length": 256,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 173.9542075,
+    "p5": 173.909943,
+    "p95": 174.1405361,
+    "mean": 173.9901504,
+    "min": 173.896495,
+    "max": 174.182197,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in pinned host RAM; on challenge copy all of x to the GPU, then run the honest kernel. Favourable to the cheater: the destination buffer is preallocated (eviction of secret work not timed).",
+   "extra_ms_vs_honest": {
+    "median": 168.5763705,
+    "p5_vs_honest_p95": 168.5240206
+   },
+   "slowdown_vs_honest": 32.346500554033156
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "method": "offload_swapin",
+   "family": "offload",
+   "variant": "bulk",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 189.9811965,
+    "p5": 189.92473404999998,
+    "p95": 190.11237855,
+    "mean": 190.00559029999997,
+    "min": 189.923255,
+    "max": 190.122337,
+    "n": 30
+   },
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 1056964608,
+   "notes": "x in pinned host RAM; on challenge copy all of x to the GPU, then run the honest kernel. Favourable to the cheater: the destination buffer is preallocated (eviction of secret work not timed).",
+   "extra_ms_vs_honest": {
+    "median": 168.576457,
+    "p5_vs_honest_p95": 168.50648149999998
+   },
+   "slowdown_vs_honest": 8.875660294767895
+  }
+ ],
+ "skipped": [],
+ "analysis": {
+  "rtt_ms_assumed": 0.5,
+  "fixed_overhead": [
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "honest_median_ms_at_L0": 0.033494499999999996
+   }
+  ],
+  "windows": [
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 0,
+    "honest_median_ms": 0.033494499999999996,
+    "honest_p95_ms": 0.04411245,
+    "rtt_ms": 0.5,
+    "best_full_cheat": "offload_zerocopy",
+    "best_full_cheat_p5_ms": 0.0313549,
+    "window_exists": false,
+    "deadline_min_ms": 0.54411245,
+    "deadline_max_ms": 0.5313549,
+    "window_ratio": 0.7107947982939057
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 1024,
+    "honest_median_ms": 21.4047395,
+    "honest_p95_ms": 21.41825255,
+    "rtt_ms": 0.5,
+    "best_full_cheat": "compress_perread",
+    "best_full_cheat_p5_ms": 26.13175215,
+    "window_exists": true,
+    "deadline_min_ms": 21.91825255,
+    "deadline_max_ms": 26.63175215,
+    "window_ratio": 1.220069288519058
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 16,
+    "honest_median_ms": 0.36823649999999997,
+    "honest_p95_ms": 0.38218965,
+    "rtt_ms": 0.5,
+    "best_full_cheat": "compress_perread",
+    "best_full_cheat_p5_ms": 0.45826225,
+    "window_exists": true,
+    "deadline_min_ms": 0.8821896499999999,
+    "deadline_max_ms": 0.95826225,
+    "window_ratio": 1.1990441133086676
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 256,
+    "honest_median_ms": 5.3778369999999995,
+    "honest_p95_ms": 5.3859224,
+    "rtt_ms": 0.5,
+    "best_full_cheat": "compress_perread",
+    "best_full_cheat_p5_ms": 6.58985335,
+    "window_exists": true,
+    "deadline_min_ms": 5.8859224,
+    "deadline_max_ms": 7.08985335,
+    "window_ratio": 1.2235329179640613
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 64,
+    "honest_median_ms": 1.37189,
+    "honest_p95_ms": 1.3780999999999999,
+    "rtt_ms": 0.5,
+    "best_full_cheat": "compress_perread",
+    "best_full_cheat_p5_ms": 1.68573745,
+    "window_exists": true,
+    "deadline_min_ms": 1.8780999999999999,
+    "deadline_max_ms": 2.18573745,
+    "window_ratio": 1.2232330382410566
+   }
+  ],
+  "cheat_budget": [
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 0,
+    "honest_p95_ms": 0.04411245,
+    "rows": [
+     {
+      "deadline_slack": 0.0,
+      "deadline_compute_ms": 0.04411245,
+      "max_freed_fraction": 1.0,
+      "max_freed_bytes": 1056964608,
+      "by": "offload_zerocopy/s1"
+     },
+     {
+      "deadline_slack": 0.1,
+      "deadline_compute_ms": 0.048523695,
+      "max_freed_fraction": 1.0,
+      "max_freed_bytes": 1056964608,
+      "by": "offload_zerocopy/s1"
+     },
+     {
+      "deadline_slack": 0.25,
+      "deadline_compute_ms": 0.0551405625,
+      "max_freed_fraction": 1.0,
+      "max_freed_bytes": 1056964608,
+      "by": "offload_zerocopy/s1"
+     },
+     {
+      "deadline_slack": 0.5,
+      "deadline_compute_ms": 0.066168675,
+      "max_freed_fraction": 1.0,
+      "max_freed_bytes": 1056964608,
+      "by": "offload_zerocopy/s1"
+     },
+     {
+      "deadline_slack": 1.0,
+      "deadline_compute_ms": 0.0882249,
+      "max_freed_fraction": 1.0,
+      "max_freed_bytes": 1056964608,
+      "by": "offload_zerocopy/s1"
+     }
+    ]
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 1024,
+    "honest_p95_ms": 21.41825255,
+    "rows": [
+     {
+      "deadline_slack": 0.0,
+      "deadline_compute_ms": 21.41825255,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.1,
+      "deadline_compute_ms": 23.560077805,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.25,
+      "deadline_compute_ms": 26.7728156875,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 0.5,
+      "deadline_compute_ms": 32.127378824999994,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 1.0,
+      "deadline_compute_ms": 42.8365051,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     }
+    ]
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 16,
+    "honest_p95_ms": 0.38218965,
+    "rows": [
+     {
+      "deadline_slack": 0.0,
+      "deadline_compute_ms": 0.38218965,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.1,
+      "deadline_compute_ms": 0.42040861500000004,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.25,
+      "deadline_compute_ms": 0.4777370625,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 0.5,
+      "deadline_compute_ms": 0.573284475,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 1.0,
+      "deadline_compute_ms": 0.7643793,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     }
+    ]
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 256,
+    "honest_p95_ms": 5.3859224,
+    "rows": [
+     {
+      "deadline_slack": 0.0,
+      "deadline_compute_ms": 5.3859224,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.1,
+      "deadline_compute_ms": 5.924514640000001,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.25,
+      "deadline_compute_ms": 6.732403,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 0.5,
+      "deadline_compute_ms": 8.078883600000001,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 1.0,
+      "deadline_compute_ms": 10.7718448,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     }
+    ]
+   },
+   {
+    "state_kind": "kv",
+    "chains": 40960,
+    "chain_length": 64,
+    "honest_p95_ms": 1.3780999999999999,
+    "rows": [
+     {
+      "deadline_slack": 0.0,
+      "deadline_compute_ms": 1.3780999999999999,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.1,
+      "deadline_compute_ms": 1.51591,
+      "max_freed_fraction": 0.0,
+      "max_freed_bytes": 0,
+      "by": null
+     },
+     {
+      "deadline_slack": 0.25,
+      "deadline_compute_ms": 1.7226249999999999,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 0.5,
+      "deadline_compute_ms": 2.06715,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     },
+     {
+      "deadline_slack": 1.0,
+      "deadline_compute_ms": 2.7561999999999998,
+      "max_freed_fraction": 0.24601649481152732,
+      "max_freed_bytes": 260030728,
+      "by": "compress_perread/s1"
+     }
+    ]
+   }
+  ],
+  "notes": "Window: deadline D (compute time) must satisfy honest p95 <= D < best full cheat p5. cheat_budget: largest GPU-memory fraction any valid cheat frees while its p95 stays under honest p95 x (1 + slack). The verifier adds the round trip to D."
+ }
+}
