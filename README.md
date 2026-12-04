@@ -6,8 +6,8 @@ verifier sends a nonce, and the prover must return *y = f(x, nonce)* before a de
 of dependent random reads over *x*, so it is only fast if *x* really sits in GPU memory.
 
 We measure, on real model state, **how much GPU memory a cheater can free and how much extra response time that
-costs**, and turn it into a deadline window per GPU, state type and challenge length. As far as we found, this is
-the first public measurement of this on real model state. Our cheaters are simple, so every result is a
+costs**, and turn it into a deadline window per GPU, state type and challenge length. This is the first public
+measurement on real model state that we found. Our cheaters are simple, so every result is a
 **lower bound on what cheating costs**: a better cheater can only be faster.
 
 <!-- RESULTS:HEADLINE -->
