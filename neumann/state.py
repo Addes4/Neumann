@@ -34,8 +34,10 @@ def load_model(name: str, device: str):
 
 def token_batches(tok, n_seqs: int, seq_len: int) -> tuple[torch.Tensor, str]:
     text, source = real_text()
-    ids = tok(text, return_tensors="pt").input_ids[0]
     need = n_seqs * seq_len
+    ids = tok(text[: need * 8], return_tensors="pt").input_ids[0]  # ~4 chars/token; tokenize only what we need
+    if ids.numel() < need:
+        ids = tok(text, return_tensors="pt").input_ids[0]
     if ids.numel() < need:
         raise RuntimeError(f"text has {ids.numel()} tokens, need {need}")
     return ids[:need].reshape(n_seqs, seq_len), source
@@ -49,8 +51,11 @@ def _layers(cache):
     return list(cache)
 
 
+PAD = 64  # state is padded with zeros to a whole number of lines (lines are at most 64 bytes)
+
+
 def _pad16(flat: torch.Tensor) -> torch.Tensor:
-    pad = (-flat.numel()) % 16
+    pad = (-flat.numel()) % PAD
     return torch.cat([flat, flat.new_zeros(pad)]) if pad else flat
 
 
@@ -85,19 +90,20 @@ def kv_info(model, ids, source) -> dict:
 
 @torch.no_grad()
 def weight_bytes(model, max_bytes: int | None = None) -> tuple[np.ndarray, dict]:
-    """All parameters' native bytes (tied weights once), in named_parameters order."""
-    parts, dtypes, total = [], set(), 0
-    for _, p in model.named_parameters():
-        b = p.detach().contiguous().view(torch.uint8).reshape(-1).cpu().numpy()
-        dtypes.add(str(p.dtype).replace("torch.", ""))
-        parts.append(b)
-        total += b.size
-        if max_bytes and total >= max_bytes:
+    """All parameters' native bytes (tied weights once), in named_parameters order. One allocation."""
+    params = list(model.named_parameters())
+    total = sum(p.numel() * p.element_size() for _, p in params)
+    used = min(total, max_bytes) if max_bytes else total
+    flat = np.zeros(used + (-used) % PAD, np.uint8)
+    dtypes, off = set(), 0
+    for _, p in params:
+        if off >= used:
             break
-    flat = np.concatenate(parts)
-    truncated = bool(max_bytes and flat.size > max_bytes)
-    if max_bytes:
-        flat = flat[:max_bytes]
-    flat = np.concatenate([flat, np.zeros((-flat.size) % 16, np.uint8)])
+        b = p.detach().contiguous().view(torch.uint8).reshape(-1).cpu().numpy()
+        k = min(b.size, used - off)
+        flat[off : off + k] = b[:k]
+        off += k
+        dtypes.add(str(p.dtype).replace("torch.", ""))
+    truncated = used < total
     n_params = sum(p.numel() for p in model.parameters())
     return flat, dict(dtype=",".join(sorted(dtypes)), n_params=int(n_params), truncated_prefix=truncated)
