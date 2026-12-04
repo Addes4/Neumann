@@ -79,7 +79,7 @@ class GPUBackend:
         """Pinned host memory mapped into the GPU address space (zero-copy)."""
         rt = self.cp.cuda.runtime
         ptr = rt.hostAlloc(max(nbytes, 16), getattr(rt, "hostAllocMapped", 2))
-        dptr = rt.hostGetDevicePointer(ptr, 0)
+        dptr = rt.pointerGetAttributes(ptr).devicePointer  # == ptr under unified virtual addressing
         view = np.frombuffer((ctypes.c_uint8 * max(nbytes, 16)).from_address(ptr), np.uint8)[:nbytes]
         return Buf(dptr, nbytes, "host", view=view, free=lambda: rt.freeHost(ptr))
 
