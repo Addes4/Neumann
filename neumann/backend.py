@@ -23,6 +23,7 @@ CACHE = Path(os.environ.get("NEUMANN_CACHE", Path.home() / ".cache" / "neumann")
 READERS = {
     "raw": "qq",  # x, n_items
     "split": "qqqq",  # dev, host, n_dev, n_items
+    "split_remask": "qqqqiiii",  # dev, peer_tail, n_dev, n_items, source_seed, source_rounds, target_seed, target_rounds
     "comp": "qqqqiq",  # items, cb, exc, exc_mask, block_shift, n_items
     "split_comp": "qqqqqiqq",  # dev, items, cb, exc, exc_mask, block_shift, n_dev, n_items
     "comp_masked": "qqqqiiiq",  # items, cb, exc, exc_mask, block_shift, seed, rounds, n_items
@@ -67,7 +68,7 @@ class GPUBackend:
         names = ["k_" + r for r in READERS] + ["k_decompress", "k_seed_index", "k_mix_index", "k_mask_apply",
                                                "k_mask_gen", "k_mask_stream", "k_gather"]
         if item_bytes == 64:
-            names += ["k_raw_q4", "k_split_q4", "k_comp_q4", "k_comp_masked_q4"]
+            names += ["k_raw_q4", "k_split_q4", "k_split_remask_q4", "k_comp_q4", "k_comp_masked_q4"]
         self.fn = {n: self.mod.get_function(n) for n in names}
         self.y = cp.zeros(1, dtype=cp.uint64)
         self.y_host = cupyx.empty_pinned((1,), dtype=np.uint64)

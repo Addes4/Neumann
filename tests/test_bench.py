@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from neumann import bench
 
@@ -258,3 +259,57 @@ def test_cli_accepts_zero_mask_seed(tmp_path, monkeypatch):
     bench.main(["--profile", "cpu", "--states", "weights", "--phases", "mask",
                 "--mask-seed", "0", "--out", str(tmp_path)])
     assert captured["mask_seed"] == 0
+
+
+@pytest.mark.parametrize("flags", [
+    ["--quick"], ["--states", "kv"], ["--phases", "sweep"], ["--methods", "honest"],
+    ["--shard", "kv-honest"], ["--runs", "1"], ["--no-latest"],
+])
+def test_targeted_cli_preserves_existing_headline(tmp_path, monkeypatch, flags):
+    from neumann import audit, backend, report
+
+    headline = tmp_path / "latest.json"
+    headline.write_text("existing complete headline")
+    fake_backend = SimpleNamespace(kind="cpu")  # no CUDA allocation or model loading in this policy check
+    monkeypatch.setattr(backend, "CPUBackend", lambda *args: fake_backend)
+    monkeypatch.setattr(backend, "GPUBackend", lambda *args: fake_backend)
+    monkeypatch.setattr(bench, "collect_env", lambda *args: dict(gpu="Test GPU", backend="gpu"))
+    monkeypatch.setattr(bench, "run_state", lambda *args: None)
+    monkeypatch.setattr(report, "plots", lambda *args: [])
+    # Even an otherwise passing coverage audit cannot make a targeted invocation publish.
+    monkeypatch.setattr(audit, "audit", lambda *args: {"ok": True})
+    bench.main(["--profile", "t4", "--out", str(tmp_path), *flags])
+    assert headline.read_text() == "existing complete headline"
+    saved = [path for path in tmp_path.glob("*.json") if path != headline]
+    assert len(saved) == 1
+    assert json.loads(saved[0].read_text())["run_status"] == "completed"
+
+
+@pytest.mark.parametrize("audit_ok", [False, True])
+def test_full_cli_publishes_only_after_completion_and_passing_audit(tmp_path, monkeypatch, audit_ok):
+    from neumann import audit, backend, report
+
+    headline = tmp_path / "latest.json"
+    headline.write_text("existing complete headline")
+    fake_backend = SimpleNamespace(kind="cpu")
+    monkeypatch.setattr(backend, "CPUBackend", lambda *args: fake_backend)
+    monkeypatch.setattr(backend, "GPUBackend", lambda *args: fake_backend)
+    monkeypatch.setattr(bench, "collect_env", lambda *args: dict(gpu="Test GPU", backend="gpu"))
+    monkeypatch.setattr(report, "plots", lambda *args: [])
+    statuses = []
+
+    def run_state(*args):
+        assert headline.read_text() == "existing complete headline"
+
+    def checked_audit(result):
+        statuses.append(result["run_status"])
+        return {"ok": audit_ok}
+
+    monkeypatch.setattr(bench, "run_state", run_state)
+    monkeypatch.setattr(audit, "audit", checked_audit)
+    bench.main(["--profile", "t4", "--out", str(tmp_path)])
+    assert statuses == ["completed"]
+    if audit_ok:
+        assert json.loads(headline.read_text())["run_status"] == "completed"
+    else:
+        assert headline.read_text() == "existing complete headline"

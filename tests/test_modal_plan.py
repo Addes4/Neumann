@@ -3,6 +3,9 @@
 import ast
 import json
 import shlex
+import subprocess
+import tempfile
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,12 +18,14 @@ from tests.test_audit import complete_shard, group_manifest
 def helpers():
     path = Path(__file__).resolve().parents[1] / "modal_app.py"
     tree = ast.parse(path.read_text())
-    names = {"_merge", "_download_group", "_sweep_methods", "shard_plan", "sweep_manifest"}
+    names = {"_merge", "_download_group", "_latest_sweep_group", "_commit", "_sweep_methods", "shard_plan", "sweep_manifest",
+             "peer_partial", "bench_remote"}
     selected = []
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name in names:
+            node.decorator_list = []
             selected.append(node)
-        elif isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "FAMILIES"
+        elif isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in ("FAMILIES", "PEER_GRID", "PEER_MODULES")
                                                 for target in node.targets):
             selected.append(node)
     namespace = {"__file__": str(path), "Path": Path, "json": json, "shlex": shlex, "LOCAL_PY": "python"}
@@ -118,3 +123,104 @@ def test_download_keeps_manifest_separate_and_does_not_reuse_stale_files(helpers
     del contents["/group/manifest.json"]
     paths, manifest_path = helpers["_download_group"]("group", tmp_path)
     assert manifest_path is None
+
+
+def test_default_pull_skips_newer_targeted_results_and_invalid_manifests(helpers):
+    manifests = {
+        "20261205_sweep": dict(manifest_version=1, group="20261205_sweep", planned_shards=["kv-honest"],
+                              shard_states={"kv-honest": ["kv"]}),
+        "20261206_wrong-group": dict(manifest_version=1, group="other", planned_shards=["kv-honest"],
+                                    shard_states={"kv-honest": ["kv"]}),
+        "20261207_peer": dict(experiment="peer-partial"),
+    }
+    groups = [*manifests, "20261208_targeted"]
+
+    def listdir(path):
+        if path == "/":
+            return [SimpleNamespace(path=group, type="directory") for group in groups]
+        group = path.strip("/")
+        names = ["run.json"] + (["manifest.json"] if group in manifests else [])
+        return [SimpleNamespace(path=f"/{group}/{name}") for name in names]
+
+    helpers["modal"] = SimpleNamespace(volume=SimpleNamespace(FileEntryType=SimpleNamespace(DIRECTORY="directory")))
+    helpers["results_vol"] = SimpleNamespace(
+        listdir=listdir,
+        read_file=lambda path: [json.dumps(manifests[Path(path).parent.name]).encode()],
+    )
+    assert helpers["_latest_sweep_group"]() == "20261205_sweep"
+    del manifests["20261205_sweep"]
+    with pytest.raises(ValueError, match="use --group"):
+        helpers["_latest_sweep_group"]()
+
+
+@pytest.mark.parametrize("changed", ["modal_app.py", "experiments/example.py", "tests/test_example.py"])
+def test_source_provenance_detects_changes_outside_neumann(helpers, tmp_path, monkeypatch, changed):
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True)
+
+    git("init", "-q")
+    (tmp_path / "tracked").write_text("initial")
+    git("add", "tracked")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial")
+    monkeypatch.chdir(tmp_path)
+    helpers["subprocess"] = subprocess
+    commit = helpers["_commit"]()
+    assert commit == git("rev-parse", "HEAD").stdout.strip()
+    path = tmp_path / changed
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("new uploaded source")
+    assert helpers["_commit"]() == commit + "-dirty"
+
+
+@pytest.mark.parametrize("module,experiment", [("neumann.peer_partial", "peer-partial"),
+                                               ("neumann.peer_remask", "peer-remask")])
+def test_peer_experiment_dispatch_is_separate_and_allowlisted(helpers, tmp_path, monkeypatch, module, experiment):
+    calls = []
+
+    class Remote:
+        def with_options(self, **options):
+            self.options = options
+            return self
+
+        def spawn(self, *args):
+            calls.append((self.options, args))
+            return SimpleNamespace(get=lambda: {})
+
+    helpers["peer_partial_remote"] = Remote()
+    helpers["_commit"] = lambda: "source"
+    helpers["time"] = SimpleNamespace(strftime=lambda *args: "stamp")
+    monkeypatch.chdir(tmp_path)
+    helpers["peer_partial"](gpus="H100!:2", states="kv", regimes="latency", module=module,
+                            args="--profile h100 --cases remask --rounds 1", shares="0,0.5")
+    assert (tmp_path / "results" / experiment / f"stamp_{experiment}").is_dir()
+    assert len(calls) == 1
+    options, arguments = calls[0]
+    assert options == {"gpu": "H100!:2"}
+    assert arguments[-1] == module
+    assert arguments[2] == f"stamp_{experiment}"
+    assert "--cases remask --rounds 1" in arguments[0]
+    assert "--chains warps" in arguments[0]
+    with pytest.raises(ValueError, match="unsupported peer experiment"):
+        helpers["peer_partial"](module="arbitrary.module")
+    assert len(calls) == 1
+
+
+def test_ungrouped_calls_do_not_return_previous_invocation_artifacts(helpers, tmp_path):
+    calls = []
+
+    def run(command, **kwargs):
+        directory = Path(command[command.index("--out") + 1])
+        calls.append(directory)
+        (directory / f"run{len(calls)}.json").write_text("{}")
+        if len(calls) == 1:
+            (directory / "latest.json").write_text("first full run")
+
+    helpers["subprocess"] = SimpleNamespace(run=run)
+    helpers["threading"] = threading
+    helpers["cache"] = SimpleNamespace(commit=lambda: None)
+    helpers["tempfile"] = SimpleNamespace(mkdtemp=lambda prefix: tempfile.mkdtemp(prefix=prefix, dir=tmp_path))
+    first = helpers["bench_remote"]("--profile t4", "source")
+    second = helpers["bench_remote"]("--profile t4 --states kv", "source")
+    assert "latest.json" in first
+    assert set(second) == {"run2.json"}
+    assert calls[0] != calls[1]

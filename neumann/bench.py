@@ -321,6 +321,27 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
 # ---------------------------------------------------------------- main
 
 
+def latest_eligible(result):
+    """Only a complete default GPU run may replace the front-end single-run result.
+
+    Sharded publication is separately gated by the immutable sweep manifest in merge.py.
+    Targeted/quick runs retain their named snapshots without changing latest.json.
+    """
+    profile = result.get("profile")
+    config = result.get("config", {})
+    if (profile not in PROFILES or profile == "cpu" or result.get("quick") or result.get("shard") or result.get("sharded")
+            or result.get("run_status") != "completed" or result.get("errors")
+            or result.get("env", {}).get("backend") != "gpu"
+            or set(result.get("requested_states", [])) != {"kv", "weights"}
+            or set(result.get("phases", [])) != set(PHASES)
+            or set(config.get("methods", [])) != set(SWEEP_METHODS)
+            or any(config.get(key) != value for key, value in PROFILES[profile].items())):
+        return False
+    from .audit import audit
+
+    return audit(result)["ok"]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default="cpu", choices=list(PROFILES))
@@ -340,6 +361,7 @@ def main(argv=None):
     ap.add_argument("--no-recompute", action="store_true")
     ap.add_argument("--model", default=None)
     ap.add_argument("--out", default="results")
+    ap.add_argument("--no-latest", action="store_true", help="save snapshots without replacing <out>/latest.json")
     ap.add_argument("--tag", default="")
     a = ap.parse_args(argv)
 
@@ -394,7 +416,10 @@ def main(argv=None):
         temporary = p.with_suffix(".tmp")
         temporary.write_text(json.dumps(res, indent=1))
         temporary.replace(p)
-        shutil.copy(p, out_dir / "latest.json")
+        if not a.no_latest and latest_eligible(res):
+            latest_temporary = out_dir / f"{run_id}_latest.tmp"
+            shutil.copy(p, latest_temporary)
+            latest_temporary.replace(out_dir / "latest.json")
         return p
 
     def free_gpu():

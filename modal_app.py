@@ -21,6 +21,7 @@ import os
 import shlex
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -62,7 +63,8 @@ def smoke():
 def bench_remote(args: str, commit: str = "", group: str = "", shard: str = "") -> dict:
     import os
 
-    out = Path("/results") / group / (shard or "all") if group else Path("/tmp/results")
+    # Modal can reuse a container; an ungrouped call must not return an earlier call's latest.json.
+    out = Path("/results") / group / (shard or "all") if group else Path(tempfile.mkdtemp(prefix="neumann-bench-"))
     out.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
            "NEUMANN_STATE_CACHE": "/cache/state", "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit,
@@ -94,8 +96,9 @@ def bench_remote(args: str, commit: str = "", group: str = "", shard: str = "") 
 
 
 def _commit() -> str:
-    c = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "neumann"], capture_output=True, text=True).stdout.strip()
+    c = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    # Runner, experiment and test changes also change the uploaded program.
+    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True).stdout.strip()
     return c + ("-dirty" if dirty else "")
 
 
@@ -214,6 +217,27 @@ def _download_group(group, local):
     return sorted(set(paths)), manifest_path
 
 
+def _latest_sweep_group():
+    """Find launch intent, rather than assuming every results directory is a sweep."""
+    groups = sorted((e.path.strip("/") for e in results_vol.listdir("/")
+                     if e.type == modal.volume.FileEntryType.DIRECTORY), reverse=True)
+    for group in groups:
+        entries = results_vol.listdir(f"/{group}")
+        manifest_entry = next((entry for entry in entries if Path(entry.path).name == "manifest.json"), None)
+        if manifest_entry is None:
+            continue
+        try:
+            manifest = json.loads(b"".join(results_vol.read_file(manifest_entry.path)))
+        except (ValueError, UnicodeDecodeError):
+            print(f"ignoring group {group}: invalid sweep manifest")
+            continue
+        if (isinstance(manifest, dict) and manifest.get("manifest_version") == 1
+                and manifest.get("group") == group and manifest.get("planned_shards")
+                and manifest.get("shard_states")):
+            return group
+    raise ValueError("no sweeps with a persisted manifest on the neumann-results volume; use --group for a legacy sweep")
+
+
 @app.local_entrypoint()
 def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quick: bool = False, only: str = "",
           extra: str = "", memory: int = 65536, cpu: float = 8.0, tag: str = "", no_latest: bool = False):
@@ -258,10 +282,7 @@ def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quic
 def pull(group: str = "", no_latest: bool = False):
     """Download a sweep's shard JSONs from the volume (finished or not) and merge them."""
     if not group:
-        groups = sorted(e.path.strip("/") for e in results_vol.listdir("/") if e.type == modal.volume.FileEntryType.DIRECTORY)
-        if not groups:
-            sys.exit("no sweeps on the neumann-results volume yet")
-        group = groups[-1]
+        group = _latest_sweep_group()
     local = Path("results") / "shards" / group
     local.mkdir(parents=True, exist_ok=True)
     paths, manifest_path = _download_group(group, local)
@@ -467,11 +488,14 @@ def masked_partial_replicates(args: str = "--mask-rounds 0,1 --layouts 4 --lengt
 # The "nearby capacity" attack: part of GPU 0's state sits in GPU 1's memory and is read over NVLink. One container
 # per (GPU pair, state, regime); "H100!" pins H100 (a plain "H100" request can be served by an H200).
 PEER_GRID = "0,0.005,0.01,0.02,0.03,0.04,0.05,0.075,0.1,0.125,0.15,0.175,0.2,0.25,0.3,0.5,1"
+PEER_MODULES = {"neumann.peer_partial": "peer-partial", "neumann.peer_remask": "peer-remask"}
 
 
 @app.function(gpu="H100!:2", image=full_image, timeout=2400, memory=196608, cpu=16,
               volumes={"/cache": cache, "/results": results_vol})
-def peer_partial_remote(args: str, commit: str, group: str, label: str):
+def peer_partial_remote(args: str, commit: str, group: str, label: str, module: str = "neumann.peer_partial"):
+    if module not in PEER_MODULES:
+        raise ValueError(f"unsupported peer experiment module: {module}")
     directory = Path("/results") / group / label
     directory.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
@@ -487,7 +511,7 @@ def peer_partial_remote(args: str, commit: str, group: str, label: str):
                 print("results commit failed:", repr(error), flush=True)
 
     threading.Thread(target=committer, daemon=True).start()
-    command = ["python", "-m", "neumann.peer_partial", *shlex.split(args), "--out", str(directory)]
+    command = ["python", "-m", module, *shlex.split(args), "--out", str(directory)]
     print(" ".join(command), flush=True)
     try:
         subprocess.run(command, cwd="/repo", env=env, check=True, timeout=2300)
@@ -500,11 +524,14 @@ def peer_partial_remote(args: str, commit: str, group: str, label: str):
 @app.local_entrypoint()
 def peer_partial(gpus: str = "H100!:2", replicates: int = 1, states: str = "kv", regimes: str = "bandwidth,latency",
                  args: str = "--profile h100 --mask-rounds 1 --length 256 --runs 100 --honest-runs 200",
-                 shares: str = PEER_GRID, tag: str = ""):
+                 shares: str = PEER_GRID, tag: str = "", module: str = "neumann.peer_partial"):
     """Peer-GPU partial offload, one container per (GPU pair, replicate, state, regime); never updates latest.json."""
-    group = f"{time.strftime('%Y%m%dT%H%M%S')}_peer-partial"
+    if module not in PEER_MODULES:
+        raise ValueError(f"unsupported peer experiment module: {module}")
+    experiment = PEER_MODULES[module]
+    group = f"{time.strftime('%Y%m%dT%H%M%S')}_{experiment}"
     print("group", group, flush=True)
-    directory = Path("results") / "peer-partial" / group
+    directory = Path("results") / experiment / group
     directory.mkdir(parents=True, exist_ok=True)
     chains = dict(bandwidth="fill", latency="warps")
     commit = _commit()
@@ -517,7 +544,7 @@ def peer_partial(gpus: str = "H100!:2", replicates: int = 1, states: str = "kv",
                     label += f"_{tag}" if tag else ""
                     full_args = (f"{args} --states {state} --chains {chains[regime_name]} --shares {shares} "
                                  f"--shuffle-seed {label}")
-                    calls.append((gpu, (full_args, commit, group, label)))
+                    calls.append((gpu, (full_args, commit, group, label, module)))
     handles = [(label_args[3], peer_partial_remote.with_options(gpu=gpu).spawn(*label_args))
                for gpu, label_args in calls]
     for label, handle in handles:

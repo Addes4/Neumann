@@ -159,6 +159,69 @@ struct Split {
 #endif
 };
 
+// Reuse a peer's differently masked copy of the same raw state. The tail pointer addresses the peer's
+// first nonlocal line, as in Split; masks use the global line index, not the tail-relative load index.
+// Round 0 denotes unmasked bytes. Distinct known seeds add computation, without another stored copy.
+struct SplitRemask {
+  const u64* dev;
+  const u64* peer_tail;
+  u64 n_dev;
+  u32 source_seed, source_rounds, target_seed, target_rounds;
+
+  HD Item read(u64 i) const {
+    if (i < n_dev) return load_item(dev, i);
+    Item value = load_item(peer_tail, i - n_dev);
+    if (source_seed == target_seed && source_rounds == target_rounds) return value;
+    UNROLL
+    for (int j = 0; j < ITEM_U64; j++) {
+      u64 first = i * (2 * ITEM_U64) + 2 * j;
+      if (source_rounds)
+        value.w[j] ^= (u64)mask_word(first, source_seed, source_rounds)
+                      | ((u64)mask_word(first + 1, source_seed, source_rounds) << 32);
+      if (target_rounds)
+        value.w[j] ^= (u64)mask_word(first, target_seed, target_rounds)
+                      | ((u64)mask_word(first + 1, target_seed, target_rounds) << 32);
+    }
+    return value;
+  }
+
+  HD void prefetch(u64 i) const {
+    PREFETCH(i < n_dev ? dev + (u64)ITEM_U64 * i : peer_tail + (u64)ITEM_U64 * (i - n_dev));
+  }
+
+#if defined(__CUDACC__) && ITEM_U64 == 8
+  QUARTER(u64 i, u32 q) {
+    if (i < n_dev) return load_quarter(dev, i, q);
+    ulonglong2 value = load_quarter(peer_tail, i - n_dev, q);
+    if (source_seed == target_seed && source_rounds == target_rounds) return value;
+    u64 first = i * 16 + q * 4;
+    if (source_rounds) {
+      uint4 mask = mask_words4(first, source_seed, source_rounds);
+      value.x ^= (u64)mask.x | ((u64)mask.y << 32);
+      value.y ^= (u64)mask.z | ((u64)mask.w << 32);
+    }
+    if (target_rounds) {
+      uint4 mask = mask_words4(first, target_seed, target_rounds);
+      value.x ^= (u64)mask.x | ((u64)mask.y << 32);
+      value.y ^= (u64)mask.z | ((u64)mask.w << 32);
+    }
+    return value;
+  }
+#endif
+};
+
+#define REMASK_ARGS u64 dev, u64 peer_tail, u64 n_dev, u64 n_items, \
+                    u32 source_seed, u32 source_rounds, u32 target_seed, u32 target_rounds
+#define MAKE_REMASK(r) \
+  SplitRemask r; \
+  r.dev = (const u64*)dev; \
+  r.peer_tail = (const u64*)peer_tail; \
+  r.n_dev = n_dev; \
+  r.source_seed = source_seed; \
+  r.source_rounds = source_rounds; \
+  r.target_seed = target_seed; \
+  r.target_rounds = target_rounds;
+
 // Exception table: open addressing, linear probing without wraparound (the table has a tail).
 // Slot = (value_index << 8) | exponent; empty = all ones. Only called for keys that are present.
 HD u32 exc_lookup(const u64* t, u64 mask, u64 key) {
@@ -380,6 +443,11 @@ extern "C" __global__ void k_split(u64 dev, u64 host, u64 n_dev, u64 n_items, TA
   RUN(r);
 }
 
+extern "C" __global__ void k_split_remask(REMASK_ARGS, TAIL) {
+  MAKE_REMASK(r);
+  RUN(r);
+}
+
 #if ITEM_U64 == 8
 extern "C" __global__ void k_raw_q4(u64 x, u64 n_items, TAIL) {
   Raw r;
@@ -392,6 +460,11 @@ extern "C" __global__ void k_split_q4(u64 dev, u64 host, u64 n_dev, u64 n_items,
   r.dev = (const u64*)dev;
   r.host = (const u64*)host;
   r.n_dev = n_dev;
+  RUNQ(r);
+}
+
+extern "C" __global__ void k_split_remask_q4(REMASK_ARGS, TAIL) {
+  MAKE_REMASK(r);
   RUNQ(r);
 }
 #endif
@@ -611,6 +684,11 @@ extern "C" u64 c_split(u64 dev, u64 host, u64 n_dev, u64 n_items, CTAIL) {
   r.dev = (const u64*)dev;
   r.host = (const u64*)host;
   r.n_dev = n_dev;
+  CRUN(r);
+}
+
+extern "C" u64 c_split_remask(REMASK_ARGS, CTAIL) {
+  MAKE_REMASK(r);
   CRUN(r);
 }
 
