@@ -187,7 +187,7 @@ def audit_result(result):
                         assert abs(record["gpu_mem_freed_fraction"] - share) <= 1 / state["n_items"]
 
 
-def build_report(paths):
+def build_report(paths, limits=None):
     results = [json.loads(path.read_text()) for path in paths]
     run_labels = {result["run_id"]: f"run {index + 1}" for index, result in enumerate(results)}
     for result in results:
@@ -205,6 +205,16 @@ def build_report(paths):
                      f"(SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
         for source_path, checksum in result.get("source_sha256", {}).items():
             lines.append(f"  - Immutable source `{source_path}` (SHA-256 `{checksum}`)")
+    if limits is not None:
+        from neumann.masked_partial_limit import render_limits
+
+        report_paths = {str(path) for path in paths}
+        limit_sources = dict(limits["source_sha256"])
+        limit_sources.update(limits.get("reference_sha256", {}))
+        for source_path, checksum in limit_sources.items():
+            assert source_path in report_paths, "limit analysis must use a displayed source run"
+            assert hashlib.sha256(Path(source_path).read_bytes()).hexdigest() == checksum
+        lines += ["", *render_limits(limits)]
     lines += [
         "", "## Method and interpretation", "",
         "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
@@ -243,7 +253,8 @@ def build_report(paths):
         "",
         "The fastest attack layout is selected separately at each measured share by p95; all "
         "layout records remain in the JSON. Shares are percentages of the entire state, rounded "
-        "to whole 64-byte lines. No sub-1% interpolation is used.",
+        "to whole 64-byte lines. The measured-point and measured-budget tables do not interpolate; "
+        "only the separately labelled dense-grid limit section fits between measured shares.",
         "",
         "Paired Δ is the median per-nonce attack-minus-honest difference, using the fastest "
         "standalone raw-reader layout selected before the share scan. It diagnoses timing drift "
@@ -394,11 +405,17 @@ def main():
     parser.add_argument("results", nargs="+", type=Path)
     parser.add_argument("--out", type=Path, default=Path("docs/masked-partial-report.md"))
     parser.add_argument("--bundle", type=Path, help="also package matching state runs into one new standard JSON")
+    parser.add_argument("--limits", type=Path, help="prepend generated dense-grid crossing estimates")
     arguments = parser.parse_args()
     paths = arguments.results
     if arguments.bundle:
         paths = [bundle_results(paths, arguments.bundle)]
-    report = build_report(paths)
+    limits = None
+    if arguments.limits:
+        limits = json.loads(arguments.limits.read_text())
+        limits["_artifact_path"] = str(arguments.limits)
+        limits["_artifact_sha256"] = hashlib.sha256(arguments.limits.read_bytes()).hexdigest()
+    report = build_report(paths, limits)
     arguments.out.write_text(report)
     print("audits passed; wrote", arguments.out)
 
