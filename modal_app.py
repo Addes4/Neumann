@@ -410,3 +410,54 @@ def redteam(gpu: str = "H100", arguments: str = "--profile h100 --quick", test_a
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(payload)
     print("wrote", output, flush=True)
+
+
+# === masked-partial replicates ===
+# Same grid on several separate GPUs (one container each), KV and weights on the same GPU, so the spread of the
+# offload limit across machines can be measured instead of read off one container.
+REPLICATE_BANDWIDTH_SHARES = "0,0.0025,0.005,0.0075,0.01,0.0125,0.015,0.0175,0.02,0.0225,0.025,0.0275,0.03,0.035,0.04"
+REPLICATE_LATENCY_SHARES = "0,0.005,0.01,0.015,0.02,0.025,0.03,0.04,0.05,0.075,0.1"
+
+
+@app.function(gpu="H100", image=full_image, timeout=3600, memory=196608, cpu=16,
+              volumes={"/cache": cache, "/results": results_vol})
+def masked_partial_replicate_remote(args: str, commit: str, group: str, replicate: str, regimes: str):
+    directory = Path("/results") / group / replicate
+    directory.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
+           "NEUMANN_STATE_CACHE": "/cache/state", "NEUMANN_STATE_CACHE_WRITE": "0",
+           "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit}
+    grids = dict(bandwidth=("fill", REPLICATE_BANDWIDTH_SHARES), latency=("warps", REPLICATE_LATENCY_SHARES))
+    try:
+        for regime_name in regimes.split(","):
+            chains, shares = grids[regime_name]
+            command = ["python", "-m", "neumann.masked_partial", "--states", "kv,weights", "--chains", chains,
+                       "--shares", shares, "--shuffle-seed", f"{replicate}-{regime_name}",
+                       *shlex.split(args), "--out", str(directory)]
+            print(" ".join(command), flush=True)
+            subprocess.run(command, cwd="/repo", env=env, check=True, timeout=3300)
+            results_vol.commit()
+    finally:
+        results_vol.commit()
+    # Containers that start in the same second write the same file name, so keep the replicate folder.
+    return {f"{replicate}/{path.name}": path.read_bytes() for path in directory.glob("*.json")}
+
+
+@app.local_entrypoint()
+def masked_partial_replicates(args: str = "--mask-rounds 0,1 --layouts 4 --length 256 --runs 100 --honest-runs 200",
+                              gpu: str = "H100", replicates: int = 8, regimes: str = "bandwidth,latency"):
+    """The masked-partial grid on `replicates` separate GPUs; never updates latest.json."""
+    group = f"{time.strftime('%Y%m%dT%H%M%S')}_{gpu}_masked-partial-replicates"
+    print("group", group, flush=True)
+    directory = Path("results") / "masked-partial-replicates" / group
+    directory.mkdir(parents=True, exist_ok=True)
+    fn = masked_partial_replicate_remote.with_options(gpu=gpu)
+    calls = [(args, _commit(), group, f"r{index}", regimes) for index in range(replicates)]
+    for files in fn.starmap(calls, order_outputs=False, return_exceptions=True):
+        if isinstance(files, BaseException):
+            print("replicate failed:", repr(files)[:300], flush=True)
+            continue
+        for name, data in files.items():
+            (directory / name).parent.mkdir(parents=True, exist_ok=True)
+            (directory / name).write_bytes(data)
+            print("wrote", directory / name, flush=True)

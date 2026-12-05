@@ -1,0 +1,3535 @@
+{
+ "analysis": "masked-partial-replicates",
+ "slacks_ms": [
+  0.05,
+  0.5
+ ],
+ "host_bound_ms": 0.3,
+ "source_sha256": {
+  "results/20261205_H100_masked-partial-dense-bandwidth.json": "050f567503b74ca7807899e5ff187aa9d6f4bdfe2e024e9025a58e24c2372126",
+  "results/20261205_H100_masked-partial-above-one-percent.json": "9694427fabb14a387ca2bb13da95665211c9972b5f82b35ff0d3ebc9353eb62e",
+  "results/20261205_H100_masked-partial-small-shares.json": "cbeb8e0b9692df11805020d82c277a68ec8dd90dd63397a8c95650df5ac80a83",
+  "results/20261205_H100_masked-partial-dense-latency.json": "5558e3bc73d7f2ae51d08ba297c7b1c6ec0ab6f2feac267d40f98bcb218020b6"
+ },
+ "containers": [
+  {
+   "source": "results/20261205_H100_masked-partial-dense-bandwidth.json",
+   "run_id": "20261205_H100_masked-partial-dense-bandwidth",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.71304168,
+   "honest_median_ms": 2.565487,
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.66512455,
+    5.138621049999999,
+    3.2908201999999998,
+    3.6178761,
+    4.2455313,
+    4.77684605,
+    6.15820965,
+    5.9295943,
+    6.57291865,
+    7.158814250000001
+   ],
+   "best_median_ms": [
+    2.57188,
+    2.5640590000000003,
+    2.593993,
+    2.6819505,
+    3.24406,
+    3.577539,
+    4.190777000000001,
+    4.732837,
+    5.780215,
+    5.895543,
+    6.5228845,
+    7.113463
+   ],
+   "control_p95_ms": 2.6042353499999997,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.005087623207220479,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.010360655619590133,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.005658349947822893,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.012362045028593182,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 8,
+   "slope_ms_per_percent": 2.2844868809523793,
+   "intercept_ms": 0.27763019047619236,
+   "host_path_GBps": 19.388095685423757,
+   "hbm_effective_GBps": 1726.449997213005,
+   "formula_knee": 0.010014751358826028,
+   "formula_knee_ratio": 0.011230036037372534,
+   "interference": [
+    {
+     "share": 0.0075,
+     "slow_fraction": 0.36,
+     "paired_honest_slow_fraction": 0.0,
+     "median_ms": 2.593993,
+     "p95_ms": 4.66512455,
+     "t_start_utc": null
+    },
+    {
+     "share": 0.01,
+     "slow_fraction": 0.36,
+     "paired_honest_slow_fraction": 0.0,
+     "median_ms": 2.6819505,
+     "p95_ms": 5.138621049999999,
+     "t_start_utc": null
+    }
+   ]
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-bandwidth.json",
+   "run_id": "20261205_H100_masked-partial-dense-bandwidth",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.7438400199999995,
+   "honest_median_ms": 2.5648955,
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_p95_ms": [
+    2.5987771,
+    2.6030545000000003,
+    2.5936455,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    7.08621725,
+    5.41002995,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "best_median_ms": [
+    2.578524,
+    2.5699945,
+    2.5669555,
+    2.5619915,
+    3.2594675,
+    3.8931465000000003,
+    4.4861395,
+    5.116215,
+    5.358834,
+    6.3532364999999995,
+    6.978759999999999,
+    7.0438624999999995
+   ],
+   "control_p95_ms": 2.5987771,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.010565395699996542,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.010831026874042976,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.012266783147432177,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.012443985599504498,
+      "last_pass": 0.01,
+      "first_fail": 0.0125,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 8,
+   "slope_ms_per_percent": 2.2744163095238084,
+   "intercept_ms": 0.4780730297619055,
+   "host_path_GBps": 19.473941535915795,
+   "hbm_effective_GBps": 1726.848140206882,
+   "formula_knee": 0.009175200078806197,
+   "formula_knee_ratio": 0.011277159283724135,
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-bandwidth.json",
+   "run_id": "20261205_H100_masked-partial-dense-bandwidth",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.62265321,
+   "honest_median_ms": 2.5844655000000003,
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_p95_ms": [
+    2.62280545,
+    2.6194655499999997,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.9020800499999995,
+    7.6927265,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "best_median_ms": [
+    2.595912,
+    2.588151,
+    2.9583755,
+    3.897093,
+    4.84009,
+    5.781245999999999,
+    6.7483900000000006,
+    7.65935,
+    8.605627,
+    9.547874,
+    10.4897215,
+    11.433274
+   ],
+   "control_p95_ms": 2.62280545,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.005336370647052806,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.005570614654081511,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.00779760591593572,
+      "last_pass": 0.0075,
+      "first_fail": 0.01,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.007937505719239282,
+      "last_pass": 0.0075,
+      "first_fail": 0.01,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 10,
+   "slope_ms_per_percent": 3.7659517333333326,
+   "intercept_ms": 0.13494460000000166,
+   "host_path_GBps": 11.76113061884525,
+   "hbm_effective_GBps": 1713.772160626636,
+   "formula_knee": 0.0065043873991233285,
+   "formula_knee_ratio": 0.0068627154116827445,
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-bandwidth.json",
+   "run_id": "20261205_H100_masked-partial-dense-bandwidth",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.81016671,
+   "honest_median_ms": 2.589921,
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "best_median_ms": [
+    2.5998764999999997,
+    2.5902054999999997,
+    2.9602555,
+    3.901077,
+    4.8395790000000005,
+    5.7819164999999995,
+    6.726058500000001,
+    7.664791,
+    8.6046085,
+    9.5538655,
+    10.501434,
+    11.440591000000001
+   ],
+   "control_p95_ms": 2.706199,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.006288437169729209,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.006823815768139438,
+      "last_pass": 0.005,
+      "first_fail": 0.0075,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.008342023907788692,
+      "last_pass": 0.0075,
+      "first_fail": 0.01,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.0084298023323234,
+      "last_pass": 0.0075,
+      "first_fail": 0.01,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 10,
+   "slope_ms_per_percent": 3.769788109090909,
+   "intercept_ms": 0.12906494545454752,
+   "host_path_GBps": 11.749161745507509,
+   "hbm_effective_GBps": 1710.162211125359,
+   "formula_knee": 0.0065278365343958075,
+   "formula_knee_ratio": 0.006870203112356263,
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.60671309,
+   "honest_median_ms": 2.563887,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    2.58888815,
+    2.5749374,
+    2.57211965,
+    3.1961551999999998,
+    5.26396195,
+    10.2839175,
+    150.1259554
+   ],
+   "best_median_ms": [
+    2.5682169999999998,
+    2.5554975,
+    2.5419115000000003,
+    3.168757,
+    5.219725,
+    10.249379999999999,
+    149.9569865
+   ],
+   "control_p95_ms": 2.58888815,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.021355586873215794,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.021831417630022065,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.028566714508492345,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.029010220062200335,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.651004929999999,
+   "honest_median_ms": 2.5673399999999997,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    2.5948274000000002,
+    2.6070079500000003,
+    2.59070235,
+    3.19723435,
+    5.267674550000001,
+    10.362486350000001,
+    166.78955575
+   ],
+   "best_median_ms": [
+    2.5743840000000002,
+    2.5602650000000002,
+    2.547266,
+    3.1670755,
+    5.2224945,
+    10.273261,
+    166.4794445
+   ],
+   "control_p95_ms": 2.5948274000000002,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.021818578079969383,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.022480422291042634,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.02923780740340162,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.029740717591453487,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23003317,
+   "honest_median_ms": 0.224443,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.2348363,
+    0.25507460000000004,
+    0.27344665,
+    0.286913,
+    0.31837695,
+    0.38695084999999996,
+    5.1657518
+   ],
+   "best_median_ms": [
+    0.2284345,
+    0.248095,
+    0.269525,
+    0.281029,
+    0.313238,
+    0.3785235,
+    5.150147499999999
+   ],
+   "control_p95_ms": 0.2348363,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.0248910952113973,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.02913436196105704,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.11076888293495464,
+      "last_pass": 0.1,
+      "first_fail": 0.25,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.11105000111073296,
+      "last_pass": 0.1,
+      "first_fail": 0.25,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23055965,
+   "honest_median_ms": 0.22508250000000002,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23499874999999998,
+    0.2553168,
+    0.27449315,
+    0.29339689999999996,
+    0.3259419,
+    0.38549665,
+    5.14538845
+   ],
+   "best_median_ms": [
+    0.2295835,
+    0.249754,
+    0.2708745,
+    0.2860095,
+    0.3205935,
+    0.37892250000000005,
+    5.1267195
+   ],
+   "control_p95_ms": 0.23499874999999998,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.02320915162335515,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.026399174099768725,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.11087408121335868,
+      "last_pass": 0.1,
+      "first_fail": 0.25,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.11110948351414351,
+      "last_pass": 0.1,
+      "first_fail": 0.25,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.6540833199999994,
+   "honest_median_ms": 2.5719455,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    2.6009516,
+    2.64012585,
+    5.162767799999999,
+    7.686851600000001,
+    26.0271114,
+    124.7094219,
+    421.0506845
+   ],
+   "best_median_ms": [
+    2.5802185,
+    2.624492,
+    5.142258999999999,
+    7.6581980000000005,
+    25.982309,
+    124.455963,
+    420.740903
+   ],
+   "control_p95_ms": 2.6009516,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.010253533681226537,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.010316118687710178,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.012037377797511056,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.012103416718068033,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 2,
+   "slope_ms_per_percent": 2.5159389999999977,
+   "intercept_ms": 0.1103810000000045,
+   "host_path_GBps": 17.60450084044169,
+   "hbm_effective_GBps": 1722.1146497855418,
+   "formula_knee": 0.009783879895339265,
+   "formula_knee_ratio": 0.010222606748414813,
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.62198909,
+   "honest_median_ms": 2.5782985,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    2.60678785,
+    2.6431291999999997,
+    5.1554604,
+    7.67144085,
+    24.408879350000003,
+    121.8298333,
+    409.3019586
+   ],
+   "best_median_ms": [
+    2.5871055,
+    2.6207575,
+    5.1339565,
+    7.643969,
+    24.368694499999997,
+    121.038178,
+    409.022443
+   ],
+   "control_p95_ms": 2.60678785,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.010114872951464361,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.010203850112943703,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.011906038065363358,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.01199439674295589,
+      "last_pass": 0.01,
+      "first_fail": 0.02,
+      "passes_above": 0
+     }
+    }
+   },
+   "host_bound_points": 2,
+   "slope_ms_per_percent": 2.510012499999998,
+   "intercept_ms": 0.11393150000000407,
+   "host_path_GBps": 17.646067595280915,
+   "hbm_effective_GBps": 1717.8713108664494,
+   "formula_knee": 0.00981814632397248,
+   "formula_knee_ratio": 0.01027205442203974,
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.22823416,
+   "honest_median_ms": 0.22491850000000002,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23524715000000002,
+    0.25881865,
+    0.2738801,
+    0.29279629999999995,
+    0.9656625,
+    3.8991472999999996,
+    13.478170599999999
+   ],
+   "best_median_ms": [
+    0.233075,
+    0.253576,
+    0.270007,
+    0.285549,
+    0.8803405,
+    3.878595,
+    13.453006
+   ],
+   "control_p95_ms": 0.23524715000000002,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.02230176251044079,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.02529350147986103,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.042942777033532074,
+      "last_pass": 0.03,
+      "first_fail": 0.05,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.04488538958609866,
+      "last_pass": 0.03,
+      "first_fail": 0.05,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23067558,
+   "honest_median_ms": 0.22502,
+   "shares": [
+    0.0,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23451265000000002,
+    0.2625684,
+    0.28007095,
+    0.3014453,
+    0.8651855500000001,
+    3.7846562,
+    13.327388
+   ],
+   "best_median_ms": [
+    0.228817,
+    0.25375499999999995,
+    0.2723565,
+    0.29069599999999995,
+    0.8550125,
+    3.7700804999999997,
+    13.2999485
+   ],
+   "control_p95_ms": 0.23451265000000002,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.02028287643834783,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.024536154202677282,
+      "last_pass": 0.02,
+      "first_fail": 0.03,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.04522794513962769,
+      "last_pass": 0.03,
+      "first_fail": 0.05,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.045593362235553984,
+      "last_pass": 0.03,
+      "first_fail": 0.05,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.6070249799999994,
+   "honest_median_ms": 2.5564785,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.59511705,
+    2.5848029500000003,
+    2.5818039,
+    2.6069841,
+    2.6013268000000003,
+    2.5959677,
+    2.5867714,
+    2.5696958000000003
+   ],
+   "best_median_ms": [
+    2.5633785,
+    2.5661135,
+    2.5676955,
+    2.565728,
+    2.5620315,
+    2.5624855,
+    2.5561235,
+    2.5502515
+   ],
+   "control_p95_ms": 2.59511705,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.6034708299999996,
+   "honest_median_ms": 2.562569,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.60425,
+    2.6009252,
+    2.6302705,
+    2.6368214999999995,
+    2.59018765,
+    2.6359254,
+    2.60156365,
+    2.6175274999999996
+   ],
+   "best_median_ms": [
+    2.569158,
+    2.5706145,
+    2.571193,
+    2.575034,
+    2.5701945,
+    2.5671334999999997,
+    2.567214,
+    2.5539205000000003
+   ],
+   "control_p95_ms": 2.60425,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.76690721,
+   "honest_median_ms": 2.5598454999999998,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.60857465,
+    2.6300023,
+    2.6605248,
+    2.70923255,
+    2.62737335,
+    2.6237699500000002,
+    2.6754293999999996,
+    2.63385225
+   ],
+   "best_median_ms": [
+    2.5711269999999997,
+    2.572566,
+    2.5726395,
+    2.570902,
+    2.5697725,
+    2.569355,
+    2.566243,
+    2.5583975
+   ],
+   "control_p95_ms": 2.60857465,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.22880711,
+   "honest_median_ms": 0.2244625,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.23580689999999999,
+    0.23774075,
+    0.23947759999999998,
+    0.23669685000000001,
+    0.24147245,
+    0.24128215,
+    0.24675685,
+    0.2567319
+   ],
+   "best_median_ms": [
+    0.2296465,
+    0.2330275,
+    0.2350365,
+    0.23377599999999998,
+    0.23605399999999999,
+    0.237013,
+    0.2433115,
+    0.251463
+   ],
+   "control_p95_ms": 0.23580689999999999,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23084497999999998,
+   "honest_median_ms": 0.225707,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.23697975000000002,
+    0.23724645,
+    0.23706190000000002,
+    0.2381232,
+    0.23889595,
+    0.24314254999999999,
+    0.24725404999999998,
+    0.25961904999999996
+   ],
+   "best_median_ms": [
+    0.23223700000000003,
+    0.234069,
+    0.23432550000000002,
+    0.23525649999999998,
+    0.235583,
+    0.236482,
+    0.24326,
+    0.25356650000000003
+   ],
+   "control_p95_ms": 0.23697975000000002,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-602cc294-1714-e931-9910-485ea5d52270",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23038627,
+   "honest_median_ms": 0.2251625,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.2352419,
+    0.235939,
+    0.23709154999999998,
+    0.24381985,
+    0.24096345,
+    0.2402715,
+    0.2471781,
+    0.25909355
+   ],
+   "best_median_ms": [
+    0.229492,
+    0.233523,
+    0.23465249999999999,
+    0.2382375,
+    0.2364385,
+    0.2364595,
+    0.244052,
+    0.253428
+   ],
+   "control_p95_ms": 0.2352419,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.64693842,
+   "honest_median_ms": 2.5736725,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.6096505,
+    2.59796175,
+    2.6026263,
+    2.60486565,
+    2.6045895,
+    2.6010488,
+    2.5925572499999996,
+    2.59919285
+   ],
+   "best_median_ms": [
+    2.5837075,
+    2.584099,
+    2.5822145,
+    2.580514,
+    2.5833104999999996,
+    2.581184,
+    2.576193,
+    2.5673165
+   ],
+   "control_p95_ms": 2.6096505,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.678984179999999,
+   "honest_median_ms": 2.5791565,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.6248887,
+    2.60753515,
+    2.6126714,
+    2.61560075,
+    2.6057711,
+    2.6293652,
+    2.61265545,
+    2.60310255
+   ],
+   "best_median_ms": [
+    2.5843175,
+    2.585646,
+    2.586864,
+    2.5857099999999997,
+    2.5881165,
+    2.585923,
+    2.5778005,
+    2.5741795
+   ],
+   "control_p95_ms": 2.6248887,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "chains": 270336,
+   "chain_length": 256,
+   "honest_p99_ms": 2.6390645899999994,
+   "honest_median_ms": 2.583849,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    2.62028295,
+    2.63937955,
+    2.6573344,
+    2.60916685,
+    2.6085399000000002,
+    2.7489209,
+    2.7025933,
+    2.6031678
+   ],
+   "best_median_ms": [
+    2.5911825,
+    2.5881179999999997,
+    2.589519,
+    2.587206,
+    2.5866775000000004,
+    2.5838989999999997,
+    2.580903,
+    2.5706235
+   ],
+   "control_p95_ms": 2.62028295,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.0018604229560980384,
+      "last_pass": 0.001,
+      "first_fail": 0.0025,
+      "passes_above": 1
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.22914987,
+   "honest_median_ms": 0.2251415,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.23528155,
+    0.23623635,
+    0.23605705,
+    0.23584915,
+    0.2375956,
+    0.23988810000000002,
+    0.24835135,
+    0.25742950000000003
+   ],
+   "best_median_ms": [
+    0.2289155,
+    0.232937,
+    0.23339,
+    0.2335845,
+    0.2346015,
+    0.23639,
+    0.243728,
+    0.253431
+   ],
+   "control_p95_ms": 0.23528155,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.22866409000000001,
+   "honest_median_ms": 0.22568,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.23593765,
+    0.2359396,
+    0.2393674,
+    0.2378994,
+    0.23914885,
+    0.23983675,
+    0.2504295,
+    0.25843615
+   ],
+   "best_median_ms": [
+    0.229754,
+    0.2334955,
+    0.2345985,
+    0.234807,
+    0.235772,
+    0.236358,
+    0.243314,
+    0.2521655
+   ],
+   "control_p95_ms": 0.23593765,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-small-shares.json",
+   "run_id": "20261205_H100_masked-partial-small-shares",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-833340d9-4fb7-fe03-e4d3-6a1a09ca36cd",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.22998188999999997,
+   "honest_median_ms": 0.22554249999999998,
+   "shares": [
+    0.0,
+    0.0001,
+    0.00025,
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.01
+   ],
+   "best_p95_ms": [
+    0.23621525,
+    0.23788595,
+    0.23817629999999998,
+    0.2369228,
+    0.2387082,
+    0.2422262,
+    0.25109095,
+    0.258648
+   ],
+   "best_median_ms": [
+    0.23123700000000003,
+    0.234512,
+    0.23428349999999998,
+    0.23435450000000002,
+    0.23552800000000002,
+    0.23703200000000002,
+    0.2448965,
+    0.2536975
+   ],
+   "control_p95_ms": 0.23621525,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "above_grid",
+      "share": null,
+      "last_pass": 0.01,
+      "first_fail": null,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-latency.json",
+   "run_id": "20261205_H100_masked-partial-dense-latency",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23113881,
+   "honest_median_ms": 0.22732049999999998,
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "best_median_ms": [
+    0.2314355,
+    0.24557400000000001,
+    0.25485,
+    0.2660805,
+    0.274193,
+    0.283521,
+    0.2962595,
+    0.3507145,
+    0.889345,
+    1.0950145,
+    1.3030815,
+    1.9182025,
+    3.053967,
+    4.0328665,
+    4.903207
+   ],
+   "control_p95_ms": 0.23768475,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.02063009074605601,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.023723097126929674,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.07999305960944572,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.08237684015294344,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-latency.json",
+   "run_id": "20261205_H100_masked-partial-dense-latency",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23070858,
+   "honest_median_ms": 0.2273155,
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "best_median_ms": [
+    0.230448,
+    0.245917,
+    0.253908,
+    0.265269,
+    0.268173,
+    0.28359650000000003,
+    0.296859,
+    0.385197,
+    0.8140270000000001,
+    1.09559,
+    1.1907995,
+    1.9847325,
+    2.8153715,
+    4.0427165,
+    5.133679
+   ],
+   "control_p95_ms": 0.23659064999999999,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.0221176325507825,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.024063792265050076,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.08553439612825299,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.08834245458573327,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-latency.json",
+   "run_id": "20261205_H100_masked-partial-dense-latency",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23091545000000002,
+   "honest_median_ms": 0.2268675,
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "best_median_ms": [
+    0.2305045,
+    0.24362250000000002,
+    0.2564235,
+    0.266088,
+    0.27676599999999996,
+    0.2907695,
+    0.47780599999999995,
+    0.9592815,
+    4.398718,
+    5.998084,
+    7.00434,
+    8.7142375,
+    9.791985,
+    11.210439,
+    12.807701
+   ],
+   "control_p95_ms": 0.23618495,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.018585950137976988,
+      "last_pass": 0.015,
+      "first_fail": 0.02,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.021481576034562803,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.03507666069696696,
+      "last_pass": 0.03,
+      "first_fail": 0.04,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.035256953884465564,
+      "last_pass": 0.03,
+      "first_fail": 0.04,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  },
+  {
+   "source": "results/20261205_H100_masked-partial-dense-latency.json",
+   "run_id": "20261205_H100_masked-partial-dense-latency",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "gpu_model": "H100",
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "cloud": null,
+   "region": null,
+   "cpu_vendor": null,
+   "cpu_family": null,
+   "cpu_model": null,
+   "h2d_GBps": null,
+   "d2h_GBps": null,
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "honest_p99_ms": 0.23088871999999996,
+   "honest_median_ms": 0.22725800000000002,
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "best_median_ms": [
+    0.2307265,
+    0.24585449999999998,
+    0.2565905,
+    0.26551250000000004,
+    0.274587,
+    0.28480550000000004,
+    0.29708999999999997,
+    0.383357,
+    4.007125,
+    5.272558,
+    6.8956610000000005,
+    8.3553235,
+    9.877941,
+    11.479181,
+    13.422018999999999
+   ],
+   "control_p95_ms": 0.23671255,
+   "crossings": {
+    "0.05": {
+     "p95": {
+      "status": "finite",
+      "share": 0.020088949248522548,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.0230834858345158,
+      "last_pass": 0.02,
+      "first_fail": 0.025,
+      "passes_above": 0
+     }
+    },
+    "0.5": {
+     "p95": {
+      "status": "finite",
+      "share": 0.045538220488958274,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     },
+     "median": {
+      "status": "finite",
+      "share": 0.04575420479456742,
+      "last_pass": 0.04,
+      "first_fail": 0.1,
+      "passes_above": 0
+     }
+    }
+   },
+   "interference": []
+  }
+ ],
+ "summary": [
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.005087623207220479,
+   "median": 0.013221605040218137,
+   "max": 0.021355586873215794,
+   "all": [
+    0.005087623207220479,
+    0.021355586873215794
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.010360655619590133,
+   "median": 0.016096036624806097,
+   "max": 0.021831417630022065,
+   "all": [
+    0.010360655619590133,
+    0.021831417630022065
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.005658349947822893,
+   "median": 0.017112532228157618,
+   "max": 0.028566714508492345,
+   "all": [
+    0.005658349947822893,
+    0.028566714508492345
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.012362045028593182,
+   "median": 0.02068613254539676,
+   "max": 0.029010220062200335,
+   "all": [
+    0.012362045028593182,
+    0.029010220062200335
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.010565395699996542,
+   "median": 0.01619198688998296,
+   "max": 0.021818578079969383,
+   "all": [
+    0.010565395699996542,
+    0.021818578079969383
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.010831026874042976,
+   "median": 0.016655724582542806,
+   "max": 0.022480422291042634,
+   "all": [
+    0.010831026874042976,
+    0.022480422291042634
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.012266783147432177,
+   "median": 0.020752295275416898,
+   "max": 0.02923780740340162,
+   "all": [
+    0.012266783147432177,
+    0.02923780740340162
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.012443985599504498,
+   "median": 0.02109235159547899,
+   "max": 0.029740717591453487,
+   "all": [
+    0.012443985599504498,
+    0.029740717591453487
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.02063009074605601,
+   "median": 0.022760592978726655,
+   "max": 0.0248910952113973,
+   "all": [
+    0.0248910952113973,
+    0.02063009074605601
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.023723097126929674,
+   "median": 0.026428729543993355,
+   "max": 0.02913436196105704,
+   "all": [
+    0.02913436196105704,
+    0.023723097126929674
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.07999305960944572,
+   "median": 0.09538097127220019,
+   "max": 0.11076888293495464,
+   "all": [
+    0.11076888293495464,
+    0.07999305960944572
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.08237684015294344,
+   "median": 0.0967134206318382,
+   "max": 0.11105000111073296,
+   "all": [
+    0.11105000111073296,
+    0.08237684015294344
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.0221176325507825,
+   "median": 0.022663392087068825,
+   "max": 0.02320915162335515,
+   "all": [
+    0.02320915162335515,
+    0.0221176325507825
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.024063792265050076,
+   "median": 0.0252314831824094,
+   "max": 0.026399174099768725,
+   "all": [
+    0.026399174099768725,
+    0.024063792265050076
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.08553439612825299,
+   "median": 0.09820423867080583,
+   "max": 0.11087408121335868,
+   "all": [
+    0.11087408121335868,
+    0.08553439612825299
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.08834245458573327,
+   "median": 0.09972596904993838,
+   "max": 0.11110948351414351,
+   "all": [
+    0.11110948351414351,
+    0.08834245458573327
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.005336370647052806,
+   "median": 0.007794952164139671,
+   "max": 0.010253533681226537,
+   "all": [
+    0.005336370647052806,
+    0.010253533681226537
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.005570614654081511,
+   "median": 0.007943366670895844,
+   "max": 0.010316118687710178,
+   "all": [
+    0.005570614654081511,
+    0.010316118687710178
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.00779760591593572,
+   "median": 0.009917491856723387,
+   "max": 0.012037377797511056,
+   "all": [
+    0.00779760591593572,
+    0.012037377797511056
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.007937505719239282,
+   "median": 0.010020461218653657,
+   "max": 0.012103416718068033,
+   "all": [
+    0.007937505719239282,
+    0.012103416718068033
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.006288437169729209,
+   "median": 0.008201655060596785,
+   "max": 0.010114872951464361,
+   "all": [
+    0.006288437169729209,
+    0.010114872951464361
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.006823815768139438,
+   "median": 0.00851383294054157,
+   "max": 0.010203850112943703,
+   "all": [
+    0.006823815768139438,
+    0.010203850112943703
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.008342023907788692,
+   "median": 0.010124030986576025,
+   "max": 0.011906038065363358,
+   "all": [
+    0.008342023907788692,
+    0.011906038065363358
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.0084298023323234,
+   "median": 0.010212099537639645,
+   "max": 0.01199439674295589,
+   "all": [
+    0.0084298023323234,
+    0.01199439674295589
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 1,
+   "below_grid": 0,
+   "above_grid": 0,
+   "noisy": 1,
+   "min": 0.0018604229560980384,
+   "median": 0.0018604229560980384,
+   "max": 0.0018604229560980384,
+   "all": [
+    0.0018604229560980384
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.018585950137976988,
+   "median": 0.02044385632420889,
+   "max": 0.02230176251044079,
+   "all": [
+    0.02230176251044079,
+    0.018585950137976988
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.021481576034562803,
+   "median": 0.023387538757211918,
+   "max": 0.02529350147986103,
+   "all": [
+    0.02529350147986103,
+    0.021481576034562803
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.03507666069696696,
+   "median": 0.03900971886524952,
+   "max": 0.042942777033532074,
+   "all": [
+    0.042942777033532074,
+    0.03507666069696696
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.035256953884465564,
+   "median": 0.040071171735282116,
+   "max": 0.04488538958609866,
+   "all": [
+    0.04488538958609866,
+    0.035256953884465564
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.020088949248522548,
+   "median": 0.02018591284343519,
+   "max": 0.02028287643834783,
+   "all": [
+    0.02028287643834783,
+    0.020088949248522548
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.0230834858345158,
+   "median": 0.023809820018596543,
+   "max": 0.024536154202677282,
+   "all": [
+    0.024536154202677282,
+    0.0230834858345158
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.04522794513962769,
+   "median": 0.045383082814292985,
+   "max": 0.045538220488958274,
+   "all": [
+    0.04522794513962769,
+    0.045538220488958274
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 3,
+   "finite": 2,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": 0.045593362235553984,
+   "median": 0.0456737835150607,
+   "max": 0.04575420479456742,
+   "all": [
+    0.045593362235553984,
+    0.04575420479456742
+   ]
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.05,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "p95",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  },
+  {
+   "gpu_model": "H100",
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 4,
+   "slack_ms": 0.5,
+   "criterion": "median",
+   "containers": 1,
+   "finite": 0,
+   "below_grid": 0,
+   "above_grid": 1,
+   "noisy": 0,
+   "min": null,
+   "median": null,
+   "max": null,
+   "all": []
+  }
+ ]
+}
