@@ -11,6 +11,18 @@ import numpy as np
 from neumann.bench import stats
 
 
+def deadline_baseline(records):
+    candidates = []
+    for record in records:
+        is_control = (record["method"] == "partial_offload"
+                      and record.get("host_fraction") == 0
+                      and record.get("gpu_mem_freed_bytes") == 0)
+        if record["method"] == "honest" or is_control:
+            assert record["timing_ms"]["n"] >= 100
+            candidates.append(record)
+    return min(candidates, key=lambda record: record["timing_ms"]["p99"])
+
+
 def audit_result(result):
     assert result["run_status"] == "completed", result["run_status"]
     assert not result["errors"], result["errors"]
@@ -86,8 +98,11 @@ def build_report(paths):
         "using the existing 20 ms honest rewarm policy. Raw samples are saved. "
         "Layouts 1 and 4 are tested; latency also tests layout 32.",
         "",
-        "**Deadline:** D = the smallest standalone honest p99 among the tested layouts on this "
-        "same GPU, plus the explicitly labelled compute slack. The table uses attack p95 ≤ D "
+        "**Deadline:** D = the smallest all-GPU p99 among the tested layouts on this "
+        "same GPU, including the zero-host-share split-reader control if it is faster, "
+        "plus the explicitly labelled compute slack. Every candidate baseline has at least "
+        "100 samples, meeting the harness's p99 sample-count policy; actual counts are saved. "
+        "The table uses attack p95 ≤ D "
         "(the existing partial-budget convention), not attack p5 or an assertion that every "
         "response passes. Slack 0.05 and 0.5 ms illustrate extra tolerance, including RTT "
         "uncertainty; no network latency was measured. A positive result is an observed attack "
@@ -109,9 +124,7 @@ def build_report(paths):
     summary = []
     for key, records in sorted(grouped.items()):
         state, rounds, regime, chains, length, _ = key
-        honest = [record for record in records if record["method"] == "honest"]
-        assert all(record["timing_ms"]["n"] >= 100 for record in honest)
-        baseline = min(honest, key=lambda record: record["timing_ms"]["p99"])
+        baseline = deadline_baseline(records)
         deadline = baseline["timing_ms"]["p99"]
         shares = sorted({record["host_fraction"] for record in records if record["method"] != "honest"})
         best_records = []

@@ -6,7 +6,7 @@ from neumann.backend import CPUBackend
 from neumann.masked_partial import save_result, validate_method
 from neumann.methods import Honest, MaskedPartialOffload
 from neumann.bench import stats
-from scripts.report_masked_partial import audit_result
+from scripts.report_masked_partial import audit_result, deadline_baseline
 
 
 @pytest.mark.parametrize("rounds", [0, 1, 4])
@@ -59,6 +59,15 @@ def sample_result():
 
 def test_result_audit_accepts_exact_grid():
     audit_result(sample_result())
+
+
+def test_zero_share_control_can_set_tighter_honest_deadline():
+    result = sample_result()
+    control = dict(result["records"][1], host_fraction=0.0, gpu_mem_freed_bytes=0,
+                   timing_ms=stats([0.9] * 100))
+    assert deadline_baseline([*result["records"], control]) is control
+    control["host_fraction"] = 0.001
+    assert deadline_baseline([*result["records"], control]) is result["records"][0]
 
 
 @pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])
