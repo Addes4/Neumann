@@ -10,6 +10,7 @@ import gc
 import hashlib
 import json
 import os
+import secrets
 import subprocess
 import sys
 import traceback
@@ -17,12 +18,17 @@ from pathlib import Path
 
 import modal
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from modal_app import cache, full_image
-
 app = modal.App("neumann-codec-lines-experiment")
-MODEL = "Qwen/Qwen2.5-1.5B"
+base = (
+    modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu24.04", add_python="3.12")
+    .pip_install("numpy", "cupy-cuda12x", "pytest", "zstandard", "lz4", "matplotlib", "pyarrow")
+)
+full = base.pip_install("torch", index_url="https://download.pytorch.org/whl/cu128").pip_install(
+    "transformers", "accelerate", "huggingface_hub"
+)
+ignore = [".venv", ".git", "results", "logs", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
+full_image = full.add_local_dir(".", "/repo", ignore=ignore)
+cache = modal.Volume.from_name("neumann-cache", create_if_missing=True)
 QUICK_STATE_BYTES = 512 << 20
 SOURCE_FILES = [
     "neumann/codec_lines.py", "neumann/codec_lines_gpu.py",
@@ -39,19 +45,22 @@ def source_hashes(root):
     }
 
 
-def load_cached_state(kind, quick, root="/cache/state"):
+def load_cached_state(kind, quick, root="/cache/state", profile_name="t4"):
     import numpy as np
 
     from neumann.bench import PROFILES, state_cache_config
 
     if kind not in ("weights", "kv"):
         raise ValueError("--states must be weights or kv (one state per experiment)")
-    profile = PROFILES["t4"]
-    stem = f"{kind}_{MODEL.replace('/', '--')}_18x2048"
+    if profile_name not in ("t4", "h100"):
+        raise ValueError("profile must be t4 or h100")
+    profile = PROFILES[profile_name]
+    model = profile["model"]
+    stem = f"{kind}_{model.replace('/', '--')}_{profile['kv_seqs']}x{profile['seq_len']}"
     candidates = [
-        Path(root) / f"v2_{stem}_mb2_maxNone",
+        Path(root) / f"v2_{stem}_mb{profile['micro_batch']}_maxNone",
         Path(root) / f"{stem}_maxNone",
-        Path(root) / f"{stem}_mb2_maxNone",
+        Path(root) / f"{stem}_mb{profile['micro_batch']}_maxNone",
     ]
     rejected = []
     for directory in candidates:
@@ -59,16 +68,16 @@ def load_cached_state(kind, quick, root="/cache/state"):
             info = json.loads((directory / "info.json").read_text())
             if not isinstance(info, dict):
                 raise ValueError("cache metadata must be a JSON object")
-            if info.get("model") != MODEL or info.get("truncated_prefix", False):
-                raise ValueError("not untruncated Qwen2.5-1.5B native state")
+            if info.get("model") != model or info.get("truncated_prefix", False):
+                raise ValueError("not the requested untruncated native model state")
             if info.get("dtype") != "bfloat16":
                 raise ValueError("expected native bfloat16 state")
             versioned = directory.name.startswith("v2_")
             if versioned and info.get("state_cache_config") != state_cache_config(kind, profile):
-                raise ValueError("versioned cache configuration differs from full T4 state")
+                raise ValueError("versioned cache configuration differs from the requested full state")
             if not versioned and kind == "kv":
-                if info.get("sequences") != 18 or info.get("seq_len") != 2048:
-                    raise ValueError("legacy cache is not the full T4 KV configuration")
+                if info.get("sequences") != profile["kv_seqs"] or info.get("seq_len") != profile["seq_len"]:
+                    raise ValueError("legacy cache is not the requested full KV configuration")
             full = np.load(directory / "x.npy", mmap_mode="r", allow_pickle=False)
             if full.dtype != np.uint8 or full.ndim != 1 or not full.size or full.size % 64:
                 raise ValueError("expected nonempty flat uint8 native bytes, divisible by 64")
@@ -160,7 +169,7 @@ def time_points(method, honest, state, profile, result):
             if bench.stats([sample["response_ms"] for sample in samples]) != timing:
                 raise AssertionError("raw samples do not reproduce timing statistics")
             record = dict(
-                state_kind=info["kind"], model=MODEL, state_bytes=int(state.size),
+                state_kind=info["kind"], model=info["model"], state_bytes=int(state.size),
                 state_dtype=info["dtype"], source_state_sha256=info["sha256"],
                 gpu=result["env"]["gpu"], gpu_uuid=result["env"].get("gpu_uuid"),
                 backend="gpu", item_bytes=be.item_bytes,
@@ -186,6 +195,47 @@ def time_points(method, honest, state, profile, result):
                 raise AssertionError(f"timed {method.name} answer differs from paired honest")
 
 
+def time_hybrid_points(method, honest, state, profile, result, cpu_be, host):
+    import numpy as np
+
+    from neumann import bench, methods
+    from neumann.codec_lines_gpu import CompLines
+
+    class LinesHybrid(methods.Hybrid):
+        def answer(self, nonce, chains, length):
+            gpu_chains = chains - int(round(chains * self.cpu_share))
+            if gpu_chains:
+                self.g.launch(nonce, gpu_chains, length)
+            cpu_answer = self.cpu.challenge(
+                "raw", [self.xh.addr, self.n], nonce, chains, length, first=gpu_chains,
+            )
+            return (self.be.result() if gpu_chains else 0) ^ cpu_answer
+
+    hybrid_class = LinesHybrid if isinstance(method, CompLines) else methods.Hybrid
+    for specification in profile["chains"]:
+        chains = bench.resolve_chains(specification, honest.be)
+        for length in profile["lengths"]:
+            if length == 0:
+                continue
+            scan = {}
+            for share in profile["hybrid_shares"]:
+                hybrid = hybrid_class(method, cpu_be, host, share)
+                timings = []
+                for _ in range(3):
+                    nonce = secrets.randbits(64)
+                    answer, elapsed = bench._timed(hybrid, nonce, chains, length)
+                    honest.prepare()
+                    if answer != honest.answer(nonce, chains, length):
+                        raise AssertionError(f"{hybrid.name} tuning answer differs from honest")
+                    timings.append(elapsed)
+                scan[share] = float(np.median(timings))
+            best_share = min(scan, key=scan.get)
+            hybrid = hybrid_class(method, cpu_be, host, best_share)
+            hybrid.extra["share_scan_ms"] = scan
+            point_profile = dict(profile, chains=[chains], lengths=[length])
+            time_points(hybrid, honest, state, point_profile, result)
+
+
 def compression_record(state, compressed, kind, codec_name):
     row = dict(
         state_kind=kind, codec=codec_name, raw_bytes=int(state.size),
@@ -206,30 +256,39 @@ def compression_record(state, compressed, kind, codec_name):
     return row
 
 
-def run_experiment(quick, kind, result):
+def run_experiment(quick, kind, result, profile_name):
     from neumann import bench, codec, codec_lines, methods
     from neumann.backend import CPUBackend, GPUBackend
     from neumann.codec_lines_gpu import CompLines, LinesModule, source_sha256
 
-    profile = dict(bench.PROFILES["t4"])
+    profile = dict(bench.PROFILES[profile_name])
     if quick:
         profile.update(bench.QUICK)
-    profile.update(model=MODEL, phases=["sweep"], rewarm_ms=bench.REWARM_MS)
+    else:
+        # Cover the headline length and the shorter window-sensitive point
+        # without letting a single experiment exceed the team's run limit.
+        profile["lengths"] = [256, 1024]
+    profile.update(phases=["sweep"], rewarm_ms=bench.REWARM_MS)
     result["config"] = dict(
         profile, cached_full_state_required=True,
         methods=["honest", "compress_lines", "compress_lines_cooperative",
-                 "compress_perread", "compress_cooperative"],
+                 "hybrid_compress_lines", "hybrid_compress_lines_cooperative",
+                 "compress_perread", "compress_cooperative", "compress_split",
+                 "hybrid_compress_perread", "hybrid_compress_cooperative"],
         method_strides={"compress_lines_cooperative": [4]},
     )
-    state, info = load_cached_state(kind, quick)
+    state, info = load_cached_state(kind, quick, profile_name=profile_name)
     result["states"].append(info)
     be = GPUBackend(64)
-    result["env"] = bench.collect_env(be, CPUBackend(64))
+    cpu_be = CPUBackend(64)
+    result["env"] = bench.collect_env(be, cpu_be)
     result["env"]["source_commit"] = result["source_commit"]
     module = LinesModule(be)
     result["env"]["codec_lines_kernels"] = module.kernel_info()
     result["env"]["codec_lines_source_sha256"] = source_sha256()
     honest = methods.Honest(be, state)
+    host = cpu_be.device(state.nbytes)
+    cpu_be.upload(host, state)
     try:
         for stride in (1, 4):
             honest.stride = stride
@@ -254,6 +313,7 @@ def run_experiment(quick, kind, result):
                     raise AssertionError("full GPU line decode differs from honest state")
                 verify_chains(candidate, honest, state, result)
                 time_points(candidate, honest, state, profile, result)
+                time_hybrid_points(candidate, honest, state, profile, result, cpu_be, host)
             finally:
                 candidate.close()
                 release_gpu(be)
@@ -268,18 +328,19 @@ def run_experiment(quick, kind, result):
             time_points(view, honest, state, profile, result)
         # The line representation and its device copies are gone before encoding
         # the old codec, which otherwise increases the full-weights peak memory.
-        run_baseline(be, honest, state, profile, result, codec, methods)
+        run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, host)
     finally:
+        host.close()
         honest.close()
         release_gpu(be)
 
 
-def run_baseline(be, honest, state, profile, result, codec, methods):
+def run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, host):
     compressed = codec.encode(state, 64)
     result["compression"].append(compression_record(
         state, compressed, result["requested_states"][0], "bf16_exp4_random_access",
     ))
-    for factory in (methods.CompPerRead, methods.CompCooperative):
+    for factory in (methods.CompPerRead, methods.CompCooperative, methods.CompSplitReader):
         candidate = factory(be, compressed)
         try:
             # Baseline precheck before timing; every timed answer is paired too.
@@ -297,16 +358,20 @@ def run_baseline(be, honest, state, profile, result, codec, methods):
                 if not ok:
                     raise AssertionError("baseline differs from honest")
             time_points(candidate, honest, state, profile, result)
+            if factory is not methods.CompSplitReader:
+                time_hybrid_points(candidate, honest, state, profile, result, cpu_be, host)
         finally:
             candidate.close()
             release_gpu(be)
 
 
 @app.function(
-    gpu="T4", image=full_image, timeout=3 * 3600, memory=65536, cpu=8,
+    gpu="T4", image=full_image, timeout=14 * 60, memory=65536, cpu=8,
     volumes={"/cache": cache},
 )
-def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False) -> dict:
+def experiment_remote(
+    quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False, profile_name: str = "t4",
+) -> str:
     os.chdir("/repo")
     sys.path.insert(0, "/repo")
     os.environ["NEUMANN_GIT_COMMIT"] = commit
@@ -316,7 +381,7 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
     result = dict(
         schema_version=2, experimental=True, latest_eligible=False,
         run_id=f"{created:%Y%m%dT%H%M%S%fZ}_codec-lines_{states}",
-        created_utc=created.isoformat(), quick=quick, profile="t4-cached-experimental",
+        created_utc=created.isoformat(), quick=quick, profile=f"{profile_name}-cached-experimental",
         phases=["sweep"], run_status="running", requested_states=[states],
         source_commit=commit, source_file_sha256=source_hashes("/repo"),
         env={}, config={}, states=[], compression=[], correctness=[], records=[], skipped=[], errors=[],
@@ -336,24 +401,31 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
             if completed.returncode:
                 raise RuntimeError("codec_lines GPU tests failed")
         else:
-            run_experiment(quick, states, result)
+            run_experiment(quick, states, result, profile_name)
     except Exception as error:
         result["errors"].append(dict(what="codec-lines experiment", error=repr(error),
                                      traceback=traceback.format_exc()))
     result["run_status"] = "completed_with_errors" if result["errors"] else "completed"
-    return result
+    # Torch's version string can be a TorchVersion subclass. JSON prevents
+    # Modal from requiring torch in the local client just to unpickle it.
+    return json.dumps(result)
 
 
-def launch_local(quick, states, gpu, tests_only=False):
+def launch_local(quick, states, gpu, tests_only=False, profile_name="t4"):
     if states not in ("weights", "kv"):
         raise ValueError("--states must be weights or kv")
+    if profile_name not in ("t4", "h100") or gpu.upper() != profile_name.upper():
+        raise ValueError("GPU and profile must match: T4/t4 or H100/h100")
     root = Path(__file__).resolve().parents[1]
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
     ).stdout.strip()
-    result = experiment_remote.with_options(gpu=gpu).remote(
-        quick, states, commit, source_hashes(root), tests_only,
+    memory = 196608 if profile_name == "h100" else 65536
+    cpu = 16 if profile_name == "h100" else 8
+    encoded_result = experiment_remote.with_options(gpu=gpu, memory=memory, cpu=cpu).remote(
+        quick, states, commit, source_hashes(root), tests_only, profile_name,
     )
+    result = json.loads(encoded_result)
     category = "experiments"
     if quick or tests_only:
         category = "quick"
@@ -368,10 +440,10 @@ def launch_local(quick, states, gpu, tests_only=False):
 
 
 @app.local_entrypoint()
-def gpu_tests(gpu: str = "T4"):
-    launch_local(True, "weights", gpu, tests_only=True)
+def gpu_tests(gpu: str = "T4", profile: str = "t4"):
+    launch_local(True, "weights", gpu, tests_only=True, profile_name=profile)
 
 
 @app.local_entrypoint()
-def main(quick: bool = False, states: str = "weights", gpu: str = "T4"):
-    launch_local(quick, states, gpu)
+def main(quick: bool = False, states: str = "weights", gpu: str = "T4", profile: str = "t4"):
+    launch_local(quick, states, gpu, profile_name=profile)

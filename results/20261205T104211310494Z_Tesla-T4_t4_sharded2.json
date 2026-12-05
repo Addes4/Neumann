@@ -1,0 +1,3819 @@
+{
+ "schema_version": 2,
+ "profile": "t4",
+ "quick": false,
+ "run_id": "20261205T104211310494Z_Tesla-T4_t4_sharded2",
+ "created_utc": "2026-12-05T10:42:11.310494+00:00",
+ "env": {
+  "python": "3.12.1",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+  "numpy": "2.5.5",
+  "torch": "2.11.0+cu128",
+  "torch_cuda": "12.8",
+  "cpu": "unknown",
+  "cpu_count": 21,
+  "cpu_threads_used": 8,
+  "cpu_backend_openmp": true,
+  "git_commit": "1517ace31a4145dccaa939b59002d5236a7c7ebc",
+  "backend": "gpu",
+  "item_bytes": 64,
+  "transformers": "5.26.0",
+  "gpu": "Tesla T4",
+  "gpu_sm_count": 40,
+  "gpu_max_threads_per_sm": 1024,
+  "gpu_l2_bytes": 4194304,
+  "gpu_mem_bytes": 15651373056,
+  "gpu_mem_bus_width_bits": 256,
+  "gpu_mem_clock_khz": 5001000,
+  "gpu_theoretical_mem_bw_GBps": 320.064,
+  "gpu_compute_capability": "7.5",
+  "cupy": "14.2.0",
+  "cuda_runtime": 12090,
+  "cuda_driver": 13050,
+  "block_max": 256,
+  "kernels": {
+   "k_raw": {
+    "num_regs": 28,
+    "local_size_bytes": 0
+   },
+   "k_split": {
+    "num_regs": 30,
+    "local_size_bytes": 0
+   },
+   "k_comp": {
+    "num_regs": 45,
+    "local_size_bytes": 0
+   },
+   "k_split_comp": {
+    "num_regs": 45,
+    "local_size_bytes": 0
+   },
+   "k_comp_masked": {
+    "num_regs": 51,
+    "local_size_bytes": 0
+   },
+   "k_comp_host": {
+    "num_regs": 45,
+    "local_size_bytes": 0
+   },
+   "k_decompress": {
+    "num_regs": 39,
+    "local_size_bytes": 0
+   },
+   "k_seed_index": {
+    "num_regs": 14,
+    "local_size_bytes": 0
+   },
+   "k_mix_index": {
+    "num_regs": 26,
+    "local_size_bytes": 0
+   },
+   "k_mask_apply": {
+    "num_regs": 31,
+    "local_size_bytes": 0
+   },
+   "k_mask_gen": {
+    "num_regs": 28,
+    "local_size_bytes": 0
+   },
+   "k_mask_stream": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_gather": {
+    "num_regs": 64,
+    "local_size_bytes": 0
+   },
+   "k_raw_q4": {
+    "num_regs": 24,
+    "local_size_bytes": 0
+   },
+   "k_split_q4": {
+    "num_regs": 26,
+    "local_size_bytes": 0
+   },
+   "k_comp_q4": {
+    "num_regs": 41,
+    "local_size_bytes": 0
+   },
+   "k_comp_masked_q4": {
+    "num_regs": 42,
+    "local_size_bytes": 0
+   }
+  },
+  "nvidia_smi": "Tesla T4, 620.70.06, 15360 MiB, 1590 MHz, 5001 MHz, 3, 16, 3, 8, 70.00 W",
+  "nvidia_smi_topo": "\u001b[4mGPU0\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \t\t\t\tN/A\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks",
+  "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6",
+  "l2_fetch_granularity_bytes": 64,
+  "shards": [
+   {
+    "shard": "kv-cpu",
+    "run_id": "20261205T104029Z_Tesla-T4_t4_kv-cpu",
+    "gpu": "Tesla T4",
+    "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6",
+    "nvidia_smi": "Tesla T4, 620.70.06, 15360 MiB, 1590 MHz, 5001 MHz, 3, 16, 3, 8, 70.00 W",
+    "git_commit": "1517ace31a4145dccaa939b59002d5236a7c7ebc",
+    "phases": [
+     "sweep"
+    ],
+    "methods": [
+     "cpu_compute",
+     "hybrid_offload_zerocopy",
+     "hybrid_compress_perread",
+     "hybrid_compress_cooperative"
+    ],
+    "run_status": "completed",
+    "config": {
+     "item_bytes": 64,
+     "warmup": 3,
+     "warmup_s": 0.3,
+     "max_seconds": 8.0,
+     "honest_max_seconds": 10.0,
+     "mask_seed": 1592594996,
+     "cooperative_decode": true,
+     "masked_host_attacks": true,
+     "hybrid_shares": [
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1.0
+     ],
+     "comp_offload_fractions": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+     ],
+     "model": "Qwen/Qwen2.5-1.5B",
+     "kv_seqs": 18,
+     "seq_len": 2048,
+     "micro_batch": 2,
+     "max_state_mb": null,
+     "chains": [
+      "fill"
+     ],
+     "lengths": [
+      1024
+     ],
+     "runs": 30,
+     "honest_runs": 200,
+     "partial_length": 256,
+     "fractions": [
+      0.0,
+      0.5,
+      0.75,
+      0.9,
+      0.95,
+      0.99
+     ],
+     "mask_rounds": [
+      1,
+      4,
+      16,
+      64
+     ],
+     "methods": [
+      "cpu_compute",
+      "hybrid_offload_zerocopy",
+      "hybrid_compress_perread",
+      "hybrid_compress_cooperative"
+     ],
+     "naive_max_length": 256,
+     "codec_block_bytes": 1048576
+    },
+    "schema_version": 2,
+    "profile": "t4",
+    "quick": false,
+    "states": [
+     {
+      "tokens": 36864,
+      "sequences": 18,
+      "seq_len": 2048,
+      "text_source": "wikitext-2-raw-v1 train",
+      "layers": 28,
+      "kv_heads": 2,
+      "head_dim": 128,
+      "dtype": "bfloat16",
+      "model": "Qwen/Qwen2.5-1.5B",
+      "build_seconds": 39.684816622,
+      "model_revision": null,
+      "micro_batch": 2,
+      "token_ids_sha256": "a3f40553d026a43808096a00206fdeef7bb797687bf519f15a5f072785078527",
+      "state_cache_config": {
+       "version": 2,
+       "kind": "kv",
+       "model": "Qwen/Qwen2.5-1.5B",
+       "kv_seqs": 18,
+       "seq_len": 2048,
+       "micro_batch": 2,
+       "max_state_mb": null
+      },
+      "state_cache": "hit",
+      "kind": "kv",
+      "bytes": 1056964608,
+      "n_items": 16515072,
+      "sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190"
+     }
+    ]
+   },
+   {
+    "shard": "weights-cpu",
+    "run_id": "20261205T104031Z_Tesla-T4_t4_weights-cpu",
+    "gpu": "Tesla T4",
+    "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee",
+    "nvidia_smi": "Tesla T4, 620.70.06, 15360 MiB, 1590 MHz, 5001 MHz, 3, 16, 3, 8, 70.00 W",
+    "git_commit": "1517ace31a4145dccaa939b59002d5236a7c7ebc",
+    "phases": [
+     "sweep"
+    ],
+    "methods": [
+     "cpu_compute",
+     "hybrid_offload_zerocopy",
+     "hybrid_compress_perread",
+     "hybrid_compress_cooperative"
+    ],
+    "run_status": "completed",
+    "config": {
+     "item_bytes": 64,
+     "warmup": 3,
+     "warmup_s": 0.3,
+     "max_seconds": 8.0,
+     "honest_max_seconds": 10.0,
+     "mask_seed": 1592594996,
+     "cooperative_decode": true,
+     "masked_host_attacks": true,
+     "hybrid_shares": [
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1.0
+     ],
+     "comp_offload_fractions": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+     ],
+     "model": "Qwen/Qwen2.5-1.5B",
+     "kv_seqs": 18,
+     "seq_len": 2048,
+     "micro_batch": 2,
+     "max_state_mb": null,
+     "chains": [
+      "fill"
+     ],
+     "lengths": [
+      1024
+     ],
+     "runs": 30,
+     "honest_runs": 200,
+     "partial_length": 256,
+     "fractions": [
+      0.0,
+      0.5,
+      0.75,
+      0.9,
+      0.95,
+      0.99
+     ],
+     "mask_rounds": [
+      1,
+      4,
+      16,
+      64
+     ],
+     "methods": [
+      "cpu_compute",
+      "hybrid_offload_zerocopy",
+      "hybrid_compress_perread",
+      "hybrid_compress_cooperative"
+     ],
+     "naive_max_length": 256,
+     "codec_block_bytes": 1048576
+    },
+    "schema_version": 2,
+    "profile": "t4",
+    "quick": false,
+    "states": [
+     {
+      "dtype": "bfloat16",
+      "n_params": 1543714304,
+      "truncated_prefix": false,
+      "model": "Qwen/Qwen2.5-1.5B",
+      "model_revision": null,
+      "state_cache_config": {
+       "version": 2,
+       "kind": "weights",
+       "model": "Qwen/Qwen2.5-1.5B",
+       "kv_seqs": 18,
+       "seq_len": 2048,
+       "micro_batch": 2,
+       "max_state_mb": null
+      },
+      "state_cache": "hit",
+      "kind": "weights",
+      "bytes": 3087428608,
+      "n_items": 48241072,
+      "sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596"
+     }
+    ]
+   }
+  ]
+ },
+ "config": {
+  "item_bytes": 64,
+  "warmup": 3,
+  "warmup_s": 0.3,
+  "max_seconds": 8.0,
+  "honest_max_seconds": 10.0,
+  "mask_seed": 1592594996,
+  "cooperative_decode": true,
+  "masked_host_attacks": true,
+  "hybrid_shares": [
+   0.02,
+   0.05,
+   0.1,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.0
+  ],
+  "comp_offload_fractions": [
+   0.05,
+   0.1,
+   0.2,
+   0.4
+  ],
+  "model": "Qwen/Qwen2.5-1.5B",
+  "kv_seqs": 18,
+  "seq_len": 2048,
+  "micro_batch": 2,
+  "max_state_mb": null,
+  "chains": [
+   "fill"
+  ],
+  "lengths": [
+   1024
+  ],
+  "runs": 30,
+  "honest_runs": 200,
+  "partial_length": 256,
+  "fractions": [
+   0.0,
+   0.5,
+   0.75,
+   0.9,
+   0.95,
+   0.99
+  ],
+  "mask_rounds": [
+   1,
+   4,
+   16,
+   64
+  ],
+  "methods": [
+   "cpu_compute",
+   "hybrid_compress_cooperative",
+   "hybrid_compress_perread",
+   "hybrid_offload_zerocopy"
+  ],
+  "naive_max_length": 256,
+  "codec_block_bytes": 1048576
+ },
+ "sharded": {
+  "n": 2,
+  "same_gpu_model": true,
+  "same_commit": true,
+  "note": "Records come from separate containers (one GPU each, same GPU model). Cheater vs honest differences are paired on the same GPU and nonce inside each shard; window edges compare honest and cheater records that may come from different physical GPUs.",
+  "consistency": {
+   "schema_version": true,
+   "profile": true,
+   "quick": true,
+   "item_bytes": true,
+   "mask_seed": true,
+   "states": {
+    "kv": {
+     "bytes": true,
+     "model": true,
+     "dtype": true,
+     "sha256": "unknown",
+     "identity": "unknown",
+     "shards_with_hash": [
+      "kv-cpu"
+     ],
+     "shards_without_hash": []
+    },
+    "weights": {
+     "bytes": true,
+     "model": true,
+     "dtype": true,
+     "sha256": "unknown",
+     "identity": "unknown",
+     "shards_with_hash": [
+      "weights-cpu"
+     ],
+     "shards_without_hash": []
+    }
+   }
+  },
+  "analysis_compatible": true,
+  "complete": true
+ },
+ "states": [
+  {
+   "tokens": 36864,
+   "sequences": 18,
+   "seq_len": 2048,
+   "text_source": "wikitext-2-raw-v1 train",
+   "layers": 28,
+   "kv_heads": 2,
+   "head_dim": 128,
+   "dtype": "bfloat16",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "build_seconds": 39.684816622,
+   "model_revision": null,
+   "micro_batch": 2,
+   "token_ids_sha256": "a3f40553d026a43808096a00206fdeef7bb797687bf519f15a5f072785078527",
+   "state_cache_config": {
+    "version": 2,
+    "kind": "kv",
+    "model": "Qwen/Qwen2.5-1.5B",
+    "kv_seqs": 18,
+    "seq_len": 2048,
+    "micro_batch": 2,
+    "max_state_mb": null
+   },
+   "state_cache": "hit",
+   "kind": "kv",
+   "bytes": 1056964608,
+   "n_items": 16515072,
+   "sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190"
+  },
+  {
+   "dtype": "bfloat16",
+   "n_params": 1543714304,
+   "truncated_prefix": false,
+   "model": "Qwen/Qwen2.5-1.5B",
+   "model_revision": null,
+   "state_cache_config": {
+    "version": 2,
+    "kind": "weights",
+    "model": "Qwen/Qwen2.5-1.5B",
+    "kv_seqs": 18,
+    "seq_len": 2048,
+    "micro_batch": 2,
+    "max_state_mb": null
+   },
+   "state_cache": "hit",
+   "kind": "weights",
+   "bytes": 3087428608,
+   "n_items": 48241072,
+   "sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596"
+  }
+ ],
+ "compression": [
+  {
+   "state_kind": "kv",
+   "codec": "bf16_exp4_random_access",
+   "raw_bytes": 1056964608,
+   "compressed_bytes": 796933880,
+   "ratio": 1.3262889613878632,
+   "freed_fraction": 0.24601649481152732,
+   "on_sample": false,
+   "random_access_on_gpu": true,
+   "seconds": null,
+   "notes": "ours; 262003 exception values (4.96e-04 of values), table 4194296 B, codebooks 16128 B",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "bf16_exponent_entropy_bound",
+   "raw_bytes": 1056964608,
+   "compressed_bytes": 708717191,
+   "ratio": 1.491377126229028,
+   "freed_fraction": 0.329478786811947,
+   "on_sample": false,
+   "random_access_on_gpu": false,
+   "seconds": null,
+   "notes": "ideal: 8 raw sign+mantissa bits + 2.728 bits/exponent (order-0, per block). Not a codec; what a perfect entropy coder of the exponent alone would reach.",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zlib-6",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 26451459,
+   "ratio": 1.2685285904267134,
+   "freed_fraction": 0.21168509125709534,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 5.576824996999999,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "lzma-6",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 5632404,
+   "ratio": 1.4893477101429513,
+   "freed_fraction": 0.3285651206970215,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 6.088070187,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 25943600,
+   "ratio": 1.293360674694337,
+   "freed_fraction": 0.2268204689025879,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.0732790130000005,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "zstd-19",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 6072334,
+   "ratio": 1.3814470679643116,
+   "freed_fraction": 0.2761213779449463,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 2.222706763999998,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "lz4",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 33153524,
+   "ratio": 1.0120924701699885,
+   "freed_fraction": 0.011947989463806152,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.030295158999997795,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "kv",
+   "codec": "bf16_bytesplit_zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 23501843,
+   "ratio": 1.4277361992419062,
+   "freed_fraction": 0.29959049820899963,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.20090961199999668,
+   "notes": "exponent / sign+mantissa streams",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "bf16_exp4_random_access",
+   "raw_bytes": 3087428608,
+   "compressed_bytes": 2324007184,
+   "ratio": 1.3284935731937049,
+   "freed_fraction": 0.24726771722651608,
+   "on_sample": false,
+   "random_access_on_gpu": true,
+   "seconds": null,
+   "notes": "ours; 395589 exception values (2.56e-04 of values), table 8388608 B, codebooks 47120 B",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "bf16_exponent_entropy_bound",
+   "raw_bytes": 3087428608,
+   "compressed_bytes": 2045431761,
+   "ratio": 1.5094263550948372,
+   "freed_fraction": 0.33749666114901644,
+   "on_sample": false,
+   "random_access_on_gpu": false,
+   "seconds": null,
+   "notes": "ideal: 8 raw sign+mantissa bits + 2.600 bits/exponent (order-0, per block). Not a codec; what a perfect entropy coder of the exponent alone would reach.",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "zlib-6",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 26668908,
+   "ratio": 1.2581854495129685,
+   "freed_fraction": 0.20520460605621338,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 6.145923658000001,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "lzma-6",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 5902000,
+   "ratio": 1.4213161640121992,
+   "freed_fraction": 0.29642677307128906,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 6.259571385000001,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 26241761,
+   "ratio": 1.27866540663944,
+   "freed_fraction": 0.21793457865715027,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.06892801200000065,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "zstd-19",
+   "raw_bytes": 8388608,
+   "compressed_bytes": 6407580,
+   "ratio": 1.3091694524297786,
+   "freed_fraction": 0.23615694046020508,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 2.2899486980000034,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "lz4",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 33496946,
+   "ratio": 1.001716156451994,
+   "freed_fraction": 0.0017132163047790527,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.029246180999997762,
+   "notes": "generic byte compressor (CPU)",
+   "mask_rounds": 0
+  },
+  {
+   "state_kind": "weights",
+   "codec": "bf16_bytesplit_zstd-3",
+   "raw_bytes": 33554432,
+   "compressed_bytes": 23633947,
+   "ratio": 1.4197557437189818,
+   "freed_fraction": 0.29565349221229553,
+   "on_sample": true,
+   "random_access_on_gpu": false,
+   "seconds": 0.1877327679999965,
+   "notes": "exponent / sign+mantissa streams",
+   "mask_rounds": 0
+  }
+ ],
+ "correctness": [
+  {
+   "state_kind": "kv",
+   "checks": [
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "95578029b2c4fc89",
+     "y": "13c76f4957d1dcda",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "0d3b3abcc81475d2",
+     "y": "6155568435845679",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "ddf1dd6a8e7a4aed",
+     "y": "045eaa13ea42bc8f",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "16b108755e3ace27",
+     "y": "3abee1dc7c32fc8f",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "5e1c6859a7f879ca",
+     "y": "2e4da83b1de57b70",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "27c75493b40cad4e",
+     "y": "4f26a132852c31c8",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "8471c8071e5042e1",
+     "y": "2eb2475b17e35d9a",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "27666e86fada664e",
+     "y": "3dc56dd3fd8d6db6",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "61799af29e7a7821",
+     "y": "e7da0af1fc2926b2",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "b776cb906204a1bc",
+     "y": "47f85b9404ca3f50",
+     "ok": true
+    },
+    {
+     "what": "gpu_bulk_decode_equals_state",
+     "ok": true
+    }
+   ],
+   "shard": "kv-cpu",
+   "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6"
+  },
+  {
+   "state_kind": "weights",
+   "checks": [
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "95bf029615f900ec",
+     "y": "ad3cbac15dd5283e",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 1,
+     "chain_length": 0,
+     "nonce": "df515b19ea11267b",
+     "y": "9762d1bb0f09730d",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "6b9ec05c1faf5b90",
+     "y": "c92ab5875b272ee6",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 1,
+     "nonce": "1180e7668a888027",
+     "y": "2085830046c9f7f6",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "7dec52b5d07a125e",
+     "y": "9da0105b7e144d5a",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 257,
+     "chain_length": 64,
+     "nonce": "1da43f966a435230",
+     "y": "dd0d75a90efea336",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "301a83511eed6812",
+     "y": "839806c0ecbc7c56",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 16,
+     "nonce": "5d7fce33bfe1741d",
+     "y": "608112774a37694d",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "3b6161d1cc1cb55e",
+     "y": "787991cab8669ade",
+     "ok": true
+    },
+    {
+     "what": "honest_vs_numpy_reference_and_cpu_build",
+     "chains": 40960,
+     "chain_length": 32,
+     "nonce": "edc211050a85a86a",
+     "y": "c83981f2c859c408",
+     "ok": true
+    },
+    {
+     "what": "gpu_bulk_decode_equals_state",
+     "ok": true
+    }
+   ],
+   "shard": "weights-cpu",
+   "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee"
+  }
+ ],
+ "records": [
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "cpu_compute",
+   "family": "offload",
+   "variant": "host-cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 106.65374800000001,
+    "p5": 106.26556825,
+    "p95": 107.59876855,
+    "p1": 106.24917203,
+    "p99": 108.37535861,
+    "mean": 106.85533000000002,
+    "min": 106.242906,
+    "max": 108.667038,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.254652999999998,
+    "p5": 28.07835795,
+    "p95": 34.115587749999975,
+    "p1": 28.00020065,
+    "p99": 51.02199408000001,
+    "mean": 29.543560533333334,
+    "min": 27.974047,
+    "max": 56.163302,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": 78.3595595,
+    "p5": 72.83731985,
+    "p95": 79.3403753,
+    "p1": 56.07342857,
+    "p99": 80.08907506,
+    "mean": 77.31176946666668,
+    "min": 50.757718999999994,
+    "max": 80.343372,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "460bd4794564d308",
+     "answer": "a9b64b0f765bc675",
+     "response_ms": 106.921021,
+     "paired_honest_answer": "a9b64b0f765bc675",
+     "paired_honest_ms": 56.163302,
+     "paired_difference_ms": 50.757718999999994,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "acd9a0be8c351785",
+     "answer": "f24d2cb9f247816f",
+     "response_ms": 107.522406,
+     "paired_honest_answer": "f24d2cb9f247816f",
+     "paired_honest_ms": 38.434654,
+     "paired_difference_ms": 69.087752,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9494cbc8938d21f9",
+     "answer": "84b73c21111b53e1",
+     "response_ms": 106.242906,
+     "paired_honest_answer": "84b73c21111b53e1",
+     "paired_honest_ms": 28.822781,
+     "paired_difference_ms": 77.42012500000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0af3ed4ace6830d5",
+     "answer": "72cac31504b78562",
+     "response_ms": 106.534417,
+     "paired_honest_answer": "72cac31504b78562",
+     "paired_honest_ms": 28.836729,
+     "paired_difference_ms": 77.697688,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "355428429419b0d4",
+     "answer": "3c106ce1b045ff8c",
+     "response_ms": 106.993085,
+     "paired_honest_answer": "3c106ce1b045ff8c",
+     "paired_honest_ms": 27.974047,
+     "paired_difference_ms": 79.019038,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "10a851fa4ddabb44",
+     "answer": "41c2a99421b5a31a",
+     "response_ms": 106.544333,
+     "paired_honest_answer": "41c2a99421b5a31a",
+     "paired_honest_ms": 28.249437,
+     "paired_difference_ms": 78.294896,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "90f12792cc806af0",
+     "answer": "bf9241c010017997",
+     "response_ms": 106.266858,
+     "paired_honest_answer": "bf9241c010017997",
+     "paired_honest_ms": 28.064232,
+     "paired_difference_ms": 78.202626,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "725d5abb56d43dc5",
+     "answer": "03c817bec7c97ffb",
+     "response_ms": 106.460122,
+     "paired_honest_answer": "03c817bec7c97ffb",
+     "paired_honest_ms": 28.240114,
+     "paired_difference_ms": 78.220008,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2222e96d20456509",
+     "answer": "9b831c303cc91f30",
+     "response_ms": 106.591849,
+     "paired_honest_answer": "9b831c303cc91f30",
+     "paired_honest_ms": 28.095623,
+     "paired_difference_ms": 78.496226,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "16f97eb339d42bb2",
+     "answer": "228aeb37c8a14fa0",
+     "response_ms": 108.667038,
+     "paired_honest_answer": "228aeb37c8a14fa0",
+     "paired_honest_ms": 28.323666,
+     "paired_difference_ms": 80.343372,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1dd67c4d5d5a70d4",
+     "answer": "9235897d6fc1296f",
+     "response_ms": 107.225278,
+     "paired_honest_answer": "9235897d6fc1296f",
+     "paired_honest_ms": 28.165624,
+     "paired_difference_ms": 79.059654,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9764f58ef21323d6",
+     "answer": "64dad4b6fb4a2e82",
+     "response_ms": 106.766703,
+     "paired_honest_answer": "64dad4b6fb4a2e82",
+     "paired_honest_ms": 28.247851,
+     "paired_difference_ms": 78.51885200000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "66ba986dd3be11f2",
+     "answer": "70e5a255c7e90209",
+     "response_ms": 107.661247,
+     "paired_honest_answer": "70e5a255c7e90209",
+     "paired_honest_ms": 28.194761,
+     "paired_difference_ms": 79.466486,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4711b11077e8249c",
+     "answer": "bf0e76683020f48b",
+     "response_ms": 107.478579,
+     "paired_honest_answer": "bf0e76683020f48b",
+     "paired_honest_ms": 28.292339,
+     "paired_difference_ms": 79.18624,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b577628cb77a048e",
+     "answer": "627a1d8344e29ddc",
+     "response_ms": 107.245432,
+     "paired_honest_answer": "627a1d8344e29ddc",
+     "paired_honest_ms": 28.205787,
+     "paired_difference_ms": 79.039645,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2461f07217e53a90",
+     "answer": "c7c51b8989f6008e",
+     "response_ms": 106.941609,
+     "paired_honest_answer": "c7c51b8989f6008e",
+     "paired_honest_ms": 28.304132,
+     "paired_difference_ms": 78.637477,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8ae6d23ee16ad909",
+     "answer": "af33fe7c14a34539",
+     "response_ms": 106.715626,
+     "paired_honest_answer": "af33fe7c14a34539",
+     "paired_honest_ms": 28.161695,
+     "paired_difference_ms": 78.553931,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1b14712fda0a7478",
+     "answer": "f95f71921db80738",
+     "response_ms": 106.56929,
+     "paired_honest_answer": "f95f71921db80738",
+     "paired_honest_ms": 28.259869,
+     "paired_difference_ms": 78.309421,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "982ba9677da6837f",
+     "answer": "992bbc3b56ca1ee1",
+     "response_ms": 106.59187,
+     "paired_honest_answer": "992bbc3b56ca1ee1",
+     "paired_honest_ms": 28.187368,
+     "paired_difference_ms": 78.40450200000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "54ab89ee105945cf",
+     "answer": "d0e918c3b5f90618",
+     "response_ms": 106.893825,
+     "paired_honest_answer": "d0e918c3b5f90618",
+     "paired_honest_ms": 28.262089,
+     "paired_difference_ms": 78.631736,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c326b704316350df",
+     "answer": "34833811ce008222",
+     "response_ms": 106.550469,
+     "paired_honest_answer": "34833811ce008222",
+     "paired_honest_ms": 28.264684,
+     "paired_difference_ms": 78.285785,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "94e8e46642c2b5a5",
+     "answer": "bd2d84dbda19a24c",
+     "response_ms": 106.264513,
+     "paired_honest_answer": "bd2d84dbda19a24c",
+     "paired_honest_ms": 28.316389,
+     "paired_difference_ms": 77.94812399999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c68eeb143b3d3549",
+     "answer": "2e97d979096e99ae",
+     "response_ms": 106.956076,
+     "paired_honest_answer": "2e97d979096e99ae",
+     "paired_honest_ms": 28.249001,
+     "paired_difference_ms": 78.707075,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e408f2bae5789e6f",
+     "answer": "2bbf042fd8815ef6",
+     "response_ms": 106.552913,
+     "paired_honest_answer": "2bbf042fd8815ef6",
+     "paired_honest_ms": 28.328023,
+     "paired_difference_ms": 78.22489,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f35242835f31f95c",
+     "answer": "093e40fee7f7b998",
+     "response_ms": 106.536383,
+     "paired_honest_answer": "093e40fee7f7b998",
+     "paired_honest_ms": 28.221766,
+     "paired_difference_ms": 78.314617,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "aaf87c638f50d06e",
+     "answer": "ff0fb350ef605f05",
+     "response_ms": 107.469789,
+     "paired_honest_answer": "ff0fb350ef605f05",
+     "paired_honest_ms": 28.313957,
+     "paired_difference_ms": 79.155832,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3da297781d13a024",
+     "answer": "403f345ee4078820",
+     "response_ms": 107.11932,
+     "paired_honest_answer": "403f345ee4078820",
+     "paired_honest_ms": 28.190597,
+     "paired_difference_ms": 78.928723,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0e04863cf96267d7",
+     "answer": "b09ce24ec7572a49",
+     "response_ms": 106.591207,
+     "paired_honest_answer": "b09ce24ec7572a49",
+     "paired_honest_ms": 28.308537,
+     "paired_difference_ms": 78.28267,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "248ebf2e85163a77",
+     "answer": "8c985c827a1b1478",
+     "response_ms": 106.304325,
+     "paired_honest_answer": "8c985c827a1b1478",
+     "paired_honest_ms": 28.221181,
+     "paired_difference_ms": 78.083144,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4513ae9eb40aa162",
+     "answer": "4648798df00c9f17",
+     "response_ms": 106.481411,
+     "paired_honest_answer": "4648798df00c9f17",
+     "paired_honest_ms": 28.406581,
+     "paired_difference_ms": 78.07482999999999,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "gpu_state_after": "1575 MHz, 5000 MHz, 30.66, 30.76 W, 0x0000000000000004",
+   "notes": "x in host RAM; the host CPU computes f itself (8 threads, 32 chains interleaved per thread with prefetch, so many misses are in flight per core).",
+   "cpu_threads": 8,
+   "shard": "kv-cpu",
+   "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6"
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_offload_zerocopy",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 4,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 106.629858,
+    "p5": 106.40887925,
+    "p95": 107.62447625,
+    "p1": 106.35945835000001,
+    "p99": 107.63419958,
+    "mean": 106.83082869999998,
+    "min": 106.346607,
+    "max": 107.634779,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.2238395,
+    "p5": 28.07756405,
+    "p95": 28.39652255,
+    "p1": 28.03173076,
+    "p99": 28.40845768,
+    "mean": 28.236404800000003,
+    "min": 28.01571,
+    "max": 28.413303,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": 78.4579735,
+    "p5": 78.14961645000001,
+    "p95": 79.3792325,
+    "p1": 78.07373271,
+    "p99": 79.49880137,
+    "mean": 78.5944239,
+    "min": 78.05064899999999,
+    "max": 79.530338,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "c7294df36487bb46",
+     "answer": "e2ad5d864f2b2e5f",
+     "response_ms": 106.53227,
+     "paired_honest_answer": "e2ad5d864f2b2e5f",
+     "paired_honest_ms": 28.153267,
+     "paired_difference_ms": 78.379003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "98113e41369cb628",
+     "answer": "050cbc8739a62d9e",
+     "response_ms": 107.614326,
+     "paired_honest_answer": "050cbc8739a62d9e",
+     "paired_honest_ms": 28.390564,
+     "paired_difference_ms": 79.22376200000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "956358b3428c4ff6",
+     "answer": "b9512f689d372e8e",
+     "response_ms": 106.637485,
+     "paired_honest_answer": "b9512f689d372e8e",
+     "paired_honest_ms": 28.093365,
+     "paired_difference_ms": 78.54411999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6b843629a166728a",
+     "answer": "1d7a2318832936f4",
+     "response_ms": 107.634779,
+     "paired_honest_answer": "1d7a2318832936f4",
+     "paired_honest_ms": 28.396595,
+     "paired_difference_ms": 79.23818399999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9e58e74bcde3c88f",
+     "answer": "507b4cb436bd0454",
+     "response_ms": 106.558713,
+     "paired_honest_answer": "507b4cb436bd0454",
+     "paired_honest_ms": 28.070954,
+     "paired_difference_ms": 78.487759,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1263ed744cd644a3",
+     "answer": "b4871cfffdc33508",
+     "response_ms": 106.919494,
+     "paired_honest_answer": "b4871cfffdc33508",
+     "paired_honest_ms": 28.383347,
+     "paired_difference_ms": 78.536147,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e21ded72d98109e7",
+     "answer": "8d80bd648a3dc099",
+     "response_ms": 107.430588,
+     "paired_honest_answer": "8d80bd648a3dc099",
+     "paired_honest_ms": 28.103127,
+     "paired_difference_ms": 79.327461,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ee2bbe7d6b95d629",
+     "answer": "11c512fd624b513b",
+     "response_ms": 107.257198,
+     "paired_honest_answer": "11c512fd624b513b",
+     "paired_honest_ms": 28.396434,
+     "paired_difference_ms": 78.860764,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5116c38070e31333",
+     "answer": "53f88edd6de4d5fb",
+     "response_ms": 106.531348,
+     "paired_honest_answer": "53f88edd6de4d5fb",
+     "paired_honest_ms": 28.117366,
+     "paired_difference_ms": 78.41398199999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7fa3be997d264190",
+     "answer": "7e0b63da51d374a6",
+     "response_ms": 106.665381,
+     "paired_honest_answer": "7e0b63da51d374a6",
+     "paired_honest_ms": 28.01571,
+     "paired_difference_ms": 78.649671,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bbefb71cf5243c75",
+     "answer": "1ab12387f9b946a3",
+     "response_ms": 106.558504,
+     "paired_honest_answer": "1ab12387f9b946a3",
+     "paired_honest_ms": 28.093906,
+     "paired_difference_ms": 78.464598,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d905eed7d0d7d2a8",
+     "answer": "db1e7284d8a4ae37",
+     "response_ms": 107.012385,
+     "paired_honest_answer": "db1e7284d8a4ae37",
+     "paired_honest_ms": 28.346918,
+     "paired_difference_ms": 78.66546699999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6512a4c29cce71d8",
+     "answer": "f206060b068f5285",
+     "response_ms": 106.854024,
+     "paired_honest_answer": "f206060b068f5285",
+     "paired_honest_ms": 28.085643,
+     "paired_difference_ms": 78.76838099999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3c3345fa62abfa63",
+     "answer": "ae87ba48fd330b0a",
+     "response_ms": 106.528509,
+     "paired_honest_answer": "ae87ba48fd330b0a",
+     "paired_honest_ms": 28.333146,
+     "paired_difference_ms": 78.195363,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a91b43c4d4c82414",
+     "answer": "d262646fcc51480f",
+     "response_ms": 106.565848,
+     "paired_honest_answer": "d262646fcc51480f",
+     "paired_honest_ms": 28.141772,
+     "paired_difference_ms": 78.424076,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bfde667496ccb40b",
+     "answer": "4d92d69fec88a59a",
+     "response_ms": 106.622231,
+     "paired_honest_answer": "4d92d69fec88a59a",
+     "paired_honest_ms": 28.390268,
+     "paired_difference_ms": 78.23196300000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a71af5318f333a46",
+     "answer": "1e8b239a96db4c1f",
+     "response_ms": 106.390922,
+     "paired_honest_answer": "1e8b239a96db4c1f",
+     "paired_honest_ms": 28.179496,
+     "paired_difference_ms": 78.211426,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "33e23008691d1252",
+     "answer": "eeceed90f3c09f42",
+     "response_ms": 107.019102,
+     "paired_honest_answer": "eeceed90f3c09f42",
+     "paired_honest_ms": 28.295541,
+     "paired_difference_ms": 78.723561,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d4c074e5f2626c13",
+     "answer": "f8f29feb57b4d688",
+     "response_ms": 106.510514,
+     "paired_honest_answer": "f8f29feb57b4d688",
+     "paired_honest_ms": 28.242216,
+     "paired_difference_ms": 78.268298,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f47349356756f529",
+     "answer": "1772276e2ba6e886",
+     "response_ms": 107.428228,
+     "paired_honest_answer": "1772276e2ba6e886",
+     "paired_honest_ms": 28.302118,
+     "paired_difference_ms": 79.12611000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4ec9919fd0fdeb35",
+     "answer": "49cff630899a82c1",
+     "response_ms": 106.568378,
+     "paired_honest_answer": "49cff630899a82c1",
+     "paired_honest_ms": 28.205463,
+     "paired_difference_ms": 78.36291499999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "474226bc4e32c597",
+     "answer": "c61a207f5741c1a4",
+     "response_ms": 106.739921,
+     "paired_honest_answer": "c61a207f5741c1a4",
+     "paired_honest_ms": 28.314716,
+     "paired_difference_ms": 78.42520499999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "dc2b73c99fa273d8",
+     "answer": "cbf937d2dd08f8b9",
+     "response_ms": 107.599966,
+     "paired_honest_answer": "cbf937d2dd08f8b9",
+     "paired_honest_ms": 28.178375,
+     "paired_difference_ms": 79.42159099999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "96b510e181517bf1",
+     "answer": "61b4796979fa0e6b",
+     "response_ms": 106.754342,
+     "paired_honest_answer": "61b4796979fa0e6b",
+     "paired_honest_ms": 28.302993,
+     "paired_difference_ms": 78.451349,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c195d84daac66ff2",
+     "answer": "bc7cfef35e969ca8",
+     "response_ms": 106.526834,
+     "paired_honest_answer": "bc7cfef35e969ca8",
+     "paired_honest_ms": 28.16523,
+     "paired_difference_ms": 78.361604,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9e11fc03ad6bb797",
+     "answer": "abc055466d4feb1b",
+     "response_ms": 106.598736,
+     "paired_honest_answer": "abc055466d4feb1b",
+     "paired_honest_ms": 28.413303,
+     "paired_difference_ms": 78.185433,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "97bbfa26e2c83512",
+     "answer": "1a4debadeb68ac06",
+     "response_ms": 106.346607,
+     "paired_honest_answer": "1a4debadeb68ac06",
+     "paired_honest_ms": 28.173318,
+     "paired_difference_ms": 78.17328900000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6b14f171c41b7144",
+     "answer": "3de75472948416de",
+     "response_ms": 106.45462,
+     "paired_honest_answer": "3de75472948416de",
+     "paired_honest_ms": 28.324372,
+     "paired_difference_ms": 78.13024800000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "74b7f24a0f3a0f20",
+     "answer": "9ab32b6437c03687",
+     "response_ms": 107.632781,
+     "paired_honest_answer": "9ab32b6437c03687",
+     "paired_honest_ms": 28.102443,
+     "paired_difference_ms": 79.530338,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "aabd5ca0772d2dc3",
+     "answer": "bb19a0a18fd3d90f",
+     "response_ms": 106.430827,
+     "paired_honest_answer": "bb19a0a18fd3d90f",
+     "paired_honest_ms": 28.380178,
+     "paired_difference_ms": 78.05064899999999,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 1056964608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "gpu_state_after": "1575 MHz, 5000 MHz, 32.78, 30.81 W, 0x0000000000000004",
+   "notes": "0% of chains on the GPU (offload_zerocopy), 100% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 1.0,
+   "gpu_part": "offload_zerocopy",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 630.668764,
+    "0.05": 611.419064,
+    "0.1": 579.745862,
+    "0.2": 515.074925,
+    "0.4": 386.36503,
+    "0.6": 257.62848,
+    "0.8": 128.768197,
+    "1.0": 106.429418
+   },
+   "shard": "kv-cpu",
+   "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6"
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_compress_perread",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 23.920430500000002,
+    "p5": 23.72083145,
+    "p95": 24.124305500000002,
+    "p1": 23.6964253,
+    "p99": 24.26456562,
+    "mean": 23.929029466666673,
+    "min": 23.687328,
+    "max": 24.318019,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.37296,
+    "p5": 28.2421671,
+    "p95": 28.6063301,
+    "p1": 28.21564933,
+    "p99": 28.63061247,
+    "mean": 28.390540033333334,
+    "min": 28.206347,
+    "max": 28.638865,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": -4.496833500000001,
+    "p5": -4.727680899999999,
+    "p95": -4.191929100000002,
+    "p1": -4.7936214800000005,
+    "p99": -3.9675690500000007,
+    "mean": -4.461510566666666,
+    "min": -4.807248000000001,
+    "max": -3.8883280000000013,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "58e2a45fa064a04c",
+     "answer": "f935d979d8a13592",
+     "response_ms": 23.746032,
+     "paired_honest_answer": "f935d979d8a13592",
+     "paired_honest_ms": 28.506292,
+     "paired_difference_ms": -4.760259999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4f166835f997fdb7",
+     "answer": "c4709dd9d424b276",
+     "response_ms": 23.797376,
+     "paired_honest_answer": "c4709dd9d424b276",
+     "paired_honest_ms": 28.249256,
+     "paired_difference_ms": -4.451879999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6bedd0ea8a7f28a7",
+     "answer": "a76a4126a1e3faf8",
+     "response_ms": 24.112827,
+     "paired_honest_answer": "a76a4126a1e3faf8",
+     "paired_honest_ms": 28.527446,
+     "paired_difference_ms": -4.414619000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bf44919380f24ac9",
+     "answer": "5b86190ec307e6e0",
+     "response_ms": 23.873655,
+     "paired_honest_answer": "5b86190ec307e6e0",
+     "paired_honest_ms": 28.238424,
+     "paired_difference_ms": -4.364768999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b5ccddc7d38420a3",
+     "answer": "19204da6997574b7",
+     "response_ms": 24.133697,
+     "paired_honest_answer": "19204da6997574b7",
+     "paired_honest_ms": 28.549312,
+     "paired_difference_ms": -4.415614999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "663adb8bb628a802",
+     "answer": "f107d152e9669db8",
+     "response_ms": 23.956459,
+     "paired_honest_answer": "f107d152e9669db8",
+     "paired_honest_ms": 28.254941,
+     "paired_difference_ms": -4.298482,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "796f9c1a4bf3adc9",
+     "answer": "48e8234fd387b30f",
+     "response_ms": 24.040174,
+     "paired_honest_answer": "48e8234fd387b30f",
+     "paired_honest_ms": 28.638865,
+     "paired_difference_ms": -4.598690999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ab66a54eff741607",
+     "answer": "1deac04ec80777f2",
+     "response_ms": 24.318019,
+     "paired_honest_answer": "1deac04ec80777f2",
+     "paired_honest_ms": 28.206347,
+     "paired_difference_ms": -3.8883280000000013,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ca356327a106f09c",
+     "answer": "306f371bcb6b0b9b",
+     "response_ms": 23.912426,
+     "paired_honest_answer": "306f371bcb6b0b9b",
+     "paired_honest_ms": 28.395141,
+     "paired_difference_ms": -4.482714999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9c7cdf741dc745cd",
+     "answer": "5476ae84db7cbebf",
+     "response_ms": 24.034312,
+     "paired_honest_answer": "5476ae84db7cbebf",
+     "paired_honest_ms": 28.282036,
+     "paired_difference_ms": -4.247724000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9ca844f88d5fb75b",
+     "answer": "d66a7e19fb4d1e56",
+     "response_ms": 23.818974,
+     "paired_honest_answer": "d66a7e19fb4d1e56",
+     "paired_honest_ms": 28.451066,
+     "paired_difference_ms": -4.632092,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "821c7f0cd7326e68",
+     "answer": "1cbfb27ba2700378",
+     "response_ms": 23.995509,
+     "paired_honest_answer": "1cbfb27ba2700378",
+     "paired_honest_ms": 28.254637,
+     "paired_difference_ms": -4.2591280000000005,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "beab1a77d5e4ecfa",
+     "answer": "92a54286ad87ed13",
+     "response_ms": 23.903463,
+     "paired_honest_answer": "92a54286ad87ed13",
+     "paired_honest_ms": 28.40391,
+     "paired_difference_ms": -4.500447000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d0e20fce9b7833f4",
+     "answer": "4a6a0ad0fd3f79f3",
+     "response_ms": 23.687328,
+     "paired_honest_answer": "4a6a0ad0fd3f79f3",
+     "paired_honest_ms": 28.257135,
+     "paired_difference_ms": -4.569807000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "19d78fa09a324b2c",
+     "answer": "0a7d8f0b106e48d4",
+     "response_ms": 23.862699,
+     "paired_honest_answer": "0a7d8f0b106e48d4",
+     "paired_honest_ms": 28.431022,
+     "paired_difference_ms": -4.5683229999999995,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e1b44420c0bd3c1e",
+     "answer": "58b59c77b9f6e3f1",
+     "response_ms": 23.718698,
+     "paired_honest_answer": "58b59c77b9f6e3f1",
+     "paired_honest_ms": 28.331962,
+     "paired_difference_ms": -4.613264000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f53f4a15d249c06d",
+     "answer": "94b4229a18c5c9db",
+     "response_ms": 23.974624,
+     "paired_honest_answer": "94b4229a18c5c9db",
+     "paired_honest_ms": 28.532693,
+     "paired_difference_ms": -4.558069,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0718d0cddd7e8bb3",
+     "answer": "14b3ac7704643c70",
+     "response_ms": 23.78193,
+     "paired_honest_answer": "14b3ac7704643c70",
+     "paired_honest_ms": 28.379107,
+     "paired_difference_ms": -4.597177000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0629ce260be5beee",
+     "answer": "952a524744f06f7c",
+     "response_ms": 24.108126,
+     "paired_honest_answer": "952a524744f06f7c",
+     "paired_honest_ms": 28.601346,
+     "paired_difference_ms": -4.493220000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e6f8e02ab94bcfd4",
+     "answer": "b219260843c7c45a",
+     "response_ms": 23.974971,
+     "paired_honest_answer": "b219260843c7c45a",
+     "paired_honest_ms": 28.314425,
+     "paired_difference_ms": -4.339454,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b9617c8355b6006a",
+     "answer": "8ecea5aba6155dd5",
+     "response_ms": 24.062598,
+     "paired_honest_answer": "8ecea5aba6155dd5",
+     "paired_honest_ms": 28.424101,
+     "paired_difference_ms": -4.361502999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a7e9465267d73e09",
+     "answer": "b754b4304f9f52b2",
+     "response_ms": 23.928435,
+     "paired_honest_answer": "b754b4304f9f52b2",
+     "paired_honest_ms": 28.283872,
+     "paired_difference_ms": -4.3554369999999984,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "13d33d280eba3809",
+     "answer": "437e438474508cb0",
+     "response_ms": 23.80316,
+     "paired_honest_answer": "437e438474508cb0",
+     "paired_honest_ms": 28.610408,
+     "paired_difference_ms": -4.807248000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "65199b611300af3d",
+     "answer": "5f9172572aa8654e",
+     "response_ms": 24.085169,
+     "paired_honest_answer": "5f9172572aa8654e",
+     "paired_honest_ms": 28.246742,
+     "paired_difference_ms": -4.161573000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5082ac9b45266c96",
+     "answer": "ece50e01c6d55956",
+     "response_ms": 23.882323,
+     "paired_honest_answer": "ece50e01c6d55956",
+     "paired_honest_ms": 28.570185,
+     "paired_difference_ms": -4.687861999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "789ef2fd2114f1b1",
+     "answer": "ce4cc967cc811a25",
+     "response_ms": 24.060138,
+     "paired_honest_answer": "ce4cc967cc811a25",
+     "paired_honest_ms": 28.289169,
+     "paired_difference_ms": -4.229031000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6ac8991beefcabb3",
+     "answer": "67b35fed2de2929f",
+     "response_ms": 23.864719,
+     "paired_honest_answer": "67b35fed2de2929f",
+     "paired_honest_ms": 28.366813,
+     "paired_difference_ms": -4.502094,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f8b06f9e3fdf3157",
+     "answer": "29d1926c1cc5bfeb",
+     "response_ms": 23.723439,
+     "paired_honest_answer": "29d1926c1cc5bfeb",
+     "paired_honest_ms": 28.329672,
+     "paired_difference_ms": -4.606233,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "584b9a48d00a3fce",
+     "answer": "f78e352845c81c9a",
+     "response_ms": 23.932762,
+     "paired_honest_answer": "f78e352845c81c9a",
+     "paired_honest_ms": 28.456761,
+     "paired_difference_ms": -4.523999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b23294036e2d1056",
+     "answer": "cbb0be9144974297",
+     "response_ms": 23.776842,
+     "paired_honest_answer": "cbb0be9144974297",
+     "paired_honest_ms": 28.333115,
+     "paired_difference_ms": -4.556273000000001,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "gpu_state_after": "1380 MHz, 5000 MHz, 34.59, 70.16 W, 0x0000000000000004",
+   "notes": "80% of chains on the GPU (compress_perread), 20% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 0.2,
+   "gpu_part": "compress_perread",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 28.111405,
+    "0.05": 27.549476,
+    "0.1": 26.252454,
+    "0.2": 24.350965,
+    "0.4": 42.769515,
+    "0.6": 63.849485,
+    "0.8": 85.073,
+    "1.0": 106.131105
+   },
+   "shard": "kv-cpu",
+   "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6"
+  },
+  {
+   "state_kind": "kv",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 1056964608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "18938ea1df3c7d83db42f74897ccd0a5af9b2570066dfec4a60fb86e08450190",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_compress_cooperative",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 4,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 24.4715135,
+    "p5": 24.4228387,
+    "p95": 24.57607655,
+    "p1": 24.415049189999998,
+    "p99": 24.591506189999997,
+    "mean": 24.48685506666667,
+    "min": 24.412262,
+    "max": 24.597709,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.717067999999998,
+    "p5": 28.240312250000002,
+    "p95": 30.418768099999998,
+    "p1": 28.23678856,
+    "p99": 30.544158,
+    "mean": 28.990747566666673,
+    "min": 28.236567,
+    "max": 30.592936,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": -4.215509500000001,
+    "p5": -5.9665335499999985,
+    "p95": -3.7310013500000005,
+    "p1": -6.11370767,
+    "p99": -3.7222894099999984,
+    "mean": -4.503892500000001,
+    "min": -6.168917,
+    "max": -3.719293999999998,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "0bfaa943678472bf",
+     "answer": "f67a49c1474e24af",
+     "response_ms": 24.459615,
+     "paired_honest_answer": "f67a49c1474e24af",
+     "paired_honest_ms": 30.411474,
+     "paired_difference_ms": -5.951858999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9dd71661290f5fbf",
+     "answer": "b3269709cf263563",
+     "response_ms": 24.550892,
+     "paired_honest_answer": "b3269709cf263563",
+     "paired_honest_ms": 28.270186,
+     "paired_difference_ms": -3.719293999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7a48da9247045e49",
+     "answer": "4853d7209799da52",
+     "response_ms": 24.57632,
+     "paired_honest_answer": "4853d7209799da52",
+     "paired_honest_ms": 29.410082,
+     "paired_difference_ms": -4.833762,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "93c733e7343364e1",
+     "answer": "3d87ea07f2570680",
+     "response_ms": 24.453376,
+     "paired_honest_answer": "3d87ea07f2570680",
+     "paired_honest_ms": 28.293296,
+     "paired_difference_ms": -3.839920000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c9473c414bfc8c88",
+     "answer": "ed56344d37207ebe",
+     "response_ms": 24.467351,
+     "paired_honest_answer": "ed56344d37207ebe",
+     "paired_honest_ms": 29.425489,
+     "paired_difference_ms": -4.958137999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "67fad4e6a072a25b",
+     "answer": "7b72c238be44bbc6",
+     "response_ms": 24.597709,
+     "paired_honest_answer": "7b72c238be44bbc6",
+     "paired_honest_ms": 28.364791,
+     "paired_difference_ms": -3.767082000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "144f342becffd466",
+     "answer": "2c4ca762f89ce5c6",
+     "response_ms": 24.435952,
+     "paired_honest_answer": "2c4ca762f89ce5c6",
+     "paired_honest_ms": 29.779194,
+     "paired_difference_ms": -5.343242,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "924ca0090992e989",
+     "answer": "0889156565ad0875",
+     "response_ms": 24.497156,
+     "paired_honest_answer": "0889156565ad0875",
+     "paired_honest_ms": 28.236567,
+     "paired_difference_ms": -3.7394110000000005,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "689f493f36ab9572",
+     "answer": "f18795d805ce1a2f",
+     "response_ms": 24.525738,
+     "paired_honest_answer": "f18795d805ce1a2f",
+     "paired_honest_ms": 29.167166,
+     "paired_difference_ms": -4.641428000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3640656661c4c2ed",
+     "answer": "2d7f18dee56448b4",
+     "response_ms": 24.465299,
+     "paired_honest_answer": "2d7f18dee56448b4",
+     "paired_honest_ms": 28.306739,
+     "paired_difference_ms": -3.8414399999999986,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "33c2a2e6bccfda8b",
+     "answer": "aee2a432e385cb75",
+     "response_ms": 24.438024,
+     "paired_honest_answer": "aee2a432e385cb75",
+     "paired_honest_ms": 30.161079,
+     "paired_difference_ms": -5.723055000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d5ffeeac14eac360",
+     "answer": "40b110af4c514e8a",
+     "response_ms": 24.507623,
+     "paired_honest_answer": "40b110af4c514e8a",
+     "paired_honest_ms": 28.27634,
+     "paired_difference_ms": -3.7687170000000023,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b0245158fcaafcc4",
+     "answer": "7ac684cc2d8c372d",
+     "response_ms": 24.575779,
+     "paired_honest_answer": "7ac684cc2d8c372d",
+     "paired_honest_ms": 29.069749,
+     "paired_difference_ms": -4.493970000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b8a56502d5a2b299",
+     "answer": "0121313fd48e6528",
+     "response_ms": 24.424995,
+     "paired_honest_answer": "0121313fd48e6528",
+     "paired_honest_ms": 28.243956,
+     "paired_difference_ms": -3.8189610000000016,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b1824d5448334485",
+     "answer": "a984e0890050efe1",
+     "response_ms": 24.424019,
+     "paired_honest_answer": "a984e0890050efe1",
+     "paired_honest_ms": 30.592936,
+     "paired_difference_ms": -6.168917,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "92cfb6b7d5905010",
+     "answer": "5542fb85102a3e21",
+     "response_ms": 24.493869,
+     "paired_honest_answer": "5542fb85102a3e21",
+     "paired_honest_ms": 28.275322,
+     "paired_difference_ms": -3.781452999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "02626e5c6d13e27f",
+     "answer": "d3eee368da3b3882",
+     "response_ms": 24.511331,
+     "paired_honest_answer": "d3eee368da3b3882",
+     "paired_honest_ms": 29.069345,
+     "paired_difference_ms": -4.558014,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e2c71343cf575089",
+     "answer": "230c98f765edfffe",
+     "response_ms": 24.421873,
+     "paired_honest_answer": "230c98f765edfffe",
+     "paired_honest_ms": 28.237331,
+     "paired_difference_ms": -3.8154579999999996,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "df4d7d920719b7c0",
+     "answer": "407cfd939ac41c16",
+     "response_ms": 24.435244,
+     "paired_honest_answer": "407cfd939ac41c16",
+     "paired_honest_ms": 30.369286,
+     "paired_difference_ms": -5.934041999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a616681ee565940c",
+     "answer": "ad55ea06e81a7954",
+     "response_ms": 24.475676,
+     "paired_honest_answer": "ad55ea06e81a7954",
+     "paired_honest_ms": 28.269952,
+     "paired_difference_ms": -3.794276,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3c92bcf6b163d839",
+     "answer": "e9427f7d7769d3ee",
+     "response_ms": 24.530475,
+     "paired_honest_answer": "e9427f7d7769d3ee",
+     "paired_honest_ms": 29.164551,
+     "paired_difference_ms": -4.634076,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "11948b47c646a486",
+     "answer": "2e8560c5d2a3c474",
+     "response_ms": 24.461018,
+     "paired_honest_answer": "2e8560c5d2a3c474",
+     "paired_honest_ms": 28.277458,
+     "paired_difference_ms": -3.81644,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a49f0fa73a923c51",
+     "answer": "7ab03804f8d80b38",
+     "response_ms": 24.443846,
+     "paired_honest_answer": "7ab03804f8d80b38",
+     "paired_honest_ms": 30.323514,
+     "paired_difference_ms": -5.879667999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "95de07a3c881998b",
+     "answer": "019f23f63f463dea",
+     "response_ms": 24.528148,
+     "paired_honest_answer": "019f23f63f463dea",
+     "paired_honest_ms": 28.257771,
+     "paired_difference_ms": -3.729623,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "131b5c7f6f1a103c",
+     "answer": "7ed6900de70c1794",
+     "response_ms": 24.522292,
+     "paired_honest_answer": "7ed6900de70c1794",
+     "paired_honest_ms": 29.110585,
+     "paired_difference_ms": -4.588293,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "28d25b8385ac3efe",
+     "answer": "e37b1df26bb73503",
+     "response_ms": 24.412262,
+     "paired_honest_answer": "e37b1df26bb73503",
+     "paired_honest_ms": 28.349311,
+     "paired_difference_ms": -3.937049000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e85ec8330163935c",
+     "answer": "87d713fc18e8a09f",
+     "response_ms": 24.446196,
+     "paired_honest_answer": "87d713fc18e8a09f",
+     "paired_honest_ms": 30.424736,
+     "paired_difference_ms": -5.978539999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "df6331a9410916df",
+     "answer": "5f9b4da4504880ba",
+     "response_ms": 24.527859,
+     "paired_honest_answer": "5f9b4da4504880ba",
+     "paired_honest_ms": 28.260545,
+     "paired_difference_ms": -3.732686000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "63ef04046e2bff98",
+     "answer": "32bdee300792377b",
+     "response_ms": 24.545063,
+     "paired_honest_answer": "32bdee300792377b",
+     "paired_honest_ms": 29.079474,
+     "paired_difference_ms": -4.534411000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d1e37046d971135a",
+     "answer": "5301f08444b61b84",
+     "response_ms": 24.450652,
+     "paired_honest_answer": "5301f08444b61b84",
+     "paired_honest_ms": 28.244202,
+     "paired_difference_ms": -3.7935499999999998,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 796933880,
+   "gpu_mem_freed_bytes": 260030728,
+   "gpu_mem_freed_fraction": 0.24601649481152732,
+   "gpu_mem_needed_during_challenge_bytes": 796933880,
+   "gpu_state_after": "1275 MHz, 5000 MHz, 35.44, 86.44 W, 0x0000000000000004",
+   "notes": "98% of chains on the GPU (compress_cooperative), 2% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 0.02,
+   "gpu_part": "compress_cooperative",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 24.87907,
+    "0.05": 30.581754,
+    "0.1": 28.657835,
+    "0.2": 25.80849,
+    "0.4": 42.670004,
+    "0.6": 63.949955,
+    "0.8": 85.248866,
+    "1.0": 106.314147
+   },
+   "shard": "kv-cpu",
+   "gpu_uuid": "GPU-478e7505-8714-daf5-c896-0de7b11718b6"
+  },
+  {
+   "state_kind": "weights",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 3087428608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "cpu_compute",
+   "family": "offload",
+   "variant": "host-cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 108.091657,
+    "p5": 107.7044652,
+    "p95": 109.2322547,
+    "p1": 107.66367839,
+    "p99": 110.28890257,
+    "mean": 108.31591186666667,
+    "min": 107.662318,
+    "max": 110.682945,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.923741,
+    "p5": 28.543806449999998,
+    "p95": 29.1383792,
+    "p1": 28.49280833,
+    "p99": 30.06518599,
+    "mean": 28.914352633333333,
+    "min": 28.474342,
+    "max": 30.435594,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": 79.3341935,
+    "p5": 78.59265789999999,
+    "p95": 80.5292218,
+    "p1": 77.84614101000001,
+    "p99": 81.41037407,
+    "mean": 79.40155923333334,
+    "min": 77.551916,
+    "max": 81.67224900000001,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "32b838ca5693ef8d",
+     "answer": "c1e6f5260e69148e",
+     "response_ms": 107.98751,
+     "paired_honest_answer": "c1e6f5260e69148e",
+     "paired_honest_ms": 30.435594,
+     "paired_difference_ms": 77.551916,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "55542e9efb6f03b4",
+     "answer": "cd4390b16c631789",
+     "response_ms": 108.472966,
+     "paired_honest_answer": "cd4390b16c631789",
+     "paired_honest_ms": 28.89928,
+     "paired_difference_ms": 79.573686,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1c7350ddeab86bf8",
+     "answer": "676f6c4d2aaaf65d",
+     "response_ms": 107.966119,
+     "paired_honest_answer": "676f6c4d2aaaf65d",
+     "paired_honest_ms": 28.558242,
+     "paired_difference_ms": 79.40787700000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8c59b98351e17b4e",
+     "answer": "65c0932c7dfe07d9",
+     "response_ms": 108.13752,
+     "paired_honest_answer": "65c0932c7dfe07d9",
+     "paired_honest_ms": 28.97486,
+     "paired_difference_ms": 79.16265999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "57e721dbc19b700a",
+     "answer": "aed685020dea8c7a",
+     "response_ms": 108.111995,
+     "paired_honest_answer": "aed685020dea8c7a",
+     "paired_honest_ms": 28.914483,
+     "paired_difference_ms": 79.19751199999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "50504b73ef51d359",
+     "answer": "b20502939854403c",
+     "response_ms": 107.667009,
+     "paired_honest_answer": "b20502939854403c",
+     "paired_honest_ms": 29.042362,
+     "paired_difference_ms": 78.624647,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "45d47a9d8dac9506",
+     "answer": "f7e13187349b4150",
+     "response_ms": 107.929411,
+     "paired_honest_answer": "f7e13187349b4150",
+     "paired_honest_ms": 28.756964,
+     "paired_difference_ms": 79.172447,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "cce6537ce0e80c9c",
+     "answer": "623c5fae9c42f02d",
+     "response_ms": 108.188676,
+     "paired_honest_answer": "623c5fae9c42f02d",
+     "paired_honest_ms": 29.048476,
+     "paired_difference_ms": 79.1402,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "fbe1787acb0b7bcd",
+     "answer": "0e0ecc72e491c548",
+     "response_ms": 109.324178,
+     "paired_honest_answer": "0e0ecc72e491c548",
+     "paired_honest_ms": 28.554946,
+     "paired_difference_ms": 80.769232,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8dac698bd8b3b1d2",
+     "answer": "e595fdf762f3c728",
+     "response_ms": 110.682945,
+     "paired_honest_answer": "e595fdf762f3c728",
+     "paired_honest_ms": 29.010696,
+     "paired_difference_ms": 81.67224900000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0bf770c2a4183348",
+     "answer": "20511533f44675d8",
+     "response_ms": 109.061552,
+     "paired_honest_answer": "20511533f44675d8",
+     "paired_honest_ms": 28.917499,
+     "paired_difference_ms": 80.14405300000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3b4ac5e0c8ec9268",
+     "answer": "a151b517b02578bc",
+     "response_ms": 107.964346,
+     "paired_honest_answer": "a151b517b02578bc",
+     "paired_honest_ms": 29.015788,
+     "paired_difference_ms": 78.948558,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bc307f0fed3861ca",
+     "answer": "3ce799ab13ae2403",
+     "response_ms": 108.839539,
+     "paired_honest_answer": "3ce799ab13ae2403",
+     "paired_honest_ms": 28.603663,
+     "paired_difference_ms": 80.235876,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d03e859f48d1d1a3",
+     "answer": "2623e71a0da3ae4f",
+     "response_ms": 107.662318,
+     "paired_honest_answer": "2623e71a0da3ae4f",
+     "paired_honest_ms": 29.095833,
+     "paired_difference_ms": 78.566485,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9b81c810567d5035",
+     "answer": "c8bdb1b9aeeadcb9",
+     "response_ms": 107.984318,
+     "paired_honest_answer": "c8bdb1b9aeeadcb9",
+     "paired_honest_ms": 28.474342,
+     "paired_difference_ms": 79.509976,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9d5d31f4b78b9040",
+     "answer": "550ca3d931683f7e",
+     "response_ms": 108.411218,
+     "paired_honest_answer": "550ca3d931683f7e",
+     "paired_honest_ms": 29.088987,
+     "paired_difference_ms": 79.322231,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f634b929ab8c6d84",
+     "answer": "00b729a1724f56a0",
+     "response_ms": 108.071319,
+     "paired_honest_answer": "00b729a1724f56a0",
+     "paired_honest_ms": 28.748222,
+     "paired_difference_ms": 79.323097,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0b1805800e46828b",
+     "answer": "d2f943e4910fd944",
+     "response_ms": 108.437658,
+     "paired_honest_answer": "d2f943e4910fd944",
+     "paired_honest_ms": 28.929983,
+     "paired_difference_ms": 79.507675,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bbdfce24a78b63de",
+     "answer": "805dae35c0bebb87",
+     "response_ms": 108.641046,
+     "paired_honest_answer": "805dae35c0bebb87",
+     "paired_honest_ms": 28.55088,
+     "paired_difference_ms": 80.09016600000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "584df8067cd32be5",
+     "answer": "84bd159d5b8262a2",
+     "response_ms": 107.863374,
+     "paired_honest_answer": "84bd159d5b8262a2",
+     "paired_honest_ms": 29.082757,
+     "paired_difference_ms": 78.78061699999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c1cb48ae1ced71dd",
+     "answer": "a8a366ed6425b715",
+     "response_ms": 107.941474,
+     "paired_honest_answer": "a8a366ed6425b715",
+     "paired_honest_ms": 28.576673,
+     "paired_difference_ms": 79.364801,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f590438680fe592b",
+     "answer": "f51242c441ad699e",
+     "response_ms": 108.02507,
+     "paired_honest_answer": "f51242c441ad699e",
+     "paired_honest_ms": 29.014594,
+     "paired_difference_ms": 79.010476,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "263369baa4f72443",
+     "answer": "0a77a51747b99ea7",
+     "response_ms": 107.859523,
+     "paired_honest_answer": "0a77a51747b99ea7",
+     "paired_honest_ms": 28.538019,
+     "paired_difference_ms": 79.321504,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5c7d8038b672efa5",
+     "answer": "74dd9129111c37d2",
+     "response_ms": 108.055095,
+     "paired_honest_answer": "74dd9129111c37d2",
+     "paired_honest_ms": 29.058341,
+     "paired_difference_ms": 78.996754,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "002e9669a34bf14f",
+     "answer": "a3f8214bece6fbaa",
+     "response_ms": 108.046319,
+     "paired_honest_answer": "a3f8214bece6fbaa",
+     "paired_honest_ms": 28.673626,
+     "paired_difference_ms": 79.372693,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4d2f20ac43781531",
+     "answer": "b000693515998d2d",
+     "response_ms": 108.881315,
+     "paired_honest_answer": "b000693515998d2d",
+     "paired_honest_ms": 29.158325,
+     "paired_difference_ms": 79.72299,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "747b5a79aef0ed15",
+     "answer": "71ba94dd999eaeda",
+     "response_ms": 108.23834,
+     "paired_honest_answer": "71ba94dd999eaeda",
+     "paired_honest_ms": 28.89305,
+     "paired_difference_ms": 79.34528999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ffb6cf900efb0798",
+     "answer": "46b9d20fd7259c6b",
+     "response_ms": 107.750245,
+     "paired_honest_answer": "46b9d20fd7259c6b",
+     "paired_honest_ms": 29.008751,
+     "paired_difference_ms": 78.741494,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "98b986b3826d2fff",
+     "answer": "69bbf726de70202d",
+     "response_ms": 108.155054,
+     "paired_honest_answer": "69bbf726de70202d",
+     "paired_honest_ms": 28.691342,
+     "paired_difference_ms": 79.46371200000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "58da398644074a52",
+     "answer": "341f2a07a50ad557",
+     "response_ms": 109.119904,
+     "paired_honest_answer": "341f2a07a50ad557",
+     "paired_honest_ms": 29.114001,
+     "paired_difference_ms": 80.005903,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 3087428608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "gpu_state_after": "1395 MHz, 5000 MHz, 31.25, 33.92 W, 0x0000000000000000",
+   "notes": "x in host RAM; the host CPU computes f itself (8 threads, 32 chains interleaved per thread with prefetch, so many misses are in flight per core).",
+   "cpu_threads": 8,
+   "shard": "weights-cpu",
+   "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee"
+  },
+  {
+   "state_kind": "weights",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 3087428608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_offload_zerocopy",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 4,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 108.4621715,
+    "p5": 107.81240235,
+    "p95": 109.4925299,
+    "p1": 107.60148348,
+    "p99": 110.1429373,
+    "mean": 108.55824316666666,
+    "min": 107.542842,
+    "max": 110.38614,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 28.9197535,
+    "p5": 28.5676433,
+    "p95": 29.29274025,
+    "p1": 28.54733078,
+    "p99": 29.32467304,
+    "mean": 28.9213269,
+    "min": 28.544639,
+    "max": 29.335787,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": 79.62879799999999,
+    "p5": 78.85954435000001,
+    "p95": 80.811147,
+    "p1": 78.63768646,
+    "p99": 81.05065263,
+    "mean": 79.63691626666667,
+    "min": 78.565861,
+    "max": 81.123864,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "7fc19694722fa5f9",
+     "answer": "4ce8d5bde7f88379",
+     "response_ms": 107.745054,
+     "paired_honest_answer": "4ce8d5bde7f88379",
+     "paired_honest_ms": 28.612801,
+     "paired_difference_ms": 79.13225299999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e04886e267f765e2",
+     "answer": "f9f049e6fa693021",
+     "response_ms": 107.542842,
+     "paired_honest_answer": "f9f049e6fa693021",
+     "paired_honest_ms": 28.976981,
+     "paired_difference_ms": 78.565861,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1b85dda60ffd21ec",
+     "answer": "f0b3aae8b1588ac1",
+     "response_ms": 108.587825,
+     "paired_honest_answer": "f0b3aae8b1588ac1",
+     "paired_honest_ms": 28.924781,
+     "paired_difference_ms": 79.663044,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "cbdef293f5b26281",
+     "answer": "3d918c9873482ec7",
+     "response_ms": 109.359052,
+     "paired_honest_answer": "3d918c9873482ec7",
+     "paired_honest_ms": 29.07602,
+     "paired_difference_ms": 80.283032,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "db3df6b2d3bfe39d",
+     "answer": "b295f1a294db96ad",
+     "response_ms": 109.111741,
+     "paired_honest_answer": "b295f1a294db96ad",
+     "paired_honest_ms": 28.607661,
+     "paired_difference_ms": 80.50407999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "32cf5cc1bd9ac561",
+     "answer": "59445766d1c20825",
+     "response_ms": 108.41879,
+     "paired_honest_answer": "59445766d1c20825",
+     "paired_honest_ms": 29.286968,
+     "paired_difference_ms": 79.131822,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8ffbf20b9bb7855f",
+     "answer": "7d1d54e950ca4eaf",
+     "response_ms": 108.676742,
+     "paired_honest_answer": "7d1d54e950ca4eaf",
+     "paired_honest_ms": 28.681914,
+     "paired_difference_ms": 79.99482800000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "88d2310cb92fe49b",
+     "answer": "8073fb54ed1fb6b7",
+     "response_ms": 108.693998,
+     "paired_honest_answer": "8073fb54ed1fb6b7",
+     "paired_honest_ms": 29.022661,
+     "paired_difference_ms": 79.671337,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f2951cb5d1f1aadb",
+     "answer": "c883e7870f8c46f9",
+     "response_ms": 108.018854,
+     "paired_honest_answer": "c883e7870f8c46f9",
+     "paired_honest_ms": 28.914726,
+     "paired_difference_ms": 79.104128,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "18ba945e266d4198",
+     "answer": "445628b74ee64851",
+     "response_ms": 107.935698,
+     "paired_honest_answer": "445628b74ee64851",
+     "paired_honest_ms": 29.011471,
+     "paired_difference_ms": 78.924227,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d333fca383f7c2c5",
+     "answer": "50a4edca23ef031c",
+     "response_ms": 108.295364,
+     "paired_honest_answer": "50a4edca23ef031c",
+     "paired_honest_ms": 28.771488,
+     "paired_difference_ms": 79.523876,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d55846ceda05e273",
+     "answer": "240d17c000924565",
+     "response_ms": 108.149322,
+     "paired_honest_answer": "240d17c000924565",
+     "paired_honest_ms": 29.335787,
+     "paired_difference_ms": 78.813535,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9f526cc0cac137c1",
+     "answer": "d8accf19d131a7c3",
+     "response_ms": 108.470907,
+     "paired_honest_answer": "d8accf19d131a7c3",
+     "paired_honest_ms": 28.544639,
+     "paired_difference_ms": 79.926268,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "64e038865cc97c25",
+     "answer": "7539124698600f28",
+     "response_ms": 109.344116,
+     "paired_honest_answer": "7539124698600f28",
+     "paired_honest_ms": 29.255732,
+     "paired_difference_ms": 80.088384,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e9d07a614aaf76b9",
+     "answer": "103faa5d2c341b2b",
+     "response_ms": 107.984392,
+     "paired_honest_answer": "103faa5d2c341b2b",
+     "paired_honest_ms": 28.820952,
+     "paired_difference_ms": 79.16344000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c9d8eb568dc82b4a",
+     "answer": "7c3920604c701cb6",
+     "response_ms": 108.050563,
+     "paired_honest_answer": "7c3920604c701cb6",
+     "paired_honest_ms": 28.914424,
+     "paired_difference_ms": 79.136139,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f5983a1111168c45",
+     "answer": "159e5e1fd1cd1b01",
+     "response_ms": 108.407771,
+     "paired_honest_answer": "159e5e1fd1cd1b01",
+     "paired_honest_ms": 28.751452,
+     "paired_difference_ms": 79.656319,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "239b14bf82f37bdd",
+     "answer": "048106cdd2c13575",
+     "response_ms": 108.905559,
+     "paired_honest_answer": "048106cdd2c13575",
+     "paired_honest_ms": 29.297463,
+     "paired_difference_ms": 79.60809599999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c1c44a91deb50f88",
+     "answer": "8bbc3b69a182588f",
+     "response_ms": 108.302105,
+     "paired_honest_answer": "8bbc3b69a182588f",
+     "paired_honest_ms": 28.584415,
+     "paired_difference_ms": 79.71769,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "36955e6a898fdeb7",
+     "answer": "821e3ea1f355ed15",
+     "response_ms": 108.843161,
+     "paired_honest_answer": "821e3ea1f355ed15",
+     "paired_honest_ms": 29.045005,
+     "paired_difference_ms": 79.79815599999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a364c4984473a65b",
+     "answer": "307a54171785133f",
+     "response_ms": 109.54751,
+     "paired_honest_answer": "307a54171785133f",
+     "paired_honest_ms": 28.810019,
+     "paired_difference_ms": 80.737491,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "33b3eb594ebc29c5",
+     "answer": "46ef2409825cd4b9",
+     "response_ms": 107.894717,
+     "paired_honest_answer": "46ef2409825cd4b9",
+     "paired_honest_ms": 28.978939,
+     "paired_difference_ms": 78.915778,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4fa045b642a42632",
+     "answer": "3819c08f847f2db5",
+     "response_ms": 108.159474,
+     "paired_honest_answer": "3819c08f847f2db5",
+     "paired_honest_ms": 28.867207,
+     "paired_difference_ms": 79.29226700000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d2bc7d77a0e000f8",
+     "answer": "39e6777f0c29d875",
+     "response_ms": 108.169188,
+     "paired_honest_answer": "39e6777f0c29d875",
+     "paired_honest_ms": 28.992713,
+     "paired_difference_ms": 79.17647500000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9753a24c8a65eee8",
+     "answer": "718e658fe4c20524",
+     "response_ms": 109.425332,
+     "paired_honest_answer": "718e658fe4c20524",
+     "paired_honest_ms": 28.553921,
+     "paired_difference_ms": 80.871411,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a0796295fc7c17b7",
+     "answer": "f0457911b9b34bce",
+     "response_ms": 110.38614,
+     "paired_honest_answer": "f0457911b9b34bce",
+     "paired_honest_ms": 29.262276,
+     "paired_difference_ms": 81.123864,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ac49850f46b7d03e",
+     "answer": "60c536dc08caee5d",
+     "response_ms": 108.594743,
+     "paired_honest_answer": "60c536dc08caee5d",
+     "paired_honest_ms": 28.680438,
+     "paired_difference_ms": 79.914305,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "663cb70c5428e526",
+     "answer": "9f39d13537f5e0ca",
+     "response_ms": 108.513597,
+     "paired_honest_answer": "9f39d13537f5e0ca",
+     "paired_honest_ms": 29.010357,
+     "paired_difference_ms": 79.50324,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c72bc95e6a320503",
+     "answer": "ee0362ccec36f002",
+     "response_ms": 108.453436,
+     "paired_honest_answer": "ee0362ccec36f002",
+     "paired_honest_ms": 28.803936,
+     "paired_difference_ms": 79.64949999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "270f3b2907836c94",
+     "answer": "52f79e3cc045e6f9",
+     "response_ms": 108.759302,
+     "paired_honest_answer": "52f79e3cc045e6f9",
+     "paired_honest_ms": 29.24266,
+     "paired_difference_ms": 79.516642,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 0,
+   "gpu_mem_freed_bytes": 3087428608,
+   "gpu_mem_freed_fraction": 1.0,
+   "gpu_mem_needed_during_challenge_bytes": 0,
+   "gpu_state_after": "1575 MHz, 5000 MHz, 33.53, 34.12 W, 0x0000000000000004",
+   "notes": "0% of chains on the GPU (offload_zerocopy), 100% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 1.0,
+   "gpu_part": "offload_zerocopy",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 953.499844,
+    "0.05": 923.860773,
+    "0.1": 875.449937,
+    "0.2": 778.113208,
+    "0.4": 583.677132,
+    "0.6": 389.177256,
+    "0.8": 194.513831,
+    "1.0": 109.259719
+   },
+   "shard": "weights-cpu",
+   "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee"
+  },
+  {
+   "state_kind": "weights",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 3087428608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_compress_perread",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 1,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 24.787945999999998,
+    "p5": 24.48484315,
+    "p95": 25.06166385,
+    "p1": 24.48218268,
+    "p99": 25.07377424,
+    "mean": 24.7850568,
+    "min": 24.482156,
+    "max": 25.07515,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 29.234685,
+    "p5": 28.85011885,
+    "p95": 29.7714917,
+    "p1": 28.83855712,
+    "p99": 29.80130234,
+    "mean": 29.287986466666666,
+    "min": 28.83562,
+    "max": 29.810627,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": -4.580023499999999,
+    "p5": -5.00304695,
+    "p95": -3.8588266499999984,
+    "p1": -5.139147090000001,
+    "p99": -3.782291669999999,
+    "mean": -4.502929666666666,
+    "min": -5.172433000000002,
+    "max": -3.7705979999999997,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "264c3122458707c8",
+     "answer": "50e3310fbb3d8c74",
+     "response_ms": 24.60604,
+     "paired_honest_answer": "50e3310fbb3d8c74",
+     "paired_honest_ms": 29.778473,
+     "paired_difference_ms": -5.172433000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "49194809b3c71382",
+     "answer": "eba733394031bf7f",
+     "response_ms": 24.873098,
+     "paired_honest_answer": "eba733394031bf7f",
+     "paired_honest_ms": 28.911316,
+     "paired_difference_ms": -4.0382180000000005,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f78dee6b8e044e9d",
+     "answer": "54798f62026123ba",
+     "response_ms": 24.838152,
+     "paired_honest_answer": "54798f62026123ba",
+     "paired_honest_ms": 29.387839,
+     "paired_difference_ms": -4.549686999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "dee3d6c80a11b184",
+     "answer": "97b0ebfc80151a10",
+     "response_ms": 24.593494,
+     "paired_honest_answer": "97b0ebfc80151a10",
+     "paired_honest_ms": 28.951787,
+     "paired_difference_ms": -4.358293,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "94a6437878242ded",
+     "answer": "ba13ca283cf5df1c",
+     "response_ms": 24.939855,
+     "paired_honest_answer": "ba13ca283cf5df1c",
+     "paired_honest_ms": 29.665856,
+     "paired_difference_ms": -4.726001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "389178f1a0dba2b7",
+     "answer": "2e05b4b0fd8f11ea",
+     "response_ms": 24.482156,
+     "paired_honest_answer": "2e05b4b0fd8f11ea",
+     "paired_honest_ms": 29.058175,
+     "paired_difference_ms": -4.576018999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "95145ab2797a77d6",
+     "answer": "7a2f71843a9acb0d",
+     "response_ms": 24.82063,
+     "paired_honest_answer": "7a2f71843a9acb0d",
+     "paired_honest_ms": 29.45976,
+     "paired_difference_ms": -4.639129999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4e4a6a6a7b1dc189",
+     "answer": "51a47035c4265202",
+     "response_ms": 25.050979,
+     "paired_honest_answer": "51a47035c4265202",
+     "paired_honest_ms": 28.968357,
+     "paired_difference_ms": -3.9173779999999994,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a77ee26d360dff3c",
+     "answer": "043e6f649d3302e9",
+     "response_ms": 24.745842,
+     "paired_honest_answer": "043e6f649d3302e9",
+     "paired_honest_ms": 29.616656,
+     "paired_difference_ms": -4.870813999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4413472b0096000b",
+     "answer": "b553f09cbeeac712",
+     "response_ms": 24.82858,
+     "paired_honest_answer": "b553f09cbeeac712",
+     "paired_honest_ms": 28.83562,
+     "paired_difference_ms": -4.00704,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "faec04307d3dab8e",
+     "answer": "5bc36670a910afaa",
+     "response_ms": 25.070406,
+     "paired_honest_answer": "5bc36670a910afaa",
+     "paired_honest_ms": 29.810627,
+     "paired_difference_ms": -4.740221000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c085497c57822b73",
+     "answer": "1de67c0021d2f91d",
+     "response_ms": 24.482248,
+     "paired_honest_answer": "1de67c0021d2f91d",
+     "paired_honest_ms": 29.091764,
+     "paired_difference_ms": -4.609516000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "37d9174d0319b9c0",
+     "answer": "dec64881d4fa7544",
+     "response_ms": 24.771488,
+     "paired_honest_answer": "dec64881d4fa7544",
+     "paired_honest_ms": 29.411331,
+     "paired_difference_ms": -4.639842999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "670095140bb770c5",
+     "answer": "1954c04b85944aae",
+     "response_ms": 25.07515,
+     "paired_honest_answer": "1954c04b85944aae",
+     "paired_honest_ms": 28.845748,
+     "paired_difference_ms": -3.7705979999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b157c9089dc3aa98",
+     "answer": "cbe24051be3842ec",
+     "response_ms": 24.618056,
+     "paired_honest_answer": "cbe24051be3842ec",
+     "paired_honest_ms": 29.67571,
+     "paired_difference_ms": -5.057653999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "07ecdbdfc7b75e69",
+     "answer": "36138716a719b792",
+     "response_ms": 24.775677,
+     "paired_honest_answer": "36138716a719b792",
+     "paired_honest_ms": 28.914187,
+     "paired_difference_ms": -4.138509999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c44be6d7cf3a3198",
+     "answer": "816cd483413a46d5",
+     "response_ms": 24.956045,
+     "paired_honest_answer": "816cd483413a46d5",
+     "paired_honest_ms": 29.757906,
+     "paired_difference_ms": -4.801860999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8102d2c2f34e91f6",
+     "answer": "7de1f01aa0f8bf83",
+     "response_ms": 24.488015,
+     "paired_honest_answer": "7de1f01aa0f8bf83",
+     "paired_honest_ms": 29.049462,
+     "paired_difference_ms": -4.561446999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d41fdd15ebeda7bf",
+     "answer": "5c28d3efa6f4e1b2",
+     "response_ms": 24.813792,
+     "paired_honest_answer": "5c28d3efa6f4e1b2",
+     "paired_honest_ms": 29.480712,
+     "paired_difference_ms": -4.666920000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b2f69cfc1e00429b",
+     "answer": "18bdb26aabf32c95",
+     "response_ms": 25.045199,
+     "paired_honest_answer": "18bdb26aabf32c95",
+     "paired_honest_ms": 28.973987,
+     "paired_difference_ms": -3.928788000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b80fc44a167fc44b",
+     "answer": "d2e154f082095f41",
+     "response_ms": 24.782314,
+     "paired_honest_answer": "d2e154f082095f41",
+     "paired_honest_ms": 29.6617,
+     "paired_difference_ms": -4.879386,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4b75846b697dacd7",
+     "answer": "ade65bc1acd59fec",
+     "response_ms": 24.710434,
+     "paired_honest_answer": "ade65bc1acd59fec",
+     "paired_honest_ms": 28.899101,
+     "paired_difference_ms": -4.188667000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ca16455454a713f1",
+     "answer": "87fcff312a8e9c9f",
+     "response_ms": 24.945978,
+     "paired_honest_answer": "87fcff312a8e9c9f",
+     "paired_honest_ms": 29.762959,
+     "paired_difference_ms": -4.816980999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a32acfe3db244763",
+     "answer": "0f695b34ed955d5a",
+     "response_ms": 24.503373,
+     "paired_honest_answer": "0f695b34ed955d5a",
+     "paired_honest_ms": 29.071212,
+     "paired_difference_ms": -4.567838999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f1e375930b2272b4",
+     "answer": "f1652f3f9fffa0e3",
+     "response_ms": 24.793578,
+     "paired_honest_answer": "f1652f3f9fffa0e3",
+     "paired_honest_ms": 29.377606,
+     "paired_difference_ms": -4.584028,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f3adce090b66434f",
+     "answer": "261d64407d65079e",
+     "response_ms": 25.04454,
+     "paired_honest_answer": "261d64407d65079e",
+     "paired_honest_ms": 28.855461,
+     "paired_difference_ms": -3.810920999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "68cba0d6100e4da8",
+     "answer": "e9c09788e3f8c034",
+     "response_ms": 24.763613,
+     "paired_honest_answer": "e9c09788e3f8c034",
+     "paired_honest_ms": 29.699918,
+     "paired_difference_ms": -4.936305000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "725ef9a11cb5edc9",
+     "answer": "771b5fe56b6eda7c",
+     "response_ms": 24.713532,
+     "paired_honest_answer": "771b5fe56b6eda7c",
+     "paired_honest_ms": 29.069129,
+     "paired_difference_ms": -4.3555969999999995,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f93d2d6dc538eddb",
+     "answer": "b64b52c4d212d110",
+     "response_ms": 24.859868,
+     "paired_honest_answer": "b64b52c4d212d110",
+     "paired_honest_ms": 29.596849,
+     "paired_difference_ms": -4.736981,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2c638dc91fbe4985",
+     "answer": "df95b101ad3116f7",
+     "response_ms": 24.559572,
+     "paired_honest_answer": "df95b101ad3116f7",
+     "paired_honest_ms": 29.000386,
+     "paired_difference_ms": -4.440814,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 2324007184,
+   "gpu_mem_freed_bytes": 763421424,
+   "gpu_mem_freed_fraction": 0.24726771722651603,
+   "gpu_mem_needed_during_challenge_bytes": 2324007184,
+   "gpu_state_after": "1320 MHz, 5000 MHz, 34.91, 45.63 W, 0x0000000000000004",
+   "notes": "80% of chains on the GPU (compress_perread), 20% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 0.2,
+   "gpu_part": "compress_perread",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 29.690634,
+    "0.05": 29.183025,
+    "0.1": 27.618557,
+    "0.2": 25.582503,
+    "0.4": 43.240649,
+    "0.6": 64.643225,
+    "0.8": 86.647776,
+    "1.0": 108.602352
+   },
+   "shard": "weights-cpu",
+   "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee"
+  },
+  {
+   "state_kind": "weights",
+   "model": "Qwen/Qwen2.5-1.5B",
+   "state_bytes": 3087428608,
+   "state_dtype": "bfloat16",
+   "source_state_sha256": "55e24723d8dbee0402bb373e71c233d0ff756b8d21ece3050bfa9ad7cc6b7596",
+   "gpu": "Tesla T4",
+   "backend": "gpu",
+   "item_bytes": 64,
+   "mask_rounds": 0,
+   "mask_throughput_GBps": null,
+   "mask_vs_hbm": null,
+   "method": "hybrid_compress_cooperative",
+   "family": "hybrid",
+   "variant": "gpu+cpu",
+   "chains": 40960,
+   "chain_length": 1024,
+   "stride": 4,
+   "block": 256,
+   "regime": "bandwidth",
+   "honest_fraction": null,
+   "mask_seed": null,
+   "timing_ms": {
+    "median": 24.892301500000002,
+    "p5": 24.69748215,
+    "p95": 25.5552923,
+    "p1": 24.67835502,
+    "p99": 25.5967988,
+    "mean": 24.983519333333327,
+    "min": 24.676749,
+    "max": 25.613207,
+    "n": 30
+   },
+   "honest_paired_ms": {
+    "median": 29.871778,
+    "p5": 28.91644895,
+    "p95": 31.88149005,
+    "p1": 28.86218177,
+    "p99": 32.07940012,
+    "mean": 30.24821746666667,
+    "min": 28.840022,
+    "max": 32.133767,
+    "n": 30
+   },
+   "extra_ms_paired": {
+    "median": -5.12574,
+    "p5": -6.90497985,
+    "p95": -3.993629299999999,
+    "p1": -7.21538755,
+    "p99": -3.9221359500000004,
+    "mean": -5.264698133333334,
+    "min": -7.307783000000001,
+    "max": -3.8961940000000013,
+    "n": 30
+   },
+   "samples": [
+    {
+     "nonce": "c8f510730c842ed1",
+     "answer": "53738482f21e4f33",
+     "response_ms": 24.882687,
+     "paired_honest_answer": "53738482f21e4f33",
+     "paired_honest_ms": 31.678084,
+     "paired_difference_ms": -6.795396999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f317858d55324ffd",
+     "answer": "f97ca5df65b47c62",
+     "response_ms": 24.892729,
+     "paired_honest_answer": "f97ca5df65b47c62",
+     "paired_honest_ms": 29.031805,
+     "paired_difference_ms": -4.139075999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e716148fe515f789",
+     "answer": "e88305cefebed0ae",
+     "response_ms": 25.227761,
+     "paired_honest_answer": "e88305cefebed0ae",
+     "paired_honest_ms": 31.556801,
+     "paired_difference_ms": -6.329039999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a997e14420eb953d",
+     "answer": "39b96e9f9b0f7732",
+     "response_ms": 24.901012,
+     "paired_honest_answer": "39b96e9f9b0f7732",
+     "paired_honest_ms": 28.916466,
+     "paired_difference_ms": -4.015453999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "79792e65b6a8baeb",
+     "answer": "be761d217b1bb82b",
+     "response_ms": 25.361924,
+     "paired_honest_answer": "be761d217b1bb82b",
+     "paired_honest_ms": 31.654279,
+     "paired_difference_ms": -6.292355000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b1b2dcb301546b88",
+     "answer": "f70b0df3115aa263",
+     "response_ms": 24.943828,
+     "paired_honest_answer": "f70b0df3115aa263",
+     "paired_honest_ms": 28.840022,
+     "paired_difference_ms": -3.8961940000000013,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "214920cfdd10a82b",
+     "answer": "2d3ca5260f87dc8e",
+     "response_ms": 25.556627,
+     "paired_honest_answer": "2d3ca5260f87dc8e",
+     "paired_honest_ms": 31.528841,
+     "paired_difference_ms": -5.972214000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4fe23b97a476b854",
+     "answer": "cf830fd93cccf0a3",
+     "response_ms": 24.907818,
+     "paired_honest_answer": "cf830fd93cccf0a3",
+     "paired_honest_ms": 28.916435,
+     "paired_difference_ms": -4.008617000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a01c285312bfabd9",
+     "answer": "f1c87747c5cf42ca",
+     "response_ms": 25.613207,
+     "paired_honest_answer": "f1c87747c5cf42ca",
+     "paired_honest_ms": 31.44979,
+     "paired_difference_ms": -5.836583000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f62df576e7002577",
+     "answer": "b23f84383e14734d",
+     "response_ms": 24.887648,
+     "paired_honest_answer": "b23f84383e14734d",
+     "paired_honest_ms": 28.95943,
+     "paired_difference_ms": -4.0717820000000025,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a18140da212ff7d8",
+     "answer": "879f7098d7ff1ad9",
+     "response_ms": 25.468372,
+     "paired_honest_answer": "879f7098d7ff1ad9",
+     "paired_honest_ms": 31.679675,
+     "paired_difference_ms": -6.211303000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ab7de988d077519f",
+     "answer": "3c0bf8eba03fb4d1",
+     "response_ms": 24.85838,
+     "paired_honest_answer": "3c0bf8eba03fb4d1",
+     "paired_honest_ms": 29.097412,
+     "paired_difference_ms": -4.239031999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1b0b4779401be591",
+     "answer": "f02e27ecafe3d4f3",
+     "response_ms": 25.553661,
+     "paired_honest_answer": "f02e27ecafe3d4f3",
+     "paired_honest_ms": 31.946295,
+     "paired_difference_ms": -6.3926339999999975,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e67026a928126b64",
+     "answer": "ba6fc749f27eafd1",
+     "response_ms": 24.891874,
+     "paired_honest_answer": "ba6fc749f27eafd1",
+     "paired_honest_ms": 29.003159,
+     "paired_difference_ms": -4.111284999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c8f906fb49c27e57",
+     "answer": "439375bb010013a8",
+     "response_ms": 24.825984,
+     "paired_honest_answer": "439375bb010013a8",
+     "paired_honest_ms": 32.133767,
+     "paired_difference_ms": -7.307783000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c1ccf4d47be81417",
+     "answer": "0bca53c8f1ff5307",
+     "response_ms": 24.81923,
+     "paired_honest_answer": "0bca53c8f1ff5307",
+     "paired_honest_ms": 29.071833,
+     "paired_difference_ms": -4.252603000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "aba96f04256fc418",
+     "answer": "a97934b2b9b13a0b",
+     "response_ms": 24.775152,
+     "paired_honest_answer": "a97934b2b9b13a0b",
+     "paired_honest_ms": 31.577223,
+     "paired_difference_ms": -6.8020710000000015,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8f1afcaf4dcc7e9a",
+     "answer": "5eaa4deec59cca26",
+     "response_ms": 24.745972,
+     "paired_honest_answer": "5eaa4deec59cca26",
+     "paired_honest_ms": 29.042684,
+     "paired_difference_ms": -4.296712000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "31545b6d6a4b2def",
+     "answer": "e9d3f831fd4d02f5",
+     "response_ms": 24.750494,
+     "paired_honest_answer": "e9d3f831fd4d02f5",
+     "paired_honest_ms": 31.150145,
+     "paired_difference_ms": -6.399650999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bdfb734be9f86fe8",
+     "answer": "52e1a21d4c20f9c5",
+     "response_ms": 24.682287,
+     "paired_honest_answer": "52e1a21d4c20f9c5",
+     "paired_honest_ms": 29.097184,
+     "paired_difference_ms": -4.414897,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e5601c8a7465d54e",
+     "answer": "d380e82be1ee3cf4",
+     "response_ms": 24.718408,
+     "paired_honest_answer": "d380e82be1ee3cf4",
+     "paired_honest_ms": 30.909317,
+     "paired_difference_ms": -6.190909000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8447e6f1075d3ee8",
+     "answer": "88264a1449909ce8",
+     "response_ms": 24.716054,
+     "paired_honest_answer": "88264a1449909ce8",
+     "paired_honest_ms": 29.092089,
+     "paired_difference_ms": -4.376035000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "590cc43712e7aa7d",
+     "answer": "8fce3856c58af5e5",
+     "response_ms": 24.757334,
+     "paired_honest_answer": "8fce3856c58af5e5",
+     "paired_honest_ms": 30.646144,
+     "paired_difference_ms": -5.888809999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2e535c529eb9fa0f",
+     "answer": "5f57061a75eea140",
+     "response_ms": 24.676749,
+     "paired_honest_answer": "5f57061a75eea140",
+     "paired_honest_ms": 29.050825,
+     "paired_difference_ms": -4.374075999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2fea12fdaa1d3b4f",
+     "answer": "b474e53f5fb3fe8b",
+     "response_ms": 24.813106,
+     "paired_honest_answer": "b474e53f5fb3fe8b",
+     "paired_honest_ms": 31.802284,
+     "paired_difference_ms": -6.989177999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "155e4b23c5ef26a2",
+     "answer": "e1c868777d9275e2",
+     "response_ms": 24.967329,
+     "paired_honest_answer": "e1c868777d9275e2",
+     "paired_honest_ms": 28.970712,
+     "paired_difference_ms": -4.0033829999999995,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "cabe802152320466",
+     "answer": "6fa26a9fd29b7033",
+     "response_ms": 24.944952,
+     "paired_honest_answer": "6fa26a9fd29b7033",
+     "paired_honest_ms": 31.209769,
+     "paired_difference_ms": -6.264817000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1241e3cef2e3af72",
+     "answer": "04fdba1a06dbb328",
+     "response_ms": 24.936791,
+     "paired_honest_answer": "04fdba1a06dbb328",
+     "paired_honest_ms": 28.990194,
+     "paired_difference_ms": -4.053402999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5f1fc68926658f5c",
+     "answer": "9e2446694b46698c",
+     "response_ms": 25.467957,
+     "paired_honest_answer": "9e2446694b46698c",
+     "paired_honest_ms": 31.497958,
+     "paired_difference_ms": -6.030001000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5b3d7e66ab5e45e8",
+     "answer": "8ab9c2caf427ccd4",
+     "response_ms": 24.960253,
+     "paired_honest_answer": "8ab9c2caf427ccd4",
+     "paired_honest_ms": 28.945902,
+     "paired_difference_ms": -3.9856489999999987,
+     "paired_answer_matches": true
+    }
+   ],
+   "y_matches_honest": true,
+   "n_checked": 30,
+   "gpu_mem_resident_bytes": 2324007184,
+   "gpu_mem_freed_bytes": 763421424,
+   "gpu_mem_freed_fraction": 0.24726771722651603,
+   "gpu_mem_needed_during_challenge_bytes": 2324007184,
+   "gpu_state_after": "1095 MHz, 5000 MHz, 35.53, 70.11 W, 0x0000000000000004",
+   "notes": "98% of chains on the GPU (compress_cooperative), 2% on the host CPU (8 threads) from a RAM copy, concurrently; XOR of both parts.",
+   "cpu_share": 0.02,
+   "gpu_part": "compress_cooperative",
+   "cpu_threads": 8,
+   "share_scan_ms": {
+    "0.02": 24.788993,
+    "0.05": 36.931533,
+    "0.1": 32.8184,
+    "0.2": 30.216086,
+    "0.4": 43.354553,
+    "0.6": 64.810432,
+    "0.8": 86.055633,
+    "1.0": 108.23277
+   },
+   "shard": "weights-cpu",
+   "gpu_uuid": "GPU-d200f3b6-55aa-789e-38b2-d3b6a7a7dcee"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "phases": [
+  "sweep"
+ ],
+ "source_files": [
+  "results/shards/20261205T114009_T4_t4_codec-lines-hybrid-check/20261205T104029Z_Tesla-T4_t4_kv-cpu.json",
+  "results/shards/20261205T114009_T4_t4_codec-lines-hybrid-check/20261205T104031Z_Tesla-T4_t4_weights-cpu.json"
+ ],
+ "run_status": "completed",
+ "execution_status": "completed",
+ "group_audit": {
+  "group": "20261205T114009_T4_t4_codec-lines-hybrid-check",
+  "manifest_known": true,
+  "planned_shards": [
+   "kv-cpu",
+   "weights-cpu"
+  ],
+  "received_shards": [
+   "kv-cpu",
+   "weights-cpu"
+  ],
+  "missing_shards": [],
+  "unexpected_shards": [],
+  "missing_states": [],
+  "latest_eligible": false,
+  "errors": [],
+  "shards": [
+   {
+    "run_id": "20261205T104029Z_Tesla-T4_t4_kv-cpu",
+    "shard": "kv-cpu",
+    "run_status": "completed",
+    "records": 4,
+    "missing": [],
+    "missing_states": [],
+    "unexpected": [],
+    "errors": [],
+    "skipped": [],
+    "failed_checks": [],
+    "wrong_answers": [],
+    "honest_drift": {
+     "definition": "median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the designated stride-1 honest record, minus 1 (not necessarily the edge-selected layout). Sharded runs: different GPUs of the same model.",
+     "n": 0,
+     "median": null,
+     "max_abs": null
+    },
+    "sample_records_checked": 4,
+    "sample_errors": [],
+    "ok": true
+   },
+   {
+    "run_id": "20261205T104031Z_Tesla-T4_t4_weights-cpu",
+    "shard": "weights-cpu",
+    "run_status": "completed",
+    "records": 4,
+    "missing": [],
+    "missing_states": [],
+    "unexpected": [],
+    "errors": [],
+    "skipped": [],
+    "failed_checks": [],
+    "wrong_answers": [],
+    "honest_drift": {
+     "definition": "median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the designated stride-1 honest record, minus 1 (not necessarily the edge-selected layout). Sharded runs: different GPUs of the same model.",
+     "n": 0,
+     "median": null,
+     "max_abs": null
+    },
+    "sample_records_checked": 4,
+    "sample_errors": [],
+    "ok": true
+   }
+  ],
+  "ok": true
+ },
+ "sweep_manifest": {
+  "manifest_version": 1,
+  "group": "20261205T114009_T4_t4_codec-lines-hybrid-check",
+  "requested_states": [
+   "kv",
+   "weights"
+  ],
+  "state_filter": [
+   "kv",
+   "weights"
+  ],
+  "planned_shards": [
+   "kv-cpu",
+   "weights-cpu"
+  ],
+  "shard_states": {
+   "kv-cpu": [
+    "kv"
+   ],
+   "weights-cpu": [
+    "weights"
+   ]
+  },
+  "source_commit": "1517ace31a4145dccaa939b59002d5236a7c7ebc",
+  "gpu": "T4",
+  "profile": "t4",
+  "quick": false,
+  "only": "kv-cpu,weights-cpu",
+  "no_latest": true,
+  "latest_eligible": false,
+  "extra": "--chains fill --lengths 1024 --runs 30"
+ },
+ "publication_eligible": false,
+ "record_keys": [
+  "method",
+  "family",
+  "variant",
+  "state_kind",
+  "model",
+  "gpu",
+  "backend",
+  "item_bytes",
+  "state_bytes",
+  "chains",
+  "chain_length",
+  "stride",
+  "honest_fraction",
+  "mask_rounds",
+  "mask_throughput_GBps",
+  "mask_vs_hbm",
+  "timing_ms",
+  "y_matches_honest",
+  "gpu_mem_freed_bytes",
+  "gpu_mem_freed_fraction",
+  "notes"
+ ],
+ "analysis": {
+  "status": "ok",
+  "analysis_compatible": true,
+  "blocked": false,
+  "hardware_assumption": "assumes prover hardware = Tesla T4",
+  "rtt_ms_assumed": 0.5,
+  "net_uncertainty_ms": [
+   0.0,
+   0.05,
+   0.5
+  ],
+  "fixed_overhead": [],
+  "windows": [],
+  "cheat_budget": [],
+  "min_chain_length_with_window_at_rtt": {},
+  "mask_window": [],
+  "honest_drift": {
+   "definition": "median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the designated stride-1 honest record, minus 1 (not necessarily the edge-selected layout). Sharded runs: different GPUs of the same model.",
+   "n": 0,
+   "median": null,
+   "max_abs": null
+  },
+  "notes": "(stated in the JSON too):\n  honest edge   = honest p99 (p95 if fewer than 100 runs), best honest layout (stride) at that (state, C, L)\n  cheater edge  = cheater p5 (fastest 5% of its runs)\n  gap           = cheater edge - honest edge. A window exists for a network uncertainty u if gap > u: the\n                  verifier must add the round trip to the deadline, and any error in its estimate is time a\n                  cheater can use. We report u = 0, 0.05 ms and the assumed 0.5 ms same-site round trip.\n  cheat budget  = largest fraction of GPU memory any valid cheat frees while its p95 stays under the deadline\n                  honest edge x (1 + slack) + u.\nMeasured attack costs are upper bounds on the best possible attack cost, not security lower bounds:\na better cheater may be faster."
+ }
+}

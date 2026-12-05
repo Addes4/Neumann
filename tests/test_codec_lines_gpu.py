@@ -92,9 +92,24 @@ def experiment_helpers(monkeypatch):
         def local_entrypoint(self):
             return lambda function: function
 
-    monkeypatch.setitem(sys.modules, "modal", SimpleNamespace(App=LocalApp))
+    class LocalImage:
+        @classmethod
+        def from_registry(cls, *args, **kwargs):
+            return cls()
+
+        def pip_install(self, *args, **kwargs):
+            return self
+
+        def add_local_dir(self, *args, **kwargs):
+            return self
+
+    class LocalVolume:
+        @classmethod
+        def from_name(cls, *args, **kwargs):
+            return cls()
+
     monkeypatch.setitem(
-        sys.modules, "modal_app", SimpleNamespace(cache=object(), full_image=object()),
+        sys.modules, "modal", SimpleNamespace(App=LocalApp, Image=LocalImage, Volume=LocalVolume),
     )
     path = Path(__file__).resolve().parents[1] / "experiments" / "codec_lines_app.py"
     specification = importlib.util.spec_from_file_location("isolated_codec_lines_app_test", path)
@@ -161,11 +176,51 @@ def test_missing_or_truncated_cache_fails_without_building(experiment_helpers, t
         experiment_helpers.load_cached_state("weights,kv", True, tmp_path)
 
 
+def test_h100_cache_requires_matching_profile(experiment_helpers, tmp_path):
+    from neumann.bench import PROFILES, state_cache_config
+
+    profile = PROFILES["h100"]
+    directory = tmp_path / "v2_kv_Qwen--Qwen2.5-7B_36x2048_mb4_maxNone"
+    directory.mkdir()
+    state = np.arange(256, dtype=np.uint8)
+    np.save(directory / "x.npy", state)
+    info = dict(
+        model=profile["model"], dtype="bfloat16",
+        state_cache_config=state_cache_config("kv", profile),
+    )
+    (directory / "info.json").write_text(json.dumps(info))
+    loaded, metadata = experiment_helpers.load_cached_state("kv", False, tmp_path, "h100")
+    assert np.array_equal(loaded, state)
+    assert metadata["model"] == profile["model"]
+    with pytest.raises(FileNotFoundError):
+        experiment_helpers.load_cached_state("kv", False, tmp_path, "t4")
+
+
 def test_source_manifest_is_traceable(experiment_helpers):
     root = Path(__file__).resolve().parents[1]
     hashes = experiment_helpers.source_hashes(root)
     assert set(hashes) == set(experiment_helpers.SOURCE_FILES)
     assert all(len(digest) == 64 for digest in hashes.values())
+
+
+def test_remote_result_uses_json_at_modal_boundary(experiment_helpers, monkeypatch):
+    class VersionString(str):
+        pass
+
+    def fake_experiment(quick, kind, result, profile_name):
+        result["env"]["torch"] = VersionString("test-version")
+
+    monkeypatch.setattr(experiment_helpers.os, "chdir", lambda path: None)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    for name in ("NEUMANN_GIT_COMMIT", "NEUMANN_CACHE", "NEUMANN_REQUIRE_GPU"):
+        monkeypatch.setenv(name, "")
+    monkeypatch.setattr(experiment_helpers, "source_hashes", lambda root: {"test": "hash"})
+    monkeypatch.setattr(experiment_helpers, "run_experiment", fake_experiment)
+    encoded = experiment_helpers.experiment_remote(False, "kv", "commit", {"test": "hash"})
+    assert isinstance(encoded, str)
+    result = json.loads(encoded)
+    assert result["run_status"] == "completed"
+    assert result["env"]["torch"] == "test-version"
 
 
 @pytest.mark.parametrize("family, runs", [("honest", 7), ("compress", 3)])
@@ -197,7 +252,7 @@ def test_experiment_sampling_policy(experiment_helpers, family, runs):
     profile = dict(chains=[1], lengths=[1], warmup=0, warmup_s=0,
                    runs=3, honest_runs=7, max_seconds=10, honest_max_seconds=10)
     result = dict(
-        states=[{"kind": "weights", "dtype": "bfloat16", "sha256": "a" * 64}],
+        states=[{"kind": "weights", "model": "test", "dtype": "bfloat16", "sha256": "a" * 64}],
         env={"gpu": "synthetic"}, records=[],
     )
     experiment_helpers.time_points(method, honest, np.zeros(64, np.uint8), profile, result)
@@ -321,6 +376,39 @@ def test_empty_state_without_reads(gpu, lines_module, stride):
             method.answer(0, 1, 1)
     finally:
         reference.close()
+        method.close()
+
+
+@pytest.mark.parametrize("stride", [1, 4])
+def test_lines_hybrid_tuning_and_timed_answers(gpu, lines_module, experiment_helpers, stride):
+    from neumann import methods
+
+    state = synthetic_state(gpu.item_bytes, "mixed")
+    compressed = codec_lines.encode(state, gpu.item_bytes, 10)
+    method = CompLines(gpu, compressed, stride=stride, module=lines_module)
+    honest = methods.Honest(gpu, state)
+    cpu = backend.CPUBackend(gpu.item_bytes)
+    host = cpu.device(state.nbytes)
+    cpu.upload(host, state)
+    profile = dict(
+        chains=[33], lengths=[3], hybrid_shares=[0.02, 0.5, 1.0],
+        warmup=0, warmup_s=0, runs=5, honest_runs=5, max_seconds=10,
+        honest_max_seconds=10, rewarm_ms=0,
+    )
+    result = dict(
+        states=[{"kind": "weights", "model": "test", "dtype": "bfloat16", "sha256": "a" * 64}],
+        env={"gpu": "test"}, records=[],
+    )
+    try:
+        experiment_helpers.time_hybrid_points(method, honest, state, profile, result, cpu, host)
+        assert len(result["records"]) == 1
+        record = result["records"][0]
+        assert record["y_matches_honest"]
+        assert record["n_checked"] == 5
+        assert len(record["share_scan_ms"]) == 3
+    finally:
+        host.close()
+        honest.close()
         method.close()
 
 
