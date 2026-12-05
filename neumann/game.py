@@ -516,6 +516,9 @@ def plot(runs, path, a=ASSUMPTIONS):
         for j, regime in enumerate(regimes):
             ax = axes[i][j]
             hs = [h for h in run["headline"] if h["regime"] == regime]
+            if not hs:  # a run that measured only one regime (e.g. a targeted dense grid)
+                ax.axis("off")
+                continue
             mine = [h for h in hs if h["state_kind"] == state]
             stars = [h["u_star_ms"] or 0 for h in hs] + [h.get("u_star_ms_with_inferred_partial_offload") or 0 for h in hs]
             umax = max(0.25, 1.6 * max(stars))
@@ -601,6 +604,11 @@ def document(runs, a, summary_lines=None):
         runs=runs, summary=summary_lines or []))
 
 
+# Single-GPU dense grids that the cross-GPU replicates (results/masked-partial-replicates/) supersede: they measured KV
+# and weights on different machines, and one had a burst of host-side interference. See docs/masked-partial-report.md.
+SUPERSEDED = {"20261205_H100_masked-partial-dense-bandwidth.json", "20261205_H100_masked-partial-dense-latency.json"}
+
+
 def discover(folder="results"):
     """Default inputs: the newest full (sharded) T4 and H100 runs, and any results file that holds a partial offload
     of masked state (the measurement that settles the masked claim), newest first. Picked by file name, so it does
@@ -622,7 +630,7 @@ def discover(folder="results"):
     if not out and (folder / "latest.json").exists():
         out = [folder / "latest.json"]
     for p in files:
-        if p in out:
+        if p in out or p.name in SUPERSEDED:
             continue
         try:
             res = json.loads(p.read_text())

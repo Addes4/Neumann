@@ -16,6 +16,12 @@ attack budgets.
 audits. `results/latest.json` (read by the front end) is the H100 sweep, `results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json`; the tables below are from the T4 sweep, `results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json`, and [H100 results](docs/H100.md) has the same tables for H100.
 Historical interrupted runs remain archived, not selected.
 
+**How much state a cheater can keep in host RAM depends on the machine.** The same partial-offload grid on 10
+separate GPUs (6 H100, 2 H200, 2 B200; KV and weights on one GPU each) is in
+[masked partial offload, "Read this first"](docs/masked-partial-report.md). H100 machines fall into a slower and a
+faster group, a repeat on the same GPU reproduces its crossing, and masking does not change it. Single-GPU rows in the
+design rule below are one machine's value each.
+
 <!-- RESULTS:HEADLINE -->
 **Measured on Tesla T4** (run `20261205T022901106322Z_Tesla-T4_t4_sharded14`; assumes prover hardware = Tesla T4). Response time is compute time; the verifier adds the network round trip.
 
@@ -562,24 +568,32 @@ Timing decides, not economics: u* (L = 256) does not change at all when the econ
 DESIGN RULE (L = 256; verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:
   H100 kv, unmasked, bandwidth: 0.088% [est.; measured-fit 0% measured; PCIe spec bound 0.19%] = 3.7 MB/GPU; 10,000 GPUs ≈ 9 GPUs of memory [est.]
   H100 kv, unmasked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.21%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
+  H100 kv, unmasked, bandwidth: 2.2% [est.; measured-fit 2% measured; PCIe spec bound 0.2%] = 95 MB/GPU; 10,000 GPUs ≈ 224 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 kv, masked, bandwidth: 0.096% [est.; measured-fit 0% estimated; PCIe spec bound 0.21%] = 4.1 MB/GPU; 10,000 GPUs ≈ 10 GPUs of memory [est.]
   H100 kv, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.2%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 kv, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.21%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
+  H100 kv, masked, bandwidth: 2.3% [est.; measured-fit 2% measured; PCIe spec bound 0.26%] = 98 MB/GPU; 10,000 GPUs ≈ 231 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 weights, unmasked, bandwidth: 0.084% [est.; measured-fit 0% measured; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs ≈ 8 GPUs of memory [est.]
   H100 weights, unmasked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.25%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
+  H100 weights, unmasked, bandwidth: 1.1% [est.; measured-fit 1% measured; PCIe spec bound 0.26%] = 0.16 GB/GPU; 10,000 GPUs ≈ 105 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 weights, masked, bandwidth: 0.087% [est.; measured-fit 0% estimated; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs ≈ 9 GPUs of memory [est.]
   H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.28%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.25%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
+  H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.2%] = 0.16 GB/GPU; 10,000 GPUs ≈ 104 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 kv, unmasked, latency: 1.8% [est.; measured-fit 1% measured; PCIe spec bound 5.4%] = 75 MB/GPU; 10,000 GPUs ≈ 178 GPUs of memory [est.]
   H100 kv, unmasked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
+  H100 kv, unmasked, latency: 6.3% [est.; measured-fit 5% measured; PCIe spec bound 4.8%] = 0.27 GB/GPU; 10,000 GPUs ≈ 629 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 kv, masked, latency: 1.9% [est.; measured-fit 1% estimated; PCIe spec bound 6.2%] = 82 MB/GPU; 10,000 GPUs ≈ 195 GPUs of memory [est.]
   H100 kv, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.8%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
   H100 kv, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 5%] = 42 MB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
+  H100 kv, masked, latency: 5.9% [est.; measured-fit 5% measured; PCIe spec bound 4.8%] = 0.25 GB/GPU; 10,000 GPUs ≈ 585 GPUs of memory [est.] ⚠ beats the PCIe bound: honest baseline is the limit here
   H100 weights, unmasked, latency: 1.4% [est.; measured-fit 1% measured; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs ≈ 140 GPUs of memory [est.]
   H100 weights, unmasked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
+  H100 weights, unmasked, latency: 3.1% [est.; measured-fit 3% measured; PCIe spec bound 4.7%] = 0.48 GB/GPU; 10,000 GPUs ≈ 314 GPUs of memory [est.]
   H100 weights, masked, latency: 1.4% [est.; measured-fit 1% estimated; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs ≈ 140 GPUs of memory [est.]
   H100 weights, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
   H100 weights, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 5.2%] = 0.15 GB/GPU; 10,000 GPUs ≈ 100 GPUs of memory [est.]
+  H100 weights, masked, latency: 3.1% [est.; measured-fit 3% measured; PCIe spec bound 4.8%] = 0.48 GB/GPU; 10,000 GPUs ≈ 314 GPUs of memory [est.]
   Tesla T4 bandwidth: 1.2%–1.4% [est.] ⚠ beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)
   Tesla T4 latency: 4.5%–7% [est.]; KV unmasked no verdict (cross-GPU drift)
 Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.
@@ -587,15 +601,15 @@ Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth
 Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.
 Accuse after 82 late answers (at L = 256) in a day of 1440 [est.] (honest: 1% late [measured], ≤1 false accusation/yr across 10,000 GPUs [assumed]).
 Where the verifier must sit (L = 256; farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: nowhere; H100 bandwidth masked: nowhere; H100 latency unmasked: nowhere; H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.
-Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $2.56M/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.
+Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $5.9M/yr, short challenges up to $16.1M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.
 Operator cost at 1440/day [assumed]: ≤0.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: the PRD's 0.04% (one challenge per minute, L = 1,024) is the Tesla T4 bandwidth case; ≤0.01% is L = 256.
 
 u* per point (game):
 u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.
-Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23–45 µs; H100 safe if timing uncertainty < 7–8 µs; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 µs.
-Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31–1.45 ms; H100 pays even with perfect timing (1% freed undetected); Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
-Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131–138 µs; H100 safe if timing uncertainty < 6–7 µs; H100 safe if timing uncertainty < 2–6 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
-Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90–2.07 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (1% freed undetected); Tesla T4 safe if timing uncertainty < 809–844 µs.
+Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23–45 µs; H100 safe if timing uncertainty < 7–8 µs; H100 safe if timing uncertainty < 25–30 µs; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 µs.
+Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31–1.45 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (2% freed undetected); Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
+Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131–138 µs; H100 safe if timing uncertainty < 6–7 µs; H100 safe if timing uncertainty < 2–6 µs; H100 safe if timing uncertainty < 24–32 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
+Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90–2.07 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (1% freed undetected); H100 safe if timing uncertainty < 0–19 µs; Tesla T4 safe if timing uncertainty < 809–844 µs.
 Partial offload of masked state: MEASURED, and included in the masked u* above.
 OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6–45 µs (short) / 0 µs–1.50 ms (large).
 Cost to the honest prover (L = 256): challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
@@ -619,7 +633,7 @@ faster than the honest median, so the estimate there is *above* the PCIe bound (
 baseline sets the limit, not PCIe.
 
 <!-- GAME:MASKED -->
-**Is masked state safe against partial offload? Measured.** Partial offload of masked state was measured on H100 at host shares 0.01%, 0.01%, 0.025%, 0.025%, 0.05%, 0.05%, 0.1%, 0.1%, 0.25%, 0.25%, 0.5%, 0.5%, 1%, 1% (results/20261205_H100_masked-partial-repeat.json, results/20261205_H100_masked-partial-small-shares.json). The masked u* and hideable shares for those points use the measurement (hideable with the verifier same datacentre: H100 kv bandwidth: 1%; H100 kv latency: 1%; H100 weights bandwidth: 1%; H100 weights latency: 1%; H100 kv bandwidth: 1%; H100 kv latency: 1%; H100 weights bandwidth: 1%; H100 weights latency: 1%; interpolated between measured shares). Still estimated from unmasked runs: Tesla T4.
+**Is masked state safe against partial offload? Measured.** Partial offload of masked state was measured on H100 at host shares 0.01%, 0.01%, 0.025%, 0.025%, 0.05%, 0.05%, 0.1%, 0.1%, 0.25%, 0.25%, 0.5%, 0.5%, 1%, 1%, 2%, 2%, 3%, 3%, 5%, 5%, 10%, 10%, 25% (results/20261205_H100_masked-partial-above-one-percent.json, results/20261205_H100_masked-partial-repeat.json, results/20261205_H100_masked-partial-small-shares.json). The masked u* and hideable shares for those points use the measurement (hideable with the verifier same datacentre: H100 kv bandwidth: 1%; H100 kv latency: 1%; H100 weights bandwidth: 1%; H100 weights latency: 1%; H100 kv bandwidth: 1%; H100 kv latency: 1%; H100 weights bandwidth: 1%; H100 weights latency: 1%; H100 kv bandwidth: 2.3%; H100 kv latency: 5.9%; H100 weights bandwidth: 1%; H100 weights latency: 3.1%; interpolated between measured shares). Still estimated from unmasked runs: Tesla T4.
 <!-- /GAME:MASKED -->
 
 **Above the hideable share: spot-check committed chains, don't recompute.** The prover commits to the state

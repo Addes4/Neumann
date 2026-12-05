@@ -9642,6 +9642,1913 @@
    ]
   },
   {
+   "run_id": "20261205_H100_masked-partial-above-one-percent",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "blocked": false,
+   "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+   "hardware_assumption": "assumes prover hardware = NVIDIA H100 80GB HBM3",
+   "sharded_note": "sharded run: the honest edge and each attack's samples come from different physical GPUs of the same model (see report analysis.honest_drift)",
+   "points": [
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.563887,
+     "honest_edge_ms": 2.60671309,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.98@host0.02/s4",
+      "path": "late",
+      "freed_fraction": 0.020000003633045015,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.60671309,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6567130899999998,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.70671309,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.85671309,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.10671309,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.60671309,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.5849459100000001,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 2.65580991,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 7.6728849100000005,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 38.39697291,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 147.50932791,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 177.04064991,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+     "cost": {
+      "prover_gpu_time_share": 4.273144999999999e-05,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.017715910000000168,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.1303356545
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5673399999999997,
+     "honest_edge_ms": 2.651004929999999,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.98@host0.02/s4",
+      "path": "late",
+      "freed_fraction": 0.020000003633045015,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.651004929999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.701004929999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.7510049299999992,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.901004929999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.151004929999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.651004929999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.5461000700000009,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 2.615728070000001,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 7.666108070000002,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 45.85809307,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 164.13054807,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 196.72754807,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+     "cost": {
+      "prover_gpu_time_share": 4.278899999999999e-05,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.09436407000000102,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13255024649999997
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.224443,
+     "honest_edge_ms": 0.23003317,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s32",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s32",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s32",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s32",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s32",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.025028830000000002,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23003317,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28003317,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33003317,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48003317,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73003317,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s1",
+        "partial_offload@0.97@host0.03/s32",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23003317,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s1",
+        "partial_offload@0.95@host0.05/s32",
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s1",
+        "partial_offload@0.97@host0.03/s32",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.025028830000000002,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.043123829999999974,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.05659983000000002,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 0.08799282999999997,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 0.15666682999999998,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 1.24219783,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 4.93542983,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 4.94680683,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+     "cost": {
+      "prover_gpu_time_share": 3.7407166666666667e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.24443e-06
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.025028830000000002,
+      "gain/penalty x100": 0.025028830000000002,
+      "gain/penalty x0.1": 0.025028830000000002,
+      "max audit rate x0.1": 0.025028830000000002,
+      "false alarm rate x0.001": 0.025028830000000002,
+      "confidence 0.5 (near point estimates)": 0.027320830000000018,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.0135271715
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.22508250000000002,
+     "honest_edge_ms": 0.23055965,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s32",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s32",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s32",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s32",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s32",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.024499349999999975,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23055965,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28055965,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33055965,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48055965,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73055965,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s1",
+        "partial_offload@0.97@host0.03/s32",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23055965,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s1",
+        "partial_offload@0.95@host0.05/s32",
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s1",
+        "partial_offload@0.97@host0.03/s32",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4",
+        "partial_offload@0.9@host0.1/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.024499349999999975,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.04340234999999998,
+       "max_freed_fraction": 0.020000003633045015,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.062263349999999995,
+       "max_freed_fraction": 0.030000005449567522,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 0.09527835000000001,
+       "max_freed_fraction": 0.04999999394492498,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 0.15468434999999997,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 1.24300735,
+       "max_freed_fraction": 0.10000000302753752,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 4.91361135,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 4.92151935,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6",
+     "cost": {
+      "prover_gpu_time_share": 3.751375e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.250825e-06,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.024499349999999975,
+      "gain/penalty x100": 0.024499349999999975,
+      "gain/penalty x0.1": 0.024499349999999975,
+      "max audit rate x0.1": 0.024499349999999975,
+      "false alarm rate x0.001": 0.024499349999999975,
+      "confidence 0.5 (near point estimates)": 0.02772635000000001,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.012971367499999975
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5719455,
+     "honest_edge_ms": 2.6540833199999994,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.6540833199999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.704083319999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.7540833199999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.9040833199999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.1540833199999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.6540833199999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 2.5085276800000007,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 5.03010568,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 23.368593680000004,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 61.820592680000004,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s1"
+      },
+      {
+       "u_ms": 122.05345568,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 128.37387468,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 418.37463568000004,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 598.32351668,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+     "cost": {
+      "prover_gpu_time_share": 4.2865758333333334e-05,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.0025576800000006727,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13270416599999998
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5782985,
+     "honest_edge_ms": 2.62198909,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.01889290999999993,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.62198909,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.67198909,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.72198909,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.87198909,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.12198909,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.62198909,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.01889290999999993,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 2.53336391,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 5.04943991,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 21.78660391,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 60.17274091,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s1"
+      },
+      {
+       "u_ms": 118.79430291,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 125.35824391,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 406.67229391,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 581.05153791,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+     "cost": {
+      "prover_gpu_time_share": 4.2971641666666665e-05,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.5782985e-05,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.01889290999999993,
+      "gain/penalty x100": 0.01889290999999993,
+      "gain/penalty x0.1": 0.01889290999999993,
+      "max audit rate x0.1": 0.01889290999999993,
+      "false alarm rate x0.001": 0.01889290999999993,
+      "confidence 0.5 (near point estimates)": 0.10163791,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.11220654450000009
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.22491850000000002,
+     "honest_edge_ms": 0.22823416,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s32",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s32",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s32",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s32",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s32",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.030368840000000036,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.22823416,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.27823416,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.32823416,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.47823415999999996,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.72823416,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.22823416,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s1",
+        "partial_offload@0.97@host0.03/s32",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.030368840000000036,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.04507784000000001,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.06412984000000002,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 0.7334288400000001,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 2.05277284,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s1"
+      },
+      {
+       "u_ms": 3.6693978400000002,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 4.225141839999999,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 13.24784784,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 13.27007184,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+     "cost": {
+      "prover_gpu_time_share": 3.748641666666667e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.2491850000000002e-06
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.030368840000000036,
+      "gain/penalty x100": 0.030368840000000036,
+      "gain/penalty x0.1": 0.030368840000000036,
+      "max audit rate x0.1": 0.030368840000000036,
+      "false alarm rate x0.001": 0.030368840000000036,
+      "confidence 0.5 (near point estimates)": 0.03180884000000003,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.018957132000000036
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.22502,
+     "honest_edge_ms": 0.23067558,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.75@host0.25/s1",
+      "partial_offload@0.75@host0.25/s32",
+      "partial_offload@0.75@host0.25/s4",
+      "partial_offload@0.95@host0.05/s1",
+      "partial_offload@0.95@host0.05/s32",
+      "partial_offload@0.95@host0.05/s4",
+      "partial_offload@0.97@host0.03/s1",
+      "partial_offload@0.97@host0.03/s32",
+      "partial_offload@0.97@host0.03/s4",
+      "partial_offload@0.98@host0.02/s1",
+      "partial_offload@0.98@host0.02/s32",
+      "partial_offload@0.98@host0.02/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4",
+      "partial_offload@0.9@host0.1/s1",
+      "partial_offload@0.9@host0.1/s32",
+      "partial_offload@0.9@host0.1/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.03184841999999999,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23067558,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28067558,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33067557999999997,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48067558,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73067558,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23067558,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+       "paying_attacks": [
+        "partial_offload@0.95@host0.05/s4",
+        "partial_offload@0.97@host0.03/s4",
+        "partial_offload@0.98@host0.02/s1",
+        "partial_offload@0.98@host0.02/s32",
+        "partial_offload@0.98@host0.02/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.03184841999999999,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.04895442,
+       "max_freed_fraction": 0.01999999865539448,
+       "by": "partial_offload@0.98@host0.02/s4"
+      },
+      {
+       "u_ms": 0.07004342000000002,
+       "max_freed_fraction": 0.02999999798309172,
+       "by": "partial_offload@0.97@host0.03/s4"
+      },
+      {
+       "u_ms": 0.63437942,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s4"
+      },
+      {
+       "u_ms": 2.0361694200000002,
+       "max_freed_fraction": 0.05000000084037845,
+       "by": "partial_offload@0.95@host0.05/s1"
+      },
+      {
+       "u_ms": 3.5539624200000004,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s4"
+      },
+      {
+       "u_ms": 4.21677942,
+       "max_freed_fraction": 0.1000000016807569,
+       "by": "partial_offload@0.9@host0.1/s1"
+      },
+      {
+       "u_ms": 13.095535420000001,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s4"
+      },
+      {
+       "u_ms": 13.11476642,
+       "max_freed_fraction": 0.25,
+       "by": "partial_offload@0.75@host0.25/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3",
+     "cost": {
+      "prover_gpu_time_share": 3.7503333333333333e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.2502e-06,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.03184841999999999,
+      "gain/penalty x100": 0.03184841999999999,
+      "gain/penalty x0.1": 0.03184841999999999,
+      "max audit rate x0.1": 0.03184841999999999,
+      "false alarm rate x0.001": 0.03184841999999999,
+      "confidence 0.5 (near point estimates)": 0.044779420000000014,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.020314640999999987
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    }
+   ],
+   "headline": [
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "unmasked",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.025028830000000002,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.10000000302753752,
+     "prover_gpu_time_share": 3.7407166666666667e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.025028830000000002,
+      "gain/penalty x100": 0.025028830000000002,
+      "gain/penalty x0.1": 0.025028830000000002,
+      "max audit rate x0.1": 0.025028830000000002,
+      "false alarm rate x0.001": 0.025028830000000002,
+      "confidence 0.5 (near point estimates)": 0.027320830000000018,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.0135271715
+     },
+     "fragile": null,
+     "masked_offload": null
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.024499349999999975,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.10000000302753752,
+     "prover_gpu_time_share": 3.751375e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.024499349999999975,
+      "gain/penalty x100": 0.024499349999999975,
+      "gain/penalty x0.1": 0.024499349999999975,
+      "max audit rate x0.1": 0.024499349999999975,
+      "false alarm rate x0.001": 0.024499349999999975,
+      "confidence 0.5 (near point estimates)": 0.02772635000000001,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.012971367499999975
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "unmasked",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.0,
+     "pays_at_zero": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.98@host0.02/s4",
+      "path": "late",
+      "freed_fraction": 0.020000003633045015,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "freed_at_zero": 0.020000003633045015,
+     "freed_by_at_zero": "partial_offload@0.98@host0.02/s4",
+     "freed_at_rtt": 0.020000003633045015,
+     "prover_gpu_time_share": 4.273144999999999e-05,
+     "audits_per_day_at_u0": null,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.017715910000000168,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.1303356545
+     },
+     "fragile": null,
+     "masked_offload": null
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.0,
+     "pays_at_zero": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.98@host0.02/s4",
+      "path": "late",
+      "freed_fraction": 0.020000003633045015,
+      "gpu_uuid": "GPU-2c9f8e30-2cac-8421-c161-bc0bed6ffbd6"
+     },
+     "freed_at_zero": 0.020000003633045015,
+     "freed_by_at_zero": "partial_offload@0.98@host0.02/s4",
+     "freed_at_rtt": 0.020000003633045015,
+     "prover_gpu_time_share": 4.278899999999999e-05,
+     "audits_per_day_at_u0": null,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.09436407000000102,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13255024649999997
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "unmasked",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.030368840000000036,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.02999999798309172,
+     "prover_gpu_time_share": 3.748641666666667e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.030368840000000036,
+      "gain/penalty x100": 0.030368840000000036,
+      "gain/penalty x0.1": 0.030368840000000036,
+      "max audit rate x0.1": 0.030368840000000036,
+      "false alarm rate x0.001": 0.030368840000000036,
+      "confidence 0.5 (near point estimates)": 0.03180884000000003,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.018957132000000036
+     },
+     "fragile": null,
+     "masked_offload": null
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.03184841999999999,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.02999999798309172,
+     "prover_gpu_time_share": 3.7503333333333333e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.03184841999999999,
+      "gain/penalty x100": 0.03184841999999999,
+      "gain/penalty x0.1": 0.03184841999999999,
+      "max audit rate x0.1": 0.03184841999999999,
+      "false alarm rate x0.001": 0.03184841999999999,
+      "confidence 0.5 (near point estimates)": 0.044779420000000014,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.020314640999999987
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "unmasked",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.0,
+     "pays_at_zero": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "freed_at_zero": 0.00999999932769724,
+     "freed_by_at_zero": "partial_offload@0.99@host0.01/s4",
+     "freed_at_rtt": 0.00999999932769724,
+     "prover_gpu_time_share": 4.2865758333333334e-05,
+     "audits_per_day_at_u0": null,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.0025576800000006727,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13270416599999998
+     },
+     "fragile": null,
+     "masked_offload": null
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.01889290999999993,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-674a2cb9-dac7-e72b-a271-4252b45b5dc3"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.00999999932769724,
+     "prover_gpu_time_share": 4.2971641666666665e-05,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.01889290999999993,
+      "gain/penalty x100": 0.01889290999999993,
+      "gain/penalty x0.1": 0.01889290999999993,
+      "max audit rate x0.1": 0.01889290999999993,
+      "false alarm rate x0.001": 0.01889290999999993,
+      "confidence 0.5 (near point estimates)": 0.10163791,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.11220654450000009
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    }
+   ],
+   "verdicts": [
+    "NVIDIA H100 80GB HBM3, KV cache, unmasked, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 25 \u00b5s; at and above it partial_offload@0.99@host0.01/s4 frees 1% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 24 \u00b5s; at and above it partial_offload@0.99@host0.01/s4 frees 1% (path: late). Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, unmasked, bandwidth regime (C=270336, L=256): cheating pays even with exact timing: partial_offload@0.98@host0.02/s4 frees 2% of the state's GPU memory undetected. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, bandwidth regime (C=270336, L=256): cheating pays even with exact timing: partial_offload@0.98@host0.02/s4 frees 2% of the state's GPU memory undetected. Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, unmasked, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 30 \u00b5s; at and above it partial_offload@0.99@host0.01/s4 frees 1% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 32 \u00b5s; at and above it partial_offload@0.99@host0.01/s4 frees 1% (path: late). Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, unmasked, bandwidth regime (C=270336, L=256): cheating pays even with exact timing: partial_offload@0.99@host0.01/s4 frees 1% of the state's GPU memory undetected. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, bandwidth regime (C=270336, L=256): no tested attack pays while timing uncertainty < 19 \u00b5s; at and above it partial_offload@0.99@host0.01/s4 frees 1% (path: late). Mask throughput was not measured. For the attacks we tested, under the stated assumptions."
+   ]
+  },
+  {
    "run_id": "20261205T022901106322Z_Tesla-T4_t4_sharded14",
    "gpu": "Tesla T4",
    "blocked": false,
@@ -15888,10 +17795,10 @@
  "summary": [
   "Timing decides, not economics: u* (L = 256) does not change at all when the economic inputs of the old decision model move 0.1x\u2013100x.",
   "u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.",
-  "Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23\u201345 \u00b5s; H100 safe if timing uncertainty < 7\u20138 \u00b5s; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
-  "Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31\u20131.45 ms; H100 pays even with perfect timing (1% freed undetected); Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
-  "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131\u2013138 \u00b5s; H100 safe if timing uncertainty < 6\u20137 \u00b5s; H100 safe if timing uncertainty < 2\u20136 \u00b5s; Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
-  "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90\u20132.07 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (1% freed undetected); Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
+  "Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23\u201345 \u00b5s; H100 safe if timing uncertainty < 7\u20138 \u00b5s; H100 safe if timing uncertainty < 25\u201330 \u00b5s; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
+  "Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31\u20131.45 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (2% freed undetected); Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
+  "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131\u2013138 \u00b5s; H100 safe if timing uncertainty < 6\u20137 \u00b5s; H100 safe if timing uncertainty < 2\u20136 \u00b5s; H100 safe if timing uncertainty < 24\u201332 \u00b5s; Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
+  "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90\u20132.07 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (1% freed undetected); H100 safe if timing uncertainty < 0\u201319 \u00b5s; Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
   "Partial offload of masked state: MEASURED, and included in the masked u* above.",
   "OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6\u201345 \u00b5s (short) / 0 \u00b5s\u20131.50 ms (large).",
   "Cost to the honest prover (L = 256): challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
@@ -22779,6 +24686,2750 @@
     }
    },
    {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "kv",
+    "regime": "bandwidth",
+    "chains": 270336,
+    "chain_length": 256,
+    "mask_rounds": 0,
+    "fragile": null,
+    "masked_offload": null,
+    "state_bytes": {
+     "value": 4227858432,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 2.563887,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 2.60671309,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.04282609000000015,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.010000001816522507,
+       "extra_ms": -0.008389499999999828
+      },
+      {
+       "share": 0.020000003633045015,
+       "extra_ms": -0.02197549999999948
+      },
+      {
+       "share": 0.030000005449567522,
+       "extra_ms": 0.60487
+      },
+      {
+       "share": 0.04999999394492498,
+       "extra_ms": 2.6558380000000006
+      },
+      {
+       "share": 0.10000000302753752,
+       "extra_ms": 7.685492999999999
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 147.3930995
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.05282609000000015,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.020000003633045015,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.02087334996524827,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0007513896240429466,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 88249568.6546618,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 208.7334996524827,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 7.5138962404294665,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.14282609000000016,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.020000003633045015,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.02236127326031502,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0020315348356962225,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 94540297.70387898,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 223.6127326031502,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 20.315348356962225,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.0428260900000001,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.030000005449567522,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.03427072871851747,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.014832986952228983,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 144891789.38336864,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 342.70728718517466,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 148.3298695222898,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.04282609,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.10000000302753752,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.11326771244239826,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.2850858649679205,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 478879853.12294483,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 1132.6771244239826,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 2850.858649679205,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.03236127326031502,
+       "guessed_chain_share": 0.3089433185444511,
+       "catch_per_challenge": 0.3089433185444511,
+       "expected_challenges_to_catch": 3.2368397048085664,
+       "expected_hours_to_catch": 0.0539473284134761
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (3.24%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 26,
+       "bytes_per_opening": 229376,
+       "hashes_per_opening": 6912,
+       "bytes_per_day": 330301440,
+       "hashes_per_day": 9953280
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.005580357142857143,
+       "days_to_reveal_1pct": 1.8010201849474599,
+       "days_to_reveal_half": 124.21197475634219
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "kv",
+    "regime": "bandwidth",
+    "chains": 270336,
+    "chain_length": 256,
+    "mask_rounds": 1,
+    "fragile": null,
+    "masked_offload": "measured",
+    "state_bytes": {
+     "value": 4227858432,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 2.5673399999999997,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 2.651004929999999,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.08366492999999942,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.010000001816522507,
+       "extra_ms": -0.007074999999999498
+      },
+      {
+       "share": 0.020000003633045015,
+       "extra_ms": -0.020073999999999703
+      },
+      {
+       "share": 0.030000005449567522,
+       "extra_ms": 0.5997355000000004
+      },
+      {
+       "share": 0.04999999394492498,
+       "extra_ms": 2.6551545
+      },
+      {
+       "share": 0.10000000302753752,
+       "extra_ms": 7.705921
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 163.9121045
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.09366492999999941,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.020000003633045015,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.021561774563971143,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.001332274573770428,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 91160130.39916852,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 215.61774563971142,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 13.32274573770428,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.18366492999999942,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.020000003633045015,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.02306243637819929,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0026124197854237043,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 97504716.10403341,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 230.6243637819929,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 26.124197854237043,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.0836649299999994,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.030000005449567522,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.034708818121127374,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.015413871901956462,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 146743969.35816276,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 347.08818121127376,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 154.1387190195646,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.083664929999998,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.10000000302753752,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.11188597008994844,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.285666749917648,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 473038042.0672883,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 1118.8597008994843,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 2856.6674991764803,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.03306243637819929,
+       "guessed_chain_share": 0.3024027567506743,
+       "catch_per_challenge": 0.3024027567506743,
+       "expected_challenges_to_catch": 3.3068481608601283,
+       "expected_hours_to_catch": 0.05511413601433547
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (3.31%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 26,
+       "bytes_per_opening": 229376,
+       "hashes_per_opening": 6912,
+       "bytes_per_day": 330301440,
+       "hashes_per_day": 9953280
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.005580357142857143,
+       "days_to_reveal_1pct": 1.8010201849474599,
+       "days_to_reveal_half": 124.21197475634219
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "kv",
+    "regime": "latency",
+    "chains": 8448,
+    "chain_length": 256,
+    "mask_rounds": 0,
+    "fragile": null,
+    "masked_offload": null,
+    "state_bytes": {
+     "value": 4227858432,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 0.224443,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 0.23003317,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.005590170000000005,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.025028830000000002,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.025028830000000002,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.010000001816522507,
+       "extra_ms": 0.023652000000000006
+      },
+      {
+       "share": 0.020000003633045015,
+       "extra_ms": 0.04508200000000001
+      },
+      {
+       "share": 0.030000005449567522,
+       "extra_ms": 0.05658599999999997
+      },
+      {
+       "share": 0.04999999394492498,
+       "extra_ms": 0.08879500000000001
+      },
+      {
+       "share": 0.10000000302753752,
+       "extra_ms": 0.1540805
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 4.925704499999999
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.015590170000000006,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": true,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.0,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.006591481833244322,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.007096064524217088,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 27867852.048056826,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 65.91481833244322,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 70.96064524217088,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.10559017000000001,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.04999999394492498,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.06286286016397855,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.048060711297121916,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 265775273.4039136,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 628.6286016397854,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 480.6071129712192,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.00559017,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.10000000302753752,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.1267679226964013,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.4577071790261702,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 535956830.87910444,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 1267.679226964013,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 4577.071790261702,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.00559017,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.25,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.25,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 1.0,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 1056964608.0,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 2500.0,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 10000.0,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.07286286016397854,
+       "guessed_chain_share": 0.13724413149157888,
+       "catch_per_challenge": 0.13724413149157888,
+       "expected_challenges_to_catch": 7.286286044670396,
+       "expected_hours_to_catch": 0.1214381007445066
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (7.29%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 26,
+       "bytes_per_opening": 229376,
+       "hashes_per_opening": 6912,
+       "bytes_per_day": 330301440,
+       "hashes_per_day": 9953280
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.005580357142857143,
+       "days_to_reveal_1pct": 1.8010201849474599,
+       "days_to_reveal_half": 124.21197475634219
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "kv",
+    "regime": "latency",
+    "chains": 8448,
+    "chain_length": 256,
+    "mask_rounds": 1,
+    "fragile": null,
+    "masked_offload": "measured",
+    "state_bytes": {
+     "value": 4227858432,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 0.22508250000000002,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 0.23055965,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.005477149999999986,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.024499349999999975,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.024499349999999975,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.010000001816522507,
+       "extra_ms": 0.024671499999999985
+      },
+      {
+       "share": 0.020000003633045015,
+       "extra_ms": 0.045792
+      },
+      {
+       "share": 0.030000005449567522,
+       "extra_ms": 0.06092700000000001
+      },
+      {
+       "share": 0.04999999394492498,
+       "extra_ms": 0.09551099999999996
+      },
+      {
+       "share": 0.10000000302753752,
+       "extra_ms": 0.15384000000000003
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 4.901637
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.015477149999999986,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": true,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.0,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.006273292183879832,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.00704462203112515,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 26522591.256016042,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 62.73292183879832,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 70.4462203112515,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.10547714999999999,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.04999999394492498,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.058543044408993966,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.04800926880402998,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 247511703.9395156,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 585.4304440899397,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 480.09268804029983,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.00547715,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.10000000302753752,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.12690628607241844,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.4576557365330782,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 536541811.6450785,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 1269.0628607241845,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 4576.557365330782,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.00547715,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.25,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.25,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 1.0,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 1056964608.0,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 2500.0,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 10000.0,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.06854304440899396,
+       "guessed_chain_share": 0.14589372209355278,
+       "catch_per_challenge": 0.14589372209355278,
+       "expected_challenges_to_catch": 6.854304528324809,
+       "expected_hours_to_catch": 0.11423840880541347
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (6.85%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 26,
+       "bytes_per_opening": 229376,
+       "hashes_per_opening": 6912,
+       "bytes_per_day": 330301440,
+       "hashes_per_day": 9953280
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.005580357142857143,
+       "days_to_reveal_1pct": 1.8010201849474599,
+       "days_to_reveal_half": 124.21197475634219
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "weights",
+    "regime": "bandwidth",
+    "chains": 270336,
+    "chain_length": 256,
+    "mask_rounds": 0,
+    "fragile": null,
+    "masked_offload": null,
+    "state_bytes": {
+     "value": 15231233024,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 2.5719455,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 2.6540833199999994,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.08213781999999936,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.0,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.00999999932769724,
+       "extra_ms": 0.05254650000000005
+      },
+      {
+       "share": 0.01999999865539448,
+       "extra_ms": 2.5703134999999993
+      },
+      {
+       "share": 0.02999999798309172,
+       "extra_ms": 5.0862525000000005
+      },
+      {
+       "share": 0.05000000084037845,
+       "extra_ms": 23.410363500000003
+      },
+      {
+       "share": 0.1000000016807569,
+       "extra_ms": 121.8840175
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 418.1689575
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.09213781999999936,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.010157247068803799,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0013105532120574511,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 154707396.98729163,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 101.572470688038,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 13.10553212057451,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.18213781999999937,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.010514706650843262,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0025906984237107277,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 160151947.17799634,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 105.14706650843262,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 25.906984237107277,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.0821378199999994,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.014089302471237889,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.015392150540243484,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 214597449.08504334,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 140.8930247123789,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 153.92150540243483,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.08213782,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.02999999798309172,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.04636738133105027,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.28564502855593504,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 706232389.7658939,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 463.6738133105027,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 2856.4502855593505,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.020514706650843262,
+       "guessed_chain_share": 0.4850374805788307,
+       "catch_per_challenge": 0.48503748057883067,
+       "expected_challenges_to_catch": 2.061696343149867,
+       "expected_hours_to_catch": 0.034361605719164454
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (2.05%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 28,
+       "bytes_per_opening": 245760,
+       "hashes_per_opening": 7424,
+       "bytes_per_day": 353894400,
+       "hashes_per_day": 10690560
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.001548985559003946,
+       "days_to_reveal_1pct": 6.488334119760408,
+       "days_to_reveal_half": 447.4845982461348
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "weights",
+    "regime": "bandwidth",
+    "chains": 270336,
+    "chain_length": 256,
+    "mask_rounds": 1,
+    "fragile": null,
+    "masked_offload": "measured",
+    "state_bytes": {
+     "value": 15231233024,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 2.5782985,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 2.62198909,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.043690590000000196,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.01889290999999993,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.01889290999999993,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.00999999932769724,
+       "extra_ms": 0.042459000000000024
+      },
+      {
+       "share": 0.01999999865539448,
+       "extra_ms": 2.555658
+      },
+      {
+       "share": 0.02999999798309172,
+       "extra_ms": 5.0656705
+      },
+      {
+       "share": 0.05000000084037845,
+       "extra_ms": 21.790395999999998
+      },
+      {
+       "share": 0.1000000016807569,
+       "extra_ms": 118.4598795
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 406.4441445
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.0536905900000002,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": true,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.010044689737190866,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0007636861299926612,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 152993010.0409354,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 100.44689737190866,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 7.636861299926612,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.1436905900000002,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.010402799039117516,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0020438313416459367,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": true,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 158447456.26664218,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 104.02799039117515,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 20.438313416459366,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.0436905900000002,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.00999999932769724,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.013983892058384,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.014845283458178694,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 212991918.5237097,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 139.83892058384,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 148.45283458178693,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.04369059,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.02999999798309172,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.047911230343616745,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.28509816147387024,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 729747113.8301662,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 479.11230343616745,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 2850.9816147387023,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.020402799039117514,
+       "guessed_chain_share": 0.48762572234392565,
+       "catch_per_challenge": 0.48762572234392565,
+       "expected_challenges_to_catch": 2.0507531784689026,
+       "expected_hours_to_catch": 0.034179219641148374
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (2.04%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 28,
+       "bytes_per_opening": 245760,
+       "hashes_per_opening": 7424,
+       "bytes_per_day": 353894400,
+       "hashes_per_day": 10690560
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.001548985559003946,
+       "days_to_reveal_1pct": 6.488334119760408,
+       "days_to_reveal_half": 447.4845982461348
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "weights",
+    "regime": "latency",
+    "chains": 8448,
+    "chain_length": 256,
+    "mask_rounds": 0,
+    "fragile": null,
+    "masked_offload": null,
+    "state_bytes": {
+     "value": 15231233024,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 0.22491850000000002,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 0.22823416,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.0033156599999999703,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.030368840000000036,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.030368840000000036,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.00999999932769724,
+       "extra_ms": 0.028657500000000002
+      },
+      {
+       "share": 0.01999999865539448,
+       "extra_ms": 0.045088499999999976
+      },
+      {
+       "share": 0.02999999798309172,
+       "extra_ms": 0.060630499999999976
+      },
+      {
+       "share": 0.05000000084037845,
+       "extra_ms": 0.655422
+      },
+      {
+       "share": 0.1000000016807569,
+       "extra_ms": 3.6536764999999995
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 13.2280875
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.01331565999999997,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": true,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.0,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.004646483156166613,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.006060792316089964,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 70771667.69366467,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 46.46483156166613,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 60.60792316089964,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.10331565999999998,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.02999999798309172,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.03143529643971684,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.0470254390889948,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 478798325.25184476,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 314.3529643971684,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 470.254390889948,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.00331566,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.05000000084037845,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.05580160417070359,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.4566719068180431,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 849927236.2369967,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 558.0160417070359,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 4566.719068180431,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.00331566,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.25,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.25,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 1.0,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 3807808256.0,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 2500.0,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 10000.0,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.04143529643971684,
+       "guessed_chain_share": 0.2413353729179817,
+       "catch_per_challenge": 0.24133537291798168,
+       "expected_challenges_to_catch": 4.1436113898638975,
+       "expected_hours_to_catch": 0.06906018983106495
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (4.14%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 28,
+       "bytes_per_opening": 245760,
+       "hashes_per_opening": 7424,
+       "bytes_per_day": 353894400,
+       "hashes_per_day": 10690560
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.001548985559003946,
+       "days_to_reveal_1pct": 6.488334119760408,
+       "days_to_reveal_half": 447.4845982461348
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205_H100_masked-partial-above-one-percent.json",
+    "state_kind": "weights",
+    "regime": "latency",
+    "chains": 8448,
+    "chain_length": 256,
+    "mask_rounds": 1,
+    "fragile": null,
+    "masked_offload": "measured",
+    "state_bytes": {
+     "value": 15231233024,
+     "tag": "measured"
+    },
+    "gpu_memory_bytes": {
+     "value": 85031190528,
+     "tag": "measured"
+    },
+    "honest_median_ms": {
+     "value": 0.22502,
+     "tag": "measured"
+    },
+    "honest_edge_ms": {
+     "value": 0.23067558,
+     "tag": "measured"
+    },
+    "slack_ms": {
+     "value": 0.005655579999999993,
+     "tag": "measured"
+    },
+    "u_star_ms": {
+     "value": 0.03184841999999999,
+     "tag": "measured",
+     "note": "game.py, exact over raw samples"
+    },
+    "u_star_ms_for_location": {
+     "value": 0.03184841999999999,
+     "tag": "measured",
+     "note": "includes inferred masked offload while that is not measured"
+    },
+    "offload_curve": {
+     "value": [
+      {
+       "share": 0.00999999932769724,
+       "extra_ms": 0.028734999999999955
+      },
+      {
+       "share": 0.01999999865539448,
+       "extra_ms": 0.047336500000000004
+      },
+      {
+       "share": 0.02999999798309172,
+       "extra_ms": 0.06567599999999996
+      },
+      {
+       "share": 0.05000000084037845,
+       "extra_ms": 0.6299925
+      },
+      {
+       "share": 0.1000000016807569,
+       "extra_ms": 3.5450605
+      },
+      {
+       "share": 0.25,
+       "extra_ms": 13.074928499999999
+      }
+     ],
+     "tag": "measured"
+    },
+    "effective_host_read_GBps": {
+     "value": null,
+     "tag": "measured",
+     "note": "our offload cheater, 100% offloaded"
+    },
+    "by_location": {
+     "on site (same rack)": {
+      "u_ms": {
+       "value": 0.01,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.015655579999999995,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": true,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.0,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.005448261335469307,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.007125836719166148,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 82983737.97618245,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 54.48261335469307,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 71.25836719166148,
+       "tag": "spec"
+      }
+     },
+     "same datacentre": {
+      "u_ms": {
+       "value": 0.1,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 0.10565558,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.02999999798309172,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.03141691865479479,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.04809048349207098,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 478518408.9272321,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 314.1691865479479,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 480.9048349207098,
+       "tag": "spec"
+      }
+     },
+     "metro": {
+      "u_ms": {
+       "value": 1.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 1.00565558,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.05000000084037845,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.05644347122106911,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 0.45773695122111924,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 859703662.8515414,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 564.4347122106911,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 4577.369512211192,
+       "tag": "spec"
+      }
+     },
+     "internet": {
+      "u_ms": {
+       "value": 20.0,
+       "tag": "assumed"
+      },
+      "budget_ms": {
+       "value": 20.00565558,
+       "tag": "estimated",
+       "note": "measured slack + assumed u"
+      },
+      "no_tested_attack_pays": {
+       "value": false,
+       "tag": "estimated",
+       "note": "u < u* (measured; game.py)"
+      },
+      "hideable_share_measured": {
+       "value": 0.25,
+       "tag": "measured",
+       "note": "largest offload share measured to fit"
+      },
+      "hideable_share": {
+       "value": 0.25,
+       "tag": "estimated",
+       "note": "interpolated between measured offload shares"
+      },
+      "hideable_share_spec_bound": {
+       "value": 1.0,
+       "tag": "spec",
+       "note": "PCIe Gen5 x16 at 63.0 GB/s, 64-byte lines"
+      },
+      "exceeds_spec_bound": {
+       "value": false,
+       "tag": "estimated",
+       "note": "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is faster than the honest baseline here, so the honest baseline, not PCIe, sets this"
+      },
+      "hideable_bytes_per_gpu": {
+       "value": 3807808256.0,
+       "tag": "estimated"
+      },
+      "fleet_gpu_equivalents": {
+       "value": 2500.0,
+       "tag": "estimated",
+       "note": "10000 GPUs x hideable share, if the declared state fills each GPU's memory"
+      },
+      "fleet_gpu_equivalents_spec_bound": {
+       "value": 10000.0,
+       "tag": "spec"
+      }
+     }
+    },
+    "spot_check": {
+     "location": "same datacentre",
+     "openings_per_challenge": {
+      "value": 1,
+      "tag": "assumed"
+     },
+     "example": {
+      "value": {
+       "cheater_share": 0.04141691865479479,
+       "guessed_chain_share": 0.2414424363856677,
+       "catch_per_challenge": 0.24144243638566776,
+       "expected_challenges_to_catch": 4.141773977142325,
+       "expected_hours_to_catch": 0.06902956628570542
+      },
+      "tag": "estimated",
+      "note": "cheater hides 1 percentage point more than hideable (4.14%)"
+     },
+     "verifier_cost": {
+      "value": {
+       "merkle_depth": 28,
+       "bytes_per_opening": 245760,
+       "hashes_per_opening": 7424,
+       "bytes_per_day": 353894400,
+       "hashes_per_day": 10690560
+      },
+      "tag": "estimated",
+      "note": "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results committed in a second tree"
+     },
+     "leak_if_verifier_can_unmask": {
+      "value": {
+       "state_bytes_opened_per_day": 23592960,
+       "share_opened_per_day": 0.001548985559003946,
+       "days_to_reveal_1pct": 6.488334119760408,
+       "days_to_reveal_half": 447.4845982461348
+      },
+      "tag": "estimated",
+      "note": "each opening reveals L lines; masked state reveals nothing while the mask key stays secret from the verifier"
+     }
+    },
+    "accusation": {
+     "honest_late_rate": {
+      "value": 0.01,
+      "tag": "measured",
+      "note": "2 of 200 past the edge"
+     },
+     "honest_late_rate_upper": {
+      "value": 0.03114259941408376,
+      "tag": "measured",
+      "note": "one-sided 95% Clopper-Pearson bound"
+     },
+     "false_accusation_target_per_gpu_day": {
+      "value": 2.73972602739726e-07,
+      "tag": "assumed",
+      "note": "1 per year across 10000 GPUs"
+     },
+     "late_answers_per_day_to_accuse": {
+      "value": 82,
+      "tag": "estimated",
+      "note": "of 1440 challenges/day; assumes independent days and no drift beyond what one run saw"
+     },
+     "expected_honest_late_per_day": {
+      "value": 14.4,
+      "tag": "estimated"
+     },
+     "tolerated_cheater_late_share": {
+      "value": 0.05694444444444444,
+      "tag": "estimated",
+      "note": "a cheater late on fewer of its answers than this is not accused"
+     }
+    }
+   },
+   {
     "gpu": "Tesla T4",
     "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "kv",
@@ -25640,6 +30291,44 @@
      }
     },
     {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "honest_median_ms": {
+      "value": 0.22491850000000002,
+      "tag": "measured"
+     },
+     "challenges_per_day": {
+      "value": 1440,
+      "tag": "assumed"
+     },
+     "gpu_time_share": {
+      "value": 3.748641666666667e-06,
+      "tag": "estimated",
+      "note": "challenges/day x honest median"
+     }
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "honest_median_ms": {
+      "value": 2.5719455,
+      "tag": "measured"
+     },
+     "challenges_per_day": {
+      "value": 1440,
+      "tag": "assumed"
+     },
+     "gpu_time_share": {
+      "value": 4.2865758333333334e-05,
+      "tag": "estimated",
+      "note": "challenges/day x honest median"
+     }
+    },
+    {
      "gpu": "Tesla T4",
      "regime": "latency",
      "chains": 1280,
@@ -26224,6 +30913,206 @@
       "tag": "estimated",
       "note": "PCIe spec bound instead of measured offload"
      }
+    },
+    {
+     "point": "kv, unmasked, bandwidth",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.02236127326031502,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 571.98348098025,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 5719834.8098025,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 519650.3586924081,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "kv, masked R=1, bandwidth",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.02306243637819929,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 589.9186726052352,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 5899186.726052352,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 668236.0817531002,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "kv, unmasked, latency",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.06286286016397855,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 1607.98167270644,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 16079816.727064399,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 12293545.464113409,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "kv, masked R=1, latency",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.058543044408993966,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 1497.4842415465384,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 14974842.415465385,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 12280386.885920439,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "weights, unmasked, bandwidth",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.010514706650843262,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 268.95778436324997,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 2689577.8436324997,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 662679.9311978145,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "weights, masked R=1, bandwidth",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.010402799039117516,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 266.09527718139475,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 2660952.7718139477,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 522795.70654229744,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "weights, unmasked, latency",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.03143529643971684,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 804.0897346908049,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 8040897.346908049,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 12028731.115452157,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
+    },
+    {
+     "point": "weights, masked R=1, latency",
+     "location": {
+      "value": "same datacentre",
+      "tag": "assumed"
+     },
+     "hideable_share": {
+      "value": 0.03141691865479479,
+      "tag": "estimated"
+     },
+     "usd_per_gpu_year": {
+      "value": 803.6196456547268,
+      "tag": "estimated",
+      "note": "hideable share x $2.92/GPU-hour (sourced) x 8760 h; assumes value is proportional to memory freed"
+     },
+     "usd_per_fleet_year": {
+      "value": 8036196.456547268,
+      "tag": "estimated"
+     },
+     "usd_per_fleet_year_spec_bound": {
+      "value": 12301160.95340382,
+      "tag": "estimated",
+      "note": "PCIe spec bound instead of measured offload"
+     }
     }
    ],
    "penalty": {
@@ -26271,24 +31160,32 @@
   "DESIGN RULE (L = 256; verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:",
   "  H100 kv, unmasked, bandwidth: 0.088% [est.; measured-fit 0% measured; PCIe spec bound 0.19%] = 3.7 MB/GPU; 10,000 GPUs \u2248 9 GPUs of memory [est.]",
   "  H100 kv, unmasked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.21%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
+  "  H100 kv, unmasked, bandwidth: 2.2% [est.; measured-fit 2% measured; PCIe spec bound 0.2%] = 95 MB/GPU; 10,000 GPUs \u2248 224 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 kv, masked, bandwidth: 0.096% [est.; measured-fit 0% estimated; PCIe spec bound 0.21%] = 4.1 MB/GPU; 10,000 GPUs \u2248 10 GPUs of memory [est.]",
   "  H100 kv, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.2%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 kv, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.21%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
+  "  H100 kv, masked, bandwidth: 2.3% [est.; measured-fit 2% measured; PCIe spec bound 0.26%] = 98 MB/GPU; 10,000 GPUs \u2248 231 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 weights, unmasked, bandwidth: 0.084% [est.; measured-fit 0% measured; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs \u2248 8 GPUs of memory [est.]",
   "  H100 weights, unmasked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.25%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
+  "  H100 weights, unmasked, bandwidth: 1.1% [est.; measured-fit 1% measured; PCIe spec bound 0.26%] = 0.16 GB/GPU; 10,000 GPUs \u2248 105 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 weights, masked, bandwidth: 0.087% [est.; measured-fit 0% estimated; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs \u2248 9 GPUs of memory [est.]",
   "  H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.28%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.25%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
+  "  H100 weights, masked, bandwidth: 1% [est.; measured-fit 1% measured; PCIe spec bound 0.2%] = 0.16 GB/GPU; 10,000 GPUs \u2248 104 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 kv, unmasked, latency: 1.8% [est.; measured-fit 1% measured; PCIe spec bound 5.4%] = 75 MB/GPU; 10,000 GPUs \u2248 178 GPUs of memory [est.]",
   "  H100 kv, unmasked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
+  "  H100 kv, unmasked, latency: 6.3% [est.; measured-fit 5% measured; PCIe spec bound 4.8%] = 0.27 GB/GPU; 10,000 GPUs \u2248 629 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 kv, masked, latency: 1.9% [est.; measured-fit 1% estimated; PCIe spec bound 6.2%] = 82 MB/GPU; 10,000 GPUs \u2248 195 GPUs of memory [est.]",
   "  H100 kv, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.8%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
   "  H100 kv, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 5%] = 42 MB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
+  "  H100 kv, masked, latency: 5.9% [est.; measured-fit 5% measured; PCIe spec bound 4.8%] = 0.25 GB/GPU; 10,000 GPUs \u2248 585 GPUs of memory [est.] \u26a0 beats the PCIe bound: honest baseline is the limit here",
   "  H100 weights, unmasked, latency: 1.4% [est.; measured-fit 1% measured; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs \u2248 140 GPUs of memory [est.]",
   "  H100 weights, unmasked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
+  "  H100 weights, unmasked, latency: 3.1% [est.; measured-fit 3% measured; PCIe spec bound 4.7%] = 0.48 GB/GPU; 10,000 GPUs \u2248 314 GPUs of memory [est.]",
   "  H100 weights, masked, latency: 1.4% [est.; measured-fit 1% estimated; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs \u2248 140 GPUs of memory [est.]",
   "  H100 weights, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 4.7%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
   "  H100 weights, masked, latency: 1% [est.; measured-fit 1% measured; PCIe spec bound 5.2%] = 0.15 GB/GPU; 10,000 GPUs \u2248 100 GPUs of memory [est.]",
+  "  H100 weights, masked, latency: 3.1% [est.; measured-fit 3% measured; PCIe spec bound 4.8%] = 0.48 GB/GPU; 10,000 GPUs \u2248 314 GPUs of memory [est.]",
   "  Tesla T4 bandwidth: 1.2%\u20131.4% [est.] \u26a0 beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)",
   "  Tesla T4 latency: 4.5%\u20137% [est.]; KV unmasked no verdict (cross-GPU drift)",
   "Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.",
@@ -26296,7 +31193,7 @@
   "Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.",
   "Accuse after 82 late answers (at L = 256) in a day of 1440 [est.] (honest: 1% late [measured], \u22641 false accusation/yr across 10,000 GPUs [assumed]).",
   "Where the verifier must sit (L = 256; farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: nowhere; H100 bandwidth masked: nowhere; H100 latency unmasked: nowhere; H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.",
-  "Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $2.56M/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) \u2265 50%: ~0 below the hideable share, ~1 above it.",
+  "Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $5.9M/yr, short challenges up to $16.1M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) \u2265 50%: ~0 below the hideable share, ~1 above it.",
   "Operator cost at 1440/day [assumed]: \u22640.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: the PRD's 0.04% (one challenge per minute, L = 1,024) is the Tesla T4 bandwidth case; \u22640.01% is L = 256."
  ]
 }

@@ -263,3 +263,9 @@ def test_discover_picks_whole_sweeps_regardless_of_latest(tmp_path):
     names = [p.name for p in game.discover(tmp_path)]
     assert names == ["20261205T0229Z_Tesla-T4_t4_sharded14.json", "20261205T0228Z_H100-80GB-HBM3_h100_sharded14.json",
                      "20261205_H100_masked-partial-small-shares.json"]
+
+
+def test_discover_skips_superseded_single_gpu_dense_runs():
+    from neumann.game import SUPERSEDED, discover
+
+    assert not {path.name for path in discover()} & SUPERSEDED
