@@ -27,6 +27,11 @@ def audit_result(result):
             assert np.isclose(measured[key], record["timing_ms"][key]), key
         if record["method"] != "honest":
             assert record["n_checked"] == len(samples)
+            paired = stats([sample["paired_honest_ms"] for sample in samples])
+            differences = stats([sample["paired_difference_ms"] for sample in samples])
+            for key in paired:
+                assert np.isclose(paired[key], record["honest_paired_ms"][key])
+                assert np.isclose(differences[key], record["extra_ms_paired"][key])
             for sample in samples:
                 assert sample["paired_answer_matches"]
                 assert sample["answer"] == sample["paired_honest_answer"]
@@ -39,6 +44,7 @@ def audit_result(result):
     for state in result["states"]:
         state_records = [record for record in result["records"] if record["state_kind"] == state["kind"]]
         assert all(record["source_state_sha256"] == state["sha256"] for record in state_records)
+        assert all(record["gpu_uuid"] == result["env"].get("gpu_uuid") for record in state_records)
         chains_list = sorted({record["chains"] for record in state_records})
         assert len(chains_list) == len(result["config"]["chains"])
         for rounds in result["config"]["mask_rounds"]:

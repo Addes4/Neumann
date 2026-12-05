@@ -5,6 +5,8 @@ from neumann import ref
 from neumann.backend import CPUBackend
 from neumann.masked_partial import save_result, validate_method
 from neumann.methods import Honest, MaskedPartialOffload
+from neumann.bench import stats
+from scripts.report_masked_partial import audit_result
 
 
 @pytest.mark.parametrize("rounds", [0, 1, 4])
@@ -34,3 +36,44 @@ def test_save_does_not_publish_latest(tmp_path):
     save_result({"records": []}, path)
     assert path.exists()
     assert not (tmp_path / "latest.json").exists()
+
+
+def sample_result():
+    samples = [dict(nonce=f"{index:016x}", response_ms=1.0) for index in range(100)]
+    honest = dict(method="honest", state_kind="kv", mask_rounds=1, chains=8, stride=1,
+                  y_matches_honest=True, samples=samples, timing_ms=stats([1.0] * 100),
+                  source_state_sha256="source", gpu_uuid=None)
+    attack_samples = [
+        dict(nonce=f"{index + 100:016x}", response_ms=1.1, paired_honest_ms=1.0,
+             paired_difference_ms=0.1, paired_answer_matches=True, answer="1234",
+             paired_honest_answer="1234") for index in range(100)]
+    attack = dict(honest, method="partial_offload", host_fraction=0.001,
+                  gpu_mem_freed_fraction=0.001, samples=attack_samples,
+                  timing_ms=stats([1.1] * 100), honest_paired_ms=stats([1.0] * 100),
+                  extra_ms_paired=stats([0.1] * 100), n_checked=100)
+    return dict(run_status="completed", errors=[], records=[honest, attack], correctness=[],
+                states=[dict(kind="kv", sha256="source", n_items=10000)],
+                config=dict(chains=["8"], mask_rounds=[1], host_fractions=[0.001]),
+                env=dict(backend="cpu"))
+
+
+def test_result_audit_accepts_exact_grid():
+    audit_result(sample_result())
+
+
+@pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])
+def test_result_audit_rejects_bad_evidence(failure):
+    result = sample_result()
+    attack = result["records"][1]
+    if failure == "quantile":
+        attack["timing_ms"]["p95"] = 2.0
+    elif failure == "pair":
+        attack["samples"][0]["paired_honest_answer"] = "bad"
+    elif failure == "grid":
+        result["config"]["host_fractions"].append(0.01)
+    elif failure == "nonce":
+        attack["samples"][0]["nonce"] = result["records"][0]["samples"][0]["nonce"]
+    else:
+        attack["source_state_sha256"] = "different"
+    with pytest.raises(AssertionError):
+        audit_result(result)
