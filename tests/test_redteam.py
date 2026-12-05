@@ -3,7 +3,7 @@ import secrets
 import numpy as np
 import pytest
 
-from neumann import methods, ref
+from neumann import codec, methods, ref
 from neumann.backend import CPUBackend
 
 
@@ -25,6 +25,21 @@ def test_partial_compression_global_mask(rounds, fraction):
             expected, _ = ref.challenge(masked, nonce, chains, length, 64)
             assert method.answer(nonce, chains, length) == expected
         assert method.resident == max(method.extra["raw_prefix_bytes"], 16) + method.extra["compressed_suffix_bytes"]
+    finally:
+        method.close()
+
+
+def test_cached_suffix_encoding():
+    backend = CPUBackend(64)
+    raw = np.zeros(64 * 33, dtype=np.uint8)
+    compressed = codec.encode(raw[64 * 16:], 64)
+    method = methods.RedteamPartialCompression(
+        backend, raw, 159, 1, 16 / 33, stride=1, compressed=compressed
+    )
+    try:
+        masked = ref.apply_mask(raw, 159, 1)
+        expected, _ = ref.challenge(masked, 93, 33, 17, 64)
+        assert method.answer(93, 33, 17) == expected
     finally:
         method.close()
 

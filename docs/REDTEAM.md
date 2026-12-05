@@ -1,6 +1,20 @@
 # Adversarial evaluation: redteam
 
-Started 2026-12-05 11:19 Europe/Stockholm. No new GPU result yet.
+## Finding: a masked H100 p5 deadline crossing, not yet a robust attack
+
+**Full-size H100 KV, R=1, C=270336, L=256:** retaining 99.9% of lines as pre-masked raw
+state and compressing the remaining raw suffix frees **0.9924 MiB (0.024612%)**.
+Attack **p5 = 2.579174 ms < matched honest p99 = 2.587302 ms**. Thus the finite-sample
+“every tested memory-freeing attack's p5 misses” screen fails at this point.
+Attack median is **2.586558 ms**, but **p95 = 2.593490 ms > deadline**; this is an
+approximately eight-microsecond overlap, not a robust low-latency service-level attack.
+A still smaller compressed suffix also crosses at p5. Independent repeats are pending.
+
+Source: [`results/20261205T112347_redteam.json`](../results/20261205T112347_redteam.json);
+same-device baselines, fresh nonces, exact answers, unchanged response timer.
+The full compressed-state attack and eight-lane layout do **not** beat the masked deadline.
+
+Started 2026-12-05 11:19 Europe/Stockholm. Initial H100 quick validation passed; full-size measurements in progress.
 This branch does not publish `results/latest.json` or change the README headline.
 Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.
 
@@ -36,5 +50,14 @@ always-bit-exact rule excludes the probabilistic omission attack, not its releva
 CPU validation: `python -m pytest -q tests/` passed (262 passed, 29 GPU-only skips);
 the CPU quick end-to-end benchmark also passed honest/reference and bulk-decode checks.
 The nine new CPU tests cover unmasked and masked suffixes, including nonzero global offsets.
-GPU quick validation is running on H100, then targeted full-size measurements follow.
+H100 quick validation passed, with per-nonce answer comparisons for every candidate and honest layout.
+Saved file: `results/20261205T112215_redteam.json`. Targeted full-size measurements are running.
 Quick measurements are validation only, not headline evidence.
+
+The eight-lane layout did not improve bandwidth-regime performance in the quick run. It did improve
+compressed latency-regime reads, but remained slower than honest. The full-size run retains both layouts
+to test that observation rather than extrapolating from a truncated state.
+
+A refinement keeps the infrequent suffix decoder in a non-inlined device function, aiming to reduce
+the register pressure of the common raw-read path. It changes neither the representation nor accounting;
+it is being validated separately before any full-size measurement.

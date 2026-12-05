@@ -474,7 +474,7 @@ _redteam_backend.READERS["redteam_raw8"] = "qq"
 class RedteamPartialCompression(Method):
     name, family, variant = "redteam_partial_compress", "redteam", "masked-prefix-compressed-suffix"
 
-    def __init__(self, be, raw, seed, rounds, honest_fraction, stride=4, cold=False):
+    def __init__(self, be, raw, seed, rounds, honest_fraction, stride=4, cold=False, compressed=None):
         super().__init__(be)
         self.n = raw.size // be.item_bytes
         self.nd = int(round(self.n * honest_fraction))
@@ -490,7 +490,10 @@ class RedteamPartialCompression(Method):
         tail = raw[prefix_bytes:]
         if not tail.size:
             tail = raw[:be.item_bytes]
-        compressed = codec.encode(tail, be.item_bytes)
+        if compressed is None:
+            compressed = codec.encode(tail, be.item_bytes)
+        if compressed.n_items != tail.size // be.item_bytes:
+            raise ValueError("compressed suffix has the wrong number of lines")
         self.resident = max(prefix_bytes, 16) + compressed.nbytes
         self.reader = "redteam_split8" if stride == 8 else "redteam_split"
         self.args = [self.d.addr, *_upload_comp(self, compressed), self.nd, seed, rounds, self.n]

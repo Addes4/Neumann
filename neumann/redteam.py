@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bench, methods
+from . import bench, codec, methods
 from .backend import CPUBackend, GPUBackend
 
 
@@ -89,6 +89,7 @@ def main():
         info.update(kind=kind, bytes=raw.size, sha256=hashlib.sha256(memoryview(raw)).hexdigest())
         result["states"].append(info)
         bench.log("state", info)
+        compressed_suffixes = {}
         for rounds in [int(value) for value in args.rounds.split(",")]:
             honest = methods.Honest(backend, raw, profile["mask_seed"], rounds)
             masked_slice = raw[:64 * 513].copy()
@@ -115,11 +116,18 @@ def main():
                     result["records"].append(record)
                     save_result(output, result)
             for fraction in [float(value) for value in args.fractions.split(",")]:
+                if fraction not in compressed_suffixes:
+                    prefix_lines = int(round(raw.size // 64 * fraction))
+                    tail = raw[prefix_lines * 64:]
+                    if not tail.size:
+                        tail = raw[:64]
+                    compressed_suffixes[fraction] = codec.encode(tail, 64)
                 for stride in [int(value) for value in args.strides.split(",")]:
                     if backend.kind == "cpu" and stride != 1:
                         continue
                     method = methods.RedteamPartialCompression(
-                        backend, raw, profile["mask_seed"], rounds, fraction, stride, cold=args.cold
+                        backend, raw, profile["mask_seed"], rounds, fraction, stride, cold=args.cold,
+                        compressed=compressed_suffixes[fraction],
                     )
                     try:
                         for chains in chain_counts:
