@@ -91,6 +91,9 @@ def describe_result(result, archive, source):
         f"### {profile.upper()} · {kind}",
         "",
         f"Source: [`{source}`](../{source}); state SHA-256 `{state['sha256']}`.",
+        f"GPU: {result['env'].get('gpu', 'unknown')}; UUID: `{result['env'].get('gpu_uuid', 'unknown')}`. "
+        f"CPU threads: {result['env'].get('cpu_threads_used', 'unknown')}; "
+        f"source commit: `{result.get('source_commit', 'unknown')}`.",
         "",
         "| Representation | Ratio | GPU memory freed | Fallback lines |",
         "|---|---:|---:|---:|",
@@ -215,6 +218,13 @@ def main():
         audit(result, archive)
         lines.extend(describe_result(result, archive, path))
         lines.append("")
+    lines.extend([
+        "## Reproduce this report",
+        "",
+        "```sh",
+        ".venv/bin/python experiments/report_codec_lines.py " + " ".join(args.results),
+        "```",
+    ])
     Path(args.out).write_text("\n".join(lines) + "\n")
 
 
