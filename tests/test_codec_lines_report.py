@@ -40,8 +40,12 @@ def make_results():
         ])],
         records=records,
         compression=[
-            dict(codec="fallback", ratio=1.1, raw_bytes=64, compressed_bytes=56,
+            dict(codec="bf16_exp4_line_fallback", ratio=64 / 56, raw_bytes=64,
+                 compressed_bytes=56, items_bytes=48, codebook_bytes=4, raw_fallback_bytes=4,
                  freed_fraction=0.125, fallback_fraction=0.1),
+            dict(codec="bf16_exp4_random_access", ratio=64 / 54, raw_bytes=64,
+                 compressed_bytes=54, items_bytes=48, codebook_bytes=4, exception_table_bytes=2,
+                 freed_fraction=1 - 54 / 64),
         ],
     )
     archive = dict(

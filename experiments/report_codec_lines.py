@@ -27,6 +27,18 @@ def audit(result, archive):
         raise ValueError("experiment and archived state bytes do not match")
     if state["truncated_prefix"]:
         raise ValueError("state is truncated")
+    compression = {row["codec"]: row for row in result["compression"]}
+    if set(compression) != {"bf16_exp4_line_fallback", "bf16_exp4_random_access"}:
+        raise ValueError("missing compression accounting")
+    for name, row in compression.items():
+        extra_key = "raw_fallback_bytes" if name == "bf16_exp4_line_fallback" else "exception_table_bytes"
+        payload = row["items_bytes"] + row["codebook_bytes"] + row[extra_key]
+        if row["raw_bytes"] != state["bytes"] or row["compressed_bytes"] != payload:
+            raise ValueError("compression byte accounting does not match")
+        if not np.isclose(row["ratio"], state["bytes"] / payload, rtol=1e-12):
+            raise ValueError("compression ratio does not match byte accounting")
+        if not np.isclose(row["freed_fraction"], 1 - payload / state["bytes"], rtol=1e-12):
+            raise ValueError("freed fraction does not match byte accounting")
     checks = [check for group in result["correctness"] for check in group["checks"]]
     if not checks or not all(check["ok"] for check in checks):
         raise ValueError("correctness checks failed or are missing")
