@@ -280,6 +280,8 @@ def main():
         "The saved hybrid `block` field is calculated from all chains, rather than just the GPU "
         "share; it can misdescribe the launch configuration but does not affect the measured timing "
         "or answer.",
+        "Per-point GPU clock and temperature snapshots were not captured; paired honest medians "
+        "are shown as a limited drift check.",
         "",
     ]
     lines.extend([
