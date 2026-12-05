@@ -535,6 +535,59 @@ Fixed per-challenge overhead (honest, L = 0): kv C=1280: 32.5 µs, kv C=40960: 3
 
 </details>
 
+## Is cheating worth it? The decision model
+
+[neumann/game.py](neumann/game.py) turns the measurements into a policy answer: **for which timing uncertainty
+does no tested attack pay, and what does compliance cost?** It reads only saved results and reuses
+`report.annotate` (same honest edge, attack set and mask screen as the tables above). Every other input is a
+labelled, CLI-settable assumption: challenges per day, gain/penalty ratio, maximum audit rate, false-alarm rate,
+detection power, confidence.
+
+```
+python -m neumann.game results/latest.json results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json
+```
+
+writes `results/game_latest.json` (assumptions, per-point table, headline u* table, verdicts, sensitivity),
+`results/game_<run_id>.json` per input, and the plot below; it prints the verdicts and a ≤ 10-line summary.
+
+![Memory a cheater can free undetected vs timing uncertainty](results/game_latest.png)
+
+**The model.** The deadline is D = honest edge + u. The honest prover keeps its ~1% late rate, because u
+covers real network variation; the cheater can use all of u. A cheater keeps an attack's memory freed. On each
+challenge it sends the correct answer if that is ready by D; when it is not, it either answers **late**
+(caught only by timing: its late rate must stand out against the honest late rate, after n* challenges at the
+stated false-alarm rate and power) or **guesses** (a wrong 64-bit answer, caught when that challenge is audited).
+An attack pays unless both paths are deterred for its gain; a cheat that never misses D is invisible and pays at
+any positive gain. Pure guessing (no state, 100% freed) is always one of the attacks. **u\*** is the smallest
+timing uncertainty at which some tested attack pays. It is computed exactly at every sample crossing.
+
+**How this differs from "late or guess".** The cheater does not choose one path for the whole day. It chooses
+per challenge, after seeing whether its answer is ready, so an attack that is usually fast enough only ever
+reveals its rare misses. This is why small partial cheats (1% offloaded) set u\* for unmasked state.
+
+**Statistics.** The committed results files contain the raw per-challenge response times (`samples`; 531 of
+555 records; the rest are calibration and throughput records). The model therefore uses empirical late rates, not
+quantiles. A CDF interpolated through the stored quantiles is used only for files without samples, and it is
+labelled. The rates are bounded in the cheater's favour: the attack's miss rate is its one-sided lower
+Clopper–Pearson bound, the honest late rate its upper bound. With 30 cheater runs, a miss rate below a few percent
+cannot be told apart from honest lateness.
+
+**Reading the result** (`summary` in `results/game_latest.json`):
+
+- u\* is set by timing, not by the economic assumptions. Moving gain/penalty, the audit budget or the
+  false-alarm rate by 10x or more does not change it (`u_star_sensitivity`). With any audit budget near 1%,
+  guessing is deterred at a tiny audit rate, and the binding question is whether a cheat's misses hide among
+  honest late answers.
+- Large challenges (bandwidth regime) give larger u\* than short ones, except where a partial offload hides inside
+  the honest edge (T4, unmasked).
+- **Caveat: partial offload of *masked* state was not measured.** Offload reads stored bytes unchanged, so it
+  should work on masked state too. `with_inferred_partial_offload` estimates it from the unmasked runs. It is not
+  a measurement, and it lowers masked u\* sharply.
+- Sharded runs compare the honest edge and attack samples from different physical GPUs of the same model;
+  `u_star_sensitivity` repeats the [drift review](docs/DRIFT_REVIEW.md)'s illustrative 5%-of-edge screen.
+- Measured attacks give upper bounds on the best attack's cost, not guarantees. Every verdict holds for the
+  attacks we tested, under the stated assumptions.
+
 ## Limits
 
 - **Results hold for the GPU we measured.** A faster chip answers faster, and a verifier cannot tell. Every table

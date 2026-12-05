@@ -1,0 +1,5557 @@
+{
+ "what": "Decision model over measured memory-challenge results: when cheating does not pay, and its cost",
+ "model": "per measured point (GPU, state, chains C, chain length L, mask rounds R) and timing uncertainty u:\n\n  deadline       D = honest edge + u (compute time). honest edge = report.honest_edge (p99 when n >= 100). The verifier\n                 must add u for the honest prover's sake, so the honest late rate stays at its rate at the edge (~1%),\n                 while the cheater can use all of u.\n  miss rate      q = share of an attack's timed runs slower than D, from the raw per-challenge samples in the results\n                 file (fallback: a CDF interpolated through the stored quantiles, labelled). Statistics favour the cheater:\n                 the cheat's miss rate is its one-sided lower confidence bound, the honest late rate its upper bound.\n  the cheater    keeps the attack's GPU memory freed. On each challenge it sends the correct answer if ready by D\n                 (indistinguishable from honest: audits recompute the same y). On a miss it either\n                   (late)  sends the correct answer late. Only timing can see it: late rate q vs honest late rate q_h.\n                           The verifier's test flags after n* challenges (one-sided binomial test, normal approximation,\n                           false-alarm rate per test, power). Deterred if the gain over n* challenges <= penalty.\n                   (guess) sends a guess on time. A wrong 64-bit answer is caught when that challenge is audited\n                           (prob. p each). Caught per challenge with prob p*q; deterred if gain / (p*q) <= penalty,\n                           i.e. p >= p_need = rho*f/q, with rho = gain per challenge / penalty.\n                 An attack pays unless both paths are deterred. q = 0 means invisible: it pays at any positive gain.\n                 Always guessing (no state at all, f = 1, q = 1) is included as an attack in every point.\n  gain           proportional to the memory freed: gain per challenge = f * (gain/penalty ratio per day) / challenges per\n                 day, as a fraction of the penalty.\n  u*             smallest u at which some tested attack pays; below it no tested attack does. Exact: the payoff only\n                 changes where D crosses a sample, so every crossing is evaluated.\n  costs          prover: share of GPU time answering challenges (N x honest median). Verifier: audits per day at the\n                 audit rate needed to deter every guessing path. Masked state: does mask generation keep up with\n                 memory bandwidth (mask_vs_hbm >= 1, as in report.mask_windows).",
+ "caveat": "Measured attacks give upper bounds on the best attack's cost, not guarantees: a better cheater may be faster. Verdicts hold for the attacks we tested, under these assumptions.",
+ "assumptions": {
+  "challenges_per_day": {
+   "value": 1440,
+   "meaning": "random challenges the verifier sends each prover GPU per day"
+  },
+  "gain_penalty_ratio": {
+   "value": 0.01,
+   "meaning": "value to the cheater of freeing ALL of the state's GPU memory for one day, divided by the penalty when caught (gain is assumed proportional to the share of memory freed)"
+  },
+  "max_audit_rate": {
+   "value": 0.01,
+   "meaning": "largest share of answers the verifier is willing to recompute"
+  },
+  "false_alarm_rate": {
+   "value": 0.001,
+   "meaning": "probability that the timing test flags an honest prover, per test"
+  },
+  "detection_power": {
+   "value": 0.9,
+   "meaning": "probability that the timing test flags a late cheater within n* challenges"
+  },
+  "confidence": {
+   "value": 0.95,
+   "meaning": "one-sided confidence for the cheater-favourable bounds on miss and late rates"
+  },
+  "headline_mask_rounds": {
+   "value": 1,
+   "meaning": "mask rounds R used for the masked headline"
+  },
+  "u_report_ms": {
+   "value": [
+    0.0,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+   ],
+   "meaning": "timing uncertainties tabulated per point (u* is computed exactly, not on this grid)"
+  }
+ },
+ "runs": [
+  {
+   "run_id": "20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "blocked": false,
+   "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
+   "hardware_assumption": "assumes prover hardware = NVIDIA H100 80GB HBM3",
+   "sharded_note": "sharded run: the honest edge and each attack's samples come from different physical GPUs of the same model (see report analysis.honest_drift)",
+   "points": [
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 1024,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 10.1131285,
+     "honest_edge_ms": 10.137246200000002,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu0.4/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 5.839376799999998,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 10.137246200000002,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 10.187246200000002,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 10.237246200000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 10.387246200000002,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 10.637246200000002,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 11.137246200000002,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 5.839376799999998,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 90.84489479999999,
+       "max_freed_fraction": 1.0,
+       "by": "offload_swapin/s1"
+      },
+      {
+       "u_ms": 442.6263248,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 466.4627718,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 0.00016855214166666666,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 0.00018411599727702845
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 16,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 0.19945849999999998,
+     "honest_edge_ms": 0.21829621,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.1/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.09646479000000002,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.21829621,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.792505601302056e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.26829621,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.792505601302056e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.31829620999999997,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.46829621,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.71829621,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_split/s1"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.21829621,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.09646479000000002,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 0.74043479,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 6.1087777899999995,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 6.29941779,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.324308333333333e-06,
+      "audit_rate_needed_at_u0": 7.792505601302056e-06,
+      "audits_per_day_at_u0": 0.01122120806587496,
+      "verifier_gpu_s_per_day_at_u0": 2.2381653290073204e-06
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5648515,
+     "honest_edge_ms": 2.5986542099999994,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu0.4/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4",
+      "partial_comp_offload@host0.05/s1",
+      "partial_comp_offload@host0.1/s1",
+      "partial_comp_offload@host0.2/s1",
+      "partial_comp_offload@host0.4/s1",
+      "partial_compress/s1",
+      "partial_compress@0.5/s1",
+      "partial_compress@0.75/s1",
+      "partial_compress@0.9/s1",
+      "partial_compress@0.95/s1",
+      "partial_compress@0.99/s1",
+      "partial_offload/s1",
+      "partial_offload/s4",
+      "partial_offload@0.5/s1",
+      "partial_offload@0.5/s4",
+      "partial_offload@0.75/s1",
+      "partial_offload@0.75/s4",
+      "partial_offload@0.9/s1",
+      "partial_offload@0.9/s4",
+      "partial_offload@0.95/s1",
+      "partial_offload@0.95/s4",
+      "partial_offload@0.99/s1",
+      "partial_offload@0.99/s4",
+      "recompute/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 1.4489947900000004,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.5986542099999994,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6486542099999992,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.6986542099999995,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.8486542099999994,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.0986542099999994,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.5986542099999994,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 1.4489947900000004,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 45.56557279,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 55.07313679,
+       "max_freed_fraction": 0.2835172452623882,
+       "by": "partial_comp_offload@host0.05/s1"
+      },
+      {
+       "u_ms": 80.14444778999999,
+       "max_freed_fraction": 1.0,
+       "by": "offload_swapin/s1"
+      },
+      {
+       "u_ms": 92.23620979,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 122.40661478999999,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.2747525e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.6694768269777484e-05
+     },
+     "sensitivity": {
+      "gain/penalty x10": 1.4489947900000004,
+      "gain/penalty x100": 1.4489947900000004,
+      "gain/penalty x0.1": 1.4489947900000004,
+      "max audit rate x0.1": 1.4489947900000004,
+      "false alarm rate x0.001": 1.4489947900000004,
+      "confidence 0.5 (near point estimates)": 1.4710467900000008,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.3190620795000005
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5695889999999997,
+     "honest_edge_ms": 2.6150637000000003,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 2.0653353,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.6150637000000003,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6650637,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.7150637000000004,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.8650637000000003,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.1150637000000003,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.6150637000000003,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 2.0653353,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 67.99415830000001,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_perread/s1"
+      },
+      {
+       "u_ms": 83.7437923,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 8664.5677973,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.282648333333333e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.678101749889584e-05,
+      "mask_vs_hbm": 2.099695799458436,
+      "mask_keeps_up": true
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0047 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.4973137999999988,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.4973137999999988,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 2.0653353,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 67.99415830000001,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_perread/s1"
+       },
+       {
+        "u_ms": 83.7437923,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 8664.5677973,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "sensitivity": {
+      "gain/penalty x10": 2.0653353,
+      "gain/penalty x100": 2.0653353,
+      "gain/penalty x0.1": 2.0653353,
+      "max audit rate x0.1": 2.0653353,
+      "false alarm rate x0.001": 2.0653353,
+      "confidence 0.5 (near point estimates)": 2.0901572999999996,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.934582115
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 16,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.551877,
+     "honest_edge_ms": 2.56371229,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 10.00872371,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.56371229,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6137122899999996,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.66371229,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.81371229,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.06371229,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.56371229,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 10.00872371,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 70.09606771,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 8069.37318571,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.2531283333333334e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.645855916725587e-05,
+      "mask_vs_hbm": 0.1731398758316895,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0130 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.5309532099999998,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.5309532099999998,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 8.75703921,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 10.00872371,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 70.09606771,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 8069.37318571,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 4,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.570515,
+     "honest_edge_ms": 2.60120781,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 3.74285319,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.60120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.65120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.70120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.85120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.10120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.60120781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 3.74285319,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 90.95930718999999,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 8725.98425119,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.2841916666666664e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.679787592341586e-05,
+      "mask_vs_hbm": 0.6299255197849818,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0057 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.5120956899999998,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.5120956899999998,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 3.74285319,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 90.95930718999999,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 8725.98425119,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 64,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5517315,
+     "honest_edge_ms": 2.56358834,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 35.24134666,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.56358834,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6135883399999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.66358834,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.81358834,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.06358834,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.56358834,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 35.24134666,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 69.33684866,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 8100.39766566,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.2528858333333334e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.6455910246340455e-05,
+      "mask_vs_hbm": 0.04383236709768154,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0131 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.5309316599999994,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.5309316599999994,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 8.78777866,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 17.35746866,
+        "max_freed_fraction": 0.04999999394492498,
+        "by": "partial_offload@0.95/s4 (inferred)"
+       },
+       {
+        "u_ms": 35.24134666,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 69.33684866,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 8100.39766566,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 64,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 0.672832,
+     "honest_edge_ms": 0.69104491,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.2/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.3726630900000001,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.69104491,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.0653662532183271e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.7410449100000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.0653662532183271e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.79104491,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.0653662532183271e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.94104491,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.0653662532183271e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 1.19104491,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.69104491,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.3726630900000001,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 7.27118709,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 23.04535809,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 23.18040409,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.1213866666666666e-05,
+      "audit_rate_needed_at_u0": 1.0653662532183271e-05,
+      "audits_per_day_at_u0": 0.01534127404634391,
+      "verifier_gpu_s_per_day_at_u0": 1.0322100099149664e-05
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 1024,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.8361799999999999,
+     "honest_edge_ms": 0.8522436,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.48500239999999994,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.8522436,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.9022436,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.9522436,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 1.1022436,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 1.3522436,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.8522436,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.05/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.48500239999999994,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 8.596914400000001,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 11.6646844,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.3936333333333332e-05,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 9.239903643227688e-06
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 16,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.045815999999999996,
+     "honest_edge_ms": 0.06755230999999998,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.06755230999999998,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.11755230999999998,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.16755230999999998,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.31755230999999995,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_split/s1"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.56755231,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.06755231,
+       "cheating_pays": true,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1",
+        "cpu_compute/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4",
+        "hybrid_compress_perread@cpu1.0/s1",
+        "hybrid_offload_zerocopy@cpu1.0/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 0.28064969000000006,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 0.61763369,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 7.635999999999999e-07,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.236639,
+     "honest_edge_ms": 0.2552195,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.1/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4",
+      "partial_comp_offload@host0.05/s1",
+      "partial_comp_offload@host0.05/s32",
+      "partial_comp_offload@host0.1/s1",
+      "partial_comp_offload@host0.1/s32",
+      "partial_comp_offload@host0.2/s1",
+      "partial_comp_offload@host0.2/s32",
+      "partial_comp_offload@host0.4/s1",
+      "partial_comp_offload@host0.4/s32",
+      "partial_compress/s1",
+      "partial_compress/s32",
+      "partial_compress@0.5/s1",
+      "partial_compress@0.5/s32",
+      "partial_compress@0.75/s1",
+      "partial_compress@0.75/s32",
+      "partial_compress@0.9/s1",
+      "partial_compress@0.9/s32",
+      "partial_compress@0.95/s1",
+      "partial_compress@0.95/s32",
+      "partial_compress@0.99/s1",
+      "partial_compress@0.99/s32",
+      "partial_offload/s1",
+      "partial_offload/s32",
+      "partial_offload/s4",
+      "partial_offload@0.5/s1",
+      "partial_offload@0.5/s32",
+      "partial_offload@0.5/s4",
+      "partial_offload@0.75/s1",
+      "partial_offload@0.75/s32",
+      "partial_offload@0.75/s4",
+      "partial_offload@0.9/s1",
+      "partial_offload@0.9/s32",
+      "partial_offload@0.9/s4",
+      "partial_offload@0.95/s1",
+      "partial_offload@0.95/s32",
+      "partial_offload@0.95/s4",
+      "partial_offload@0.99/s1",
+      "partial_offload@0.99/s32",
+      "partial_offload@0.99/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.02349650000000003,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.2552195,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.3052195,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99/s4",
+       "path": "late",
+       "paying_attacks": [
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.3552195,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.5052194999999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.7552194999999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "partial_compress@0.9/s32",
+        "partial_compress@0.95/s32",
+        "partial_compress@0.99/s32",
+        "partial_offload@0.95/s4",
+        "partial_offload@0.99/s1",
+        "partial_offload@0.99/s32",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.2552195,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.1/s4",
+        "partial_compress@0.75/s32",
+        "partial_compress@0.9/s32",
+        "partial_compress@0.95/s32",
+        "partial_compress@0.99/s32",
+        "partial_offload@0.95/s4",
+        "partial_offload@0.99/s1",
+        "partial_offload@0.99/s32",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.02349650000000003,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99/s4"
+      },
+      {
+       "u_ms": 0.12422549999999999,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 2.0921625,
+       "max_freed_fraction": 0.2835172452623882,
+       "by": "partial_comp_offload@host0.05/s32"
+      },
+      {
+       "u_ms": 2.5817425000000003,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 2.7038965,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.943983333333333e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.6148933940416623e-06
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.02349650000000003,
+      "gain/penalty x100": 0.02349650000000003,
+      "gain/penalty x0.1": 0.02349650000000003,
+      "max audit rate x0.1": 0.02349650000000003,
+      "false alarm rate x0.001": 0.02349650000000003,
+      "confidence 0.5 (near point estimates)": 0.08417950000000002,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.01073552500000003
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.237009,
+     "honest_edge_ms": 0.27285781,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.13792619,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.27285781,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.32285780999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.37285780999999996,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.52285781,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.77285781,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.27285781,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.13792619,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 2.65675819,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.95015e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.6189819447699673e-06,
+      "mask_vs_hbm": 2.099695799458436,
+      "mask_keeps_up": true
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0004 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.006228190000000078,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.006228190000000078,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.13792619,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 2.65675819,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.13792619,
+      "gain/penalty x100": 0.13792619,
+      "gain/penalty x0.1": 0.13792619,
+      "max audit rate x0.1": 0.13792619,
+      "false alarm rate x0.001": 0.13792619,
+      "confidence 0.5 (near point estimates)": 0.15921819000000004,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.1242832995
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 16,
+     "regime": "latency",
+     "honest_median_ms": 0.2261225,
+     "honest_edge_ms": 0.23167933,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.38057567000000003,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23167933,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28167933,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33167933,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48167932999999996,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73167933,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23167933,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.38057567000000003,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 2.33138867,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.7687083333333334e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.4986846271924143e-06,
+      "mask_vs_hbm": 0.1731398758316895,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0105 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.036520170000000046,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.036520170000000046,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.28661417,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 0.38057567000000003,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 2.33138867,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 4,
+     "regime": "latency",
+     "honest_median_ms": 0.236159,
+     "honest_edge_ms": 0.2541964,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.1892606,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.2541964,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.3041964,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.35419639999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.5041964,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.7541964,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.2541964,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.1892606,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 2.6475276,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.935983333333333e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.609589328231969e-06,
+      "mask_vs_hbm": 0.6299255197849818,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0005 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.02403960000000005,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.02403960000000005,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.1892606,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 2.6475276,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 64,
+     "regime": "latency",
+     "honest_median_ms": 0.22755799999999998,
+     "honest_edge_ms": 0.23104873,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 1.15537127,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23104873,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28104873,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33104873,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48104873000000004,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73104873,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23104873,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 1.15537127,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 2.17481727,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.7926333333333333e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.5145470990045283e-06,
+      "mask_vs_hbm": 0.04383236709768154,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0091 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.038586270000000006,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.010000001816522507
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.038586270000000006,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.28868026999999996,
+        "max_freed_fraction": 0.010000001816522507,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 0.47400027,
+        "max_freed_fraction": 0.04999999394492498,
+        "by": "partial_offload@0.95/s4 (inferred)"
+       },
+       {
+        "u_ms": 1.0772232700000002,
+        "max_freed_fraction": 0.10000000302753752,
+        "by": "partial_offload@0.9/s4 (inferred)"
+       },
+       {
+        "u_ms": 1.15537127,
+        "max_freed_fraction": 0.2420482351666405,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 2.17481727,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 64,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.084012,
+     "honest_edge_ms": 0.09962500999999993,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.027352990000000077,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.09962500999999993,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.14962500999999995,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.19962500999999994,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.3496250099999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.5996250099999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.09962501,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_split/s1",
+        "hybrid_compress_cooperative@cpu0.05/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.027352990000000077,
+       "max_freed_fraction": 0.2420482351666405,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 1.01124899,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 1.10666199,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.4002000000000002e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 9.283441183415589e-07
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 1024,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 10.217314,
+     "honest_edge_ms": 10.23999445,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.2/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 5.43772755,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "hybrid_compress_cooperative@cpu0.02/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 10.23999445,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 10.28999445,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 10.339994449999999,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 10.48999445,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 10.73999445,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 11.23999445,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 5.43772755,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "hybrid_compress_cooperative@cpu0.02/s4"
+      },
+      {
+       "u_ms": 5.45260255,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 195.43231655,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 291.18920855,
+       "max_freed_fraction": 1.0,
+       "by": "offload_swapin/s1"
+      },
+      {
+       "u_ms": 6729.27320855,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 0.00017028856666666668,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 0.0001860127611947722
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 16,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 0.1903215,
+     "honest_edge_ms": 0.19614754999999998,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.02/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.10770745000000001,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.19614754999999998,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 8.009240176314857e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.24614755,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 8.009240176314857e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.29614755,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 8.009240176314857e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.44614754999999995,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.69614755,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_split/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.19614755,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4",
+        "hybrid_compress_perread@cpu0.02/s1"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.10770745000000001,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 0.5429154500000001,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 8.476757450000001,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 10.812337450000001,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 107.92014544999999,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.1720250000000003e-06,
+      "audit_rate_needed_at_u0": 8.009240176314857e-06,
+      "audits_per_day_at_u0": 0.011533305853893394,
+      "verifier_gpu_s_per_day_at_u0": 2.1950360700717716e-06
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5789155,
+     "honest_edge_ms": 2.58895573,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.2/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4",
+      "partial_comp_offload@host0.05/s1",
+      "partial_comp_offload@host0.1/s1",
+      "partial_comp_offload@host0.2/s1",
+      "partial_comp_offload@host0.4/s1",
+      "partial_compress/s1",
+      "partial_compress@0.5/s1",
+      "partial_compress@0.75/s1",
+      "partial_compress@0.9/s1",
+      "partial_compress@0.95/s1",
+      "partial_compress@0.99/s1",
+      "partial_offload/s1",
+      "partial_offload/s4",
+      "partial_offload@0.5/s1",
+      "partial_offload@0.5/s4",
+      "partial_offload@0.75/s1",
+      "partial_offload@0.75/s4",
+      "partial_offload@0.9/s1",
+      "partial_offload@0.9/s4",
+      "partial_offload@0.95/s1",
+      "partial_offload@0.95/s4",
+      "partial_offload@0.99/s1",
+      "partial_offload@0.99/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 1.30877627,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.58895573,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6389557299999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.68895573,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.83895573,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.08895573,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.58895573,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 1.30877627,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99/s4"
+      },
+      {
+       "u_ms": 1.39274627,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "hybrid_compress_cooperative@cpu0.02/s4"
+      },
+      {
+       "u_ms": 1.40475227,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 40.16840127,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 54.95123227,
+       "max_freed_fraction": 0.28528250241810493,
+       "by": "partial_comp_offload@host0.05/s1"
+      },
+      {
+       "u_ms": 100.91341927,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 180.93339226999998,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 279.83969127,
+       "max_freed_fraction": 1.0,
+       "by": "offload_swapin/s1"
+      },
+      {
+       "u_ms": 1684.46506627,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.2981925e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.695081241929107e-05
+     },
+     "sensitivity": {
+      "gain/penalty x10": 1.30877627,
+      "gain/penalty x100": 1.30877627,
+      "gain/penalty x0.1": 1.30877627,
+      "max audit rate x0.1": 1.30877627,
+      "false alarm rate x0.001": 1.30877627,
+      "confidence 0.5 (near point estimates)": 1.31481527,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.1793284835
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5778435,
+     "honest_edge_ms": 2.59234582,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 1.90496418,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.59234582,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6423458199999996,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.69234582,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.84234582,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.09234582,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.59234582,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 1.90496418,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 58.916228180000004,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_perread/s1"
+      },
+      {
+       "u_ms": 68.95098618,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 34152.32673118,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.296405833333334e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.6931295971034636e-05,
+      "mask_vs_hbm": 2.263697648407068,
+      "mask_keeps_up": true
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0011 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.3043141800000004,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.3043141800000004,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 1.90496418,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 58.916228180000004,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_perread/s1"
+       },
+       {
+        "u_ms": 68.95098618,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 34152.32673118,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "sensitivity": {
+      "gain/penalty x10": 1.90496418,
+      "gain/penalty x100": 1.90496418,
+      "gain/penalty x0.1": 1.90496418,
+      "max audit rate x0.1": 1.90496418,
+      "false alarm rate x0.001": 1.90496418,
+      "confidence 0.5 (near point estimates)": 1.96808118,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.775346889
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 16,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5802189999999996,
+     "honest_edge_ms": 2.5960034999999997,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 9.4728525,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.5960034999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6460034999999995,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.6960034999999998,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.8460034999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.0960034999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.5960034999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 9.4728525,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 165.7785955,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 31966.8955075,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.300364999999999e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.697454347367751e-05,
+      "mask_vs_hbm": 0.17307752065351678,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0013 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.303032,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.303032,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 8.596866,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 9.4728525,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 165.7785955,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 31966.8955075,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 4,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.5805925,
+     "honest_edge_ms": 2.59233055,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 3.5237804500000003,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.59233055,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.6423305499999996,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.69233055,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.84233055,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.09233055,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.59233055,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 3.5237804500000003,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 60.31927545,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 40748.78218845,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.3009875e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.698134328097581e-05,
+      "mask_vs_hbm": 0.6407395882721784,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0017 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.3070784500000001,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.3070784500000001,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 3.5237804500000003,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 60.31927545,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 40748.78218845,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 64,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.583234,
+     "honest_edge_ms": 2.62838131,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_bulk/s1",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 33.72168869,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.62838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.67838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.72838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.87838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.12838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.62838131,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.2642806965458895e-05
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 33.72168869,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 171.13689569,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      },
+      {
+       "u_ms": 32646.83558669,
+       "max_freed_fraction": 1.0,
+       "by": "mask_regen_bulk/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 4.30539e-05,
+      "audit_rate_needed_at_u0": 1.2642806965458895e-05,
+      "audits_per_day_at_u0": 0.01820564203026081,
+      "verifier_gpu_s_per_day_at_u0": 4.702943348439875e-05,
+      "mask_vs_hbm": 0.04409320088452803,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0043 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 1.2736691900000001,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 1.2736691900000001,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 8.56750319,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 23.17921219,
+        "max_freed_fraction": 0.05000000084037845,
+        "by": "partial_offload@0.95/s4 (inferred)"
+       },
+       {
+        "u_ms": 33.72168869,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 171.13689569,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       },
+       {
+        "u_ms": 32646.83558669,
+        "max_freed_fraction": 1.0,
+        "by": "mask_regen_bulk/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 64,
+     "mask_rounds": 0,
+     "regime": "bandwidth",
+     "honest_median_ms": 0.666028,
+     "honest_edge_ms": 0.6732723500000001,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu0.1/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.36615564999999994,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.6732723500000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.1441312308625456e-05
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.7232723500000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.1441312308625456e-05
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.77327235,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.1441312308625456e-05
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.9232723500000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 1.1441312308625456e-05
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 1.17327235,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.67327235,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.36615564999999994,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 5.231577649999999,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 25.541366649999997,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 47.40618765,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 277.23763465,
+       "max_freed_fraction": 1.0,
+       "by": "offload_swapin/s1"
+      },
+      {
+       "u_ms": 423.26871465,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.1100466666666666e-05,
+      "audit_rate_needed_at_u0": 1.1441312308625456e-05,
+      "audits_per_day_at_u0": 0.01647548972442066,
+      "verifier_gpu_s_per_day_at_u0": 1.0973137470176442e-05
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 1024,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.828487,
+     "honest_edge_ms": 0.83430508,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.45934692,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.83430508,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.8843050800000001,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.93430508,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 1.08430508,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 1.33430508,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.83430508,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.05/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.45934692,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 18.34864292,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 25.72324492,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 212.59989692,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.3808116666666666e-05,
+      "audit_rate_needed_at_u0": 7.700175280388046e-06,
+      "audits_per_day_at_u0": 0.011088252403758787,
+      "verifier_gpu_s_per_day_at_u0": 9.186472969232906e-06
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 16,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.0384235,
+     "honest_edge_ms": 0.04022337999999997,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.02493762000000003,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.04022337999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.09022337999999996,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.14022337999999998,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.29022338,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.5402233799999999,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.04022338,
+       "cheating_pays": true,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1",
+       "path": "late",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_perread/s1",
+        "compress_split/s1",
+        "cpu_compute/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4",
+        "hybrid_compress_perread@cpu1.0/s1",
+        "hybrid_offload_zerocopy@cpu1.0/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.02493762000000003,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 0.20392062000000002,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_perread/s1"
+      },
+      {
+       "u_ms": 0.6181786200000001,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 0.6618816200000001,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 4.50710162,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 6.403916666666666e-07,
+      "audit_rate_needed_at_u0": 7.700175280388046e-06,
+      "audits_per_day_at_u0": 0.011088252403758787,
+      "verifier_gpu_s_per_day_at_u0": 4.2604946623582573e-07
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.2257535,
+     "honest_edge_ms": 0.23107717,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.05/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4",
+      "partial_comp_offload@host0.05/s1",
+      "partial_comp_offload@host0.05/s32",
+      "partial_comp_offload@host0.1/s1",
+      "partial_comp_offload@host0.1/s32",
+      "partial_comp_offload@host0.2/s1",
+      "partial_comp_offload@host0.2/s32",
+      "partial_comp_offload@host0.4/s1",
+      "partial_comp_offload@host0.4/s32",
+      "partial_compress/s1",
+      "partial_compress/s32",
+      "partial_compress@0.5/s1",
+      "partial_compress@0.5/s32",
+      "partial_compress@0.75/s1",
+      "partial_compress@0.75/s32",
+      "partial_compress@0.9/s1",
+      "partial_compress@0.9/s32",
+      "partial_compress@0.95/s1",
+      "partial_compress@0.95/s32",
+      "partial_compress@0.99/s1",
+      "partial_compress@0.99/s32",
+      "partial_offload/s1",
+      "partial_offload/s32",
+      "partial_offload/s4",
+      "partial_offload@0.5/s1",
+      "partial_offload@0.5/s32",
+      "partial_offload@0.5/s4",
+      "partial_offload@0.75/s1",
+      "partial_offload@0.75/s32",
+      "partial_offload@0.75/s4",
+      "partial_offload@0.9/s1",
+      "partial_offload@0.9/s32",
+      "partial_offload@0.9/s4",
+      "partial_offload@0.95/s1",
+      "partial_offload@0.95/s32",
+      "partial_offload@0.95/s4",
+      "partial_offload@0.99/s1",
+      "partial_offload@0.99/s32",
+      "partial_offload@0.99/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.04547783,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23107717,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28107717,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99/s4",
+       "path": "late",
+       "paying_attacks": [
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33107717000000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48107717,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "partial_offload@0.99/s1",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73107717,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "partial_compress@0.9/s32",
+        "partial_compress@0.95/s32",
+        "partial_compress@0.99/s32",
+        "partial_offload@0.99/s1",
+        "partial_offload@0.99/s32",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23107717,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "hybrid_compress_cooperative@cpu0.05/s4",
+        "partial_compress@0.75/s32",
+        "partial_compress@0.9/s32",
+        "partial_compress@0.95/s32",
+        "partial_compress@0.99/s1",
+        "partial_compress@0.99/s32",
+        "partial_offload@0.95/s4",
+        "partial_offload@0.99/s1",
+        "partial_offload@0.99/s32",
+        "partial_offload@0.99/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.04547783,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99/s4"
+      },
+      {
+       "u_ms": 0.13728983,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 2.1339058300000002,
+       "max_freed_fraction": 0.28528250241810493,
+       "by": "partial_comp_offload@host0.05/s32"
+      },
+      {
+       "u_ms": 3.0382818300000003,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 6.62511283,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 55.25750883,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.7625583333333334e-06,
+      "audit_rate_needed_at_u0": 7.700175280388046e-06,
+      "audits_per_day_at_u0": 0.011088252403758787,
+      "verifier_gpu_s_per_day_at_u0": 2.5032117890319593e-06
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.04547783,
+      "gain/penalty x100": 0.04547783,
+      "gain/penalty x0.1": 0.04547783,
+      "max audit rate x0.1": 0.04547783,
+      "false alarm rate x0.001": 0.04547783,
+      "confidence 0.5 (near point estimates)": 0.06262883000000002,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.0339239715
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.224243,
+     "honest_edge_ms": 0.23033318999999997,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.13087681,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23033318999999997,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28033318999999995,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33033318999999994,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48033318999999997,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73033319,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23033319,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.13087681,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 2.2380408099999998,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.7373833333333333e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.477915894506334e-06,
+      "mask_vs_hbm": 2.263697648407068,
+      "mask_keeps_up": true
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0015 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.04471131000000006,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.04471131000000006,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.13087681,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 2.2380408099999998,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "sensitivity": {
+      "gain/penalty x10": 0.13087681,
+      "gain/penalty x100": 0.13087681,
+      "gain/penalty x0.1": 0.13087681,
+      "max audit rate x0.1": 0.13087681,
+      "false alarm rate x0.001": 0.13087681,
+      "confidence 0.5 (near point estimates)": 0.13540881000000005,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.11936015050000001
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 16,
+     "regime": "latency",
+     "honest_median_ms": 0.2341685,
+     "honest_edge_ms": 0.25567821,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.34096178999999993,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.25567821,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.30567821,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.35567821,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.50567821,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.75567821,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.2556782100000001,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.34096178999999993,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 3.03229779,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.902808333333333e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.5875940303273975e-06,
+      "mask_vs_hbm": 0.17307752065351678,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0084 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.029291789999999984,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.029291789999999984,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.16952478999999998,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 0.34096178999999993,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 3.03229779,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 4,
+     "regime": "latency",
+     "honest_median_ms": 0.225023,
+     "honest_edge_ms": 0.23000932,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.18485868000000003,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23000932,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28000932,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33000932,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48000931999999996,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73000932,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23000932,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "mask_regen_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.18485868000000003,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 1.95008168,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.7503833333333334e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.486535001447086e-06,
+      "mask_vs_hbm": 0.6407395882721784,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (-0.0007 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.04581518000000004,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.04581518000000004,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.18485868000000003,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 1.95008168,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 64,
+     "regime": "latency",
+     "honest_median_ms": 0.234534,
+     "honest_edge_ms": 0.25282441,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "mask_cpu_compute/s1",
+      "mask_offload_zerocopy/s1",
+      "mask_offload_zerocopy/s4",
+      "mask_regen_cooperative/s4",
+      "mask_regen_gpu_bulk/s4",
+      "mask_regen_perread/s1"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 1.0915085900000001,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.25282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.30282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.35282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.50282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.75282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.25282441,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.67370632189415e-06
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 1.0915085900000001,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "mask_regen_cooperative/s4"
+      },
+      {
+       "u_ms": 3.9910475899999995,
+       "max_freed_fraction": 1.0,
+       "by": "mask_cpu_compute/s1"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 3.9089e-06,
+      "audit_rate_needed_at_u0": 7.67370632189415e-06,
+      "audits_per_day_at_u0": 0.011050137103527577,
+      "verifier_gpu_s_per_day_at_u0": 2.5916328554387366e-06,
+      "mask_vs_hbm": 0.04409320088452803,
+      "mask_keeps_up": false
+     },
+     "with_inferred_partial_offload": {
+      "note": "NOT MEASURED: unmasked partial_offload timings at the same C, L, shifted by the masked-unmasked honest median difference (+0.0088 ms). Offload reads stored bytes as they are, so it is expected to work on masked state; it was not run on masked state.",
+      "u_star_ms": 0.032511089999999965,
+      "pays_at_zero": false,
+      "first_paying_attack": {
+       "by": "partial_offload@0.99/s4 (inferred)",
+       "path": "late",
+       "freed_fraction": 0.00999999932769724
+      },
+      "curve": [
+       {
+        "u_ms": 0.0,
+        "max_freed_fraction": 0.0,
+        "by": null
+       },
+       {
+        "u_ms": 0.032511089999999965,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s4 (inferred)"
+       },
+       {
+        "u_ms": 0.17274409000000002,
+        "max_freed_fraction": 0.00999999932769724,
+        "by": "partial_offload@0.99/s1 (inferred)"
+       },
+       {
+        "u_ms": 0.65915209,
+        "max_freed_fraction": 0.05000000084037845,
+        "by": "partial_offload@0.95/s4 (inferred)"
+       },
+       {
+        "u_ms": 1.0915085900000001,
+        "max_freed_fraction": 0.24557873798569757,
+        "by": "mask_regen_cooperative/s4"
+       },
+       {
+        "u_ms": 3.9910475899999995,
+        "max_freed_fraction": 1.0,
+        "by": "mask_cpu_compute/s1"
+       }
+      ]
+     },
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 64,
+     "mask_rounds": 0,
+     "regime": "latency",
+     "honest_median_ms": 0.077153,
+     "honest_edge_ms": 0.08016816,
+     "honest_edge_stat": "p99",
+     "honest_runs": 200,
+     "honest_late_at_edge": 2,
+     "honest_late_rate_upper": 0.03114259941408376,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "compress_bulk/s1",
+      "compress_cooperative/s4",
+      "compress_perread/s1",
+      "compress_split/s1",
+      "cpu_compute/s1",
+      "hybrid_compress_cooperative@cpu0.02/s4",
+      "hybrid_compress_perread@cpu1.0/s1",
+      "hybrid_offload_zerocopy@cpu1.0/s4",
+      "offload_naive/s1",
+      "offload_swapin/s1",
+      "offload_zerocopy/s1",
+      "offload_zerocopy/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": false,
+     "u_star_ms": 0.043553839999999996,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.08016816,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 7.700175280388046e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.13016816,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.18016816000000002,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.33016816,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.58016816,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.08016816,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4",
+       "path": "invisible",
+       "paying_attacks": [
+        "compress_cooperative/s4",
+        "compress_split/s1",
+        "hybrid_compress_cooperative@cpu0.02/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.043553839999999996,
+       "max_freed_fraction": 0.24557873798569757,
+       "by": "compress_cooperative/s4"
+      },
+      {
+       "u_ms": 1.18772184,
+       "max_freed_fraction": 1.0,
+       "by": "hybrid_offload_zerocopy@cpu1.0/s4"
+      },
+      {
+       "u_ms": 1.3634848400000001,
+       "max_freed_fraction": 1.0,
+       "by": "cpu_compute/s1"
+      },
+      {
+       "u_ms": 15.63914884,
+       "max_freed_fraction": 1.0,
+       "by": "offload_zerocopy/s4"
+      }
+     ],
+     "cost": {
+      "prover_gpu_time_share": 1.2858833333333333e-06,
+      "audit_rate_needed_at_u0": 7.700175280388046e-06,
+      "audits_per_day_at_u0": 0.011088252403758787,
+      "verifier_gpu_s_per_day_at_u0": 8.554919377072017e-07
+     },
+     "partial_attack_coverage_note": "partial cheats were measured only at L = 256; this point's u* ignores them and overstates security"
+    }
+   ],
+   "headline": [
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "unmasked",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.02349650000000003,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.2420482351666405,
+     "prover_gpu_time_share": 3.943983333333333e-06,
+     "audits_per_day_at_u0": 0.011050137103527577,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.02349650000000003,
+      "gain/penalty x100": 0.02349650000000003,
+      "gain/penalty x0.1": 0.02349650000000003,
+      "max audit rate x0.1": 0.02349650000000003,
+      "false alarm rate x0.001": 0.02349650000000003,
+      "confidence 0.5 (near point estimates)": 0.08417950000000002,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.01073552500000003
+     }
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.13792619,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.2420482351666405,
+     "prover_gpu_time_share": 3.95015e-06,
+     "audits_per_day_at_u0": 0.011050137103527577,
+     "mask_vs_hbm": 2.099695799458436,
+     "mask_keeps_up": true,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.13792619,
+      "gain/penalty x100": 0.13792619,
+      "gain/penalty x0.1": 0.13792619,
+      "max audit rate x0.1": 0.13792619,
+      "false alarm rate x0.001": 0.13792619,
+      "confidence 0.5 (near point estimates)": 0.15921819000000004,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.1242832995
+     },
+     "u_star_ms_with_inferred_partial_offload": 0.006228190000000078
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "unmasked",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 1.4489947900000004,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "compress_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.0,
+     "prover_gpu_time_share": 4.2747525e-05,
+     "audits_per_day_at_u0": 0.01820564203026081,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 1.4489947900000004,
+      "gain/penalty x100": 1.4489947900000004,
+      "gain/penalty x0.1": 1.4489947900000004,
+      "max audit rate x0.1": 1.4489947900000004,
+      "false alarm rate x0.001": 1.4489947900000004,
+      "confidence 0.5 (near point estimates)": 1.4710467900000008,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.3190620795000005
+     }
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 2.0653353,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.2420482351666405
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.0,
+     "prover_gpu_time_share": 4.282648333333333e-05,
+     "audits_per_day_at_u0": 0.01820564203026081,
+     "mask_vs_hbm": 2.099695799458436,
+     "mask_keeps_up": true,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 2.0653353,
+      "gain/penalty x100": 2.0653353,
+      "gain/penalty x0.1": 2.0653353,
+      "max audit rate x0.1": 2.0653353,
+      "false alarm rate x0.001": 2.0653353,
+      "confidence 0.5 (near point estimates)": 2.0901572999999996,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.934582115
+     },
+     "u_star_ms_with_inferred_partial_offload": 1.4973137999999988
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "unmasked",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.04547783,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.24557873798569757,
+     "prover_gpu_time_share": 3.7625583333333334e-06,
+     "audits_per_day_at_u0": 0.011088252403758787,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.04547783,
+      "gain/penalty x100": 0.04547783,
+      "gain/penalty x0.1": 0.04547783,
+      "max audit rate x0.1": 0.04547783,
+      "false alarm rate x0.001": 0.04547783,
+      "confidence 0.5 (near point estimates)": 0.06262883000000002,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.0339239715
+     }
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.13087681,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.24557873798569757,
+     "prover_gpu_time_share": 3.7373833333333333e-06,
+     "audits_per_day_at_u0": 0.011050137103527577,
+     "mask_vs_hbm": 2.263697648407068,
+     "mask_keeps_up": true,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.13087681,
+      "gain/penalty x100": 0.13087681,
+      "gain/penalty x0.1": 0.13087681,
+      "max audit rate x0.1": 0.13087681,
+      "false alarm rate x0.001": 0.13087681,
+      "confidence 0.5 (near point estimates)": 0.13540881000000005,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 0.11936015050000001
+     },
+     "u_star_ms_with_inferred_partial_offload": 0.04471131000000006
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "unmasked",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 1.30877627,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.0,
+     "prover_gpu_time_share": 4.2981925e-05,
+     "audits_per_day_at_u0": 0.01820564203026081,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 1.30877627,
+      "gain/penalty x100": 1.30877627,
+      "gain/penalty x0.1": 1.30877627,
+      "max audit rate x0.1": 1.30877627,
+      "false alarm rate x0.001": 1.30877627,
+      "confidence 0.5 (near point estimates)": 1.31481527,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.1793284835
+     }
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 1.90496418,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "mask_regen_cooperative/s4",
+      "path": "late",
+      "freed_fraction": 0.24557873798569757
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.0,
+     "prover_gpu_time_share": 4.296405833333334e-05,
+     "audits_per_day_at_u0": 0.01820564203026081,
+     "mask_vs_hbm": 2.263697648407068,
+     "mask_keeps_up": true,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 1.90496418,
+      "gain/penalty x100": 1.90496418,
+      "gain/penalty x0.1": 1.90496418,
+      "max audit rate x0.1": 1.90496418,
+      "false alarm rate x0.001": 1.90496418,
+      "confidence 0.5 (near point estimates)": 1.96808118,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": 1.775346889
+     },
+     "u_star_ms_with_inferred_partial_offload": 1.3043141800000004
+    }
+   ],
+   "verdicts": [
+    "NVIDIA H100 80GB HBM3, KV cache, unmasked, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 23 \u00b5s; at and above it partial_offload@0.99/s4 frees 1% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 138 \u00b5s; at and above it mask_regen_cooperative/s4 frees 24% (path: late). Mask generation runs at 2.10x memory bandwidth. If partial offload of masked state (untested; inferred) is counted, u* = 6 \u00b5s. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, unmasked, bandwidth regime (C=270336, L=256): no tested attack pays while timing uncertainty < 1.45 ms; at and above it compress_cooperative/s4 frees 24% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, bandwidth regime (C=270336, L=256): no tested attack pays while timing uncertainty < 2.07 ms; at and above it mask_regen_cooperative/s4 frees 24% (path: late). Mask generation runs at 2.10x memory bandwidth. If partial offload of masked state (untested; inferred) is counted, u* = 1.50 ms. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, unmasked, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 45 \u00b5s; at and above it partial_offload@0.99/s4 frees 1% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 131 \u00b5s; at and above it mask_regen_cooperative/s4 frees 25% (path: late). Mask generation runs at 2.26x memory bandwidth. If partial offload of masked state (untested; inferred) is counted, u* = 45 \u00b5s. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, unmasked, bandwidth regime (C=270336, L=256): no tested attack pays while timing uncertainty < 1.31 ms; at and above it partial_offload@0.99/s4 frees 1% (path: late). For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, bandwidth regime (C=270336, L=256): no tested attack pays while timing uncertainty < 1.90 ms; at and above it mask_regen_cooperative/s4 frees 25% (path: late). Mask generation runs at 2.26x memory bandwidth. If partial offload of masked state (untested; inferred) is counted, u* = 1.30 ms. For the attacks we tested, under the stated assumptions."
+   ]
+  }
+ ],
+ "summary": [
+  "When does cheating on the GPU memory challenge stop paying? Assumed: 1440 challenges/day, up to 1% of answers recomputed, penalty = 100 days of the cheater's gain.",
+  "Unmasked, short challenges (latency regime): H100 safe if timing uncertainty < 23\u201345 \u00b5s.",
+  "Unmasked, large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.31\u20131.45 ms.",
+  "Masked (R=1), short challenges (latency regime): H100 safe if timing uncertainty < 131\u2013138 \u00b5s.",
+  "Masked (R=1), large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.90\u20132.07 ms.",
+  "Not yet tested: offloading 1% of masked state. Inferred from unmasked runs, it would cut masked u* to 6\u201345 \u00b5s (short) / 1.30\u20131.50 ms (large).",
+  "Timing decides, not economics: changing gain/penalty (0.1x\u2013100x), audit budget (0.1x) or false-alarm rate (0.001x) does not change u* at all.",
+  "Cost to the honest prover: challenges take \u22640.00% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.1x).",
+  "Cost to the verifier: 0.018 recomputed answers per GPU per day already deter guessing.",
+  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested, under these assumptions."
+ ]
+}
