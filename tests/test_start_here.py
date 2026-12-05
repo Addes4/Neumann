@@ -9,7 +9,8 @@ README = Path("README.md")
 PEER = Path("results/analysis/20261205_peer-partial.json")
 REPLICATES = Path("results/analysis/20261205_masked-partial-replicates.json")
 CRYPTO = Path("results/crypto-mask/h100-2026-12-05T102125.json")
-NEEDED = (PEER, REPLICATES, CRYPTO, Path("results/game_latest.json"))
+REMASK = Path("results/analysis/20261205_peer-remask.json")
+NEEDED = (PEER, REPLICATES, CRYPTO, REMASK, Path("results/game_latest.json"))
 
 # The Modal image does not upload results/, so these checks only run where the saved results are present.
 pytestmark = pytest.mark.skipif(not all(path.exists() for path in NEEDED),
@@ -81,3 +82,20 @@ def test_neighbour_gpu_row():
     assert 19 <= low <= high <= 21
     assert strongest("B200") == (1, 1)
     assert "H100 8–10%, H200 ~20%, B200 ~1%" in row("Neighbour GPU over NVLink")
+
+
+def test_own_mask_row():
+    rows = [r for r in json.loads(REMASK.read_text())["rows"] if r["case"] == "different" and r["mask_rounds"] == 1
+            and r["regime"] == "bandwidth" and r["mode"] == "busy"]
+    by_gpu = {}
+    for r in rows:
+        by_gpu.setdefault(r["gpu"], []).append(r)
+    assert sorted(by_gpu) == ["H100", "H200"] and all(len(found) == 1 for found in by_gpu.values())  # one pair each
+    tight = {gpu: found[0]["crossings"]["D_int+0.05"] for gpu, found in by_gpu.items()}
+    assert all(item["status"] == "finite" for item in tight.values())
+    assert round(100 * tight["H100"]["share"], 1) == 0.7 and round(100 * tight["H200"]["share"], 1) == 0.9
+    for gpu, found in by_gpu.items():  # "a loose deadline still leaks": clearly more passes at D_int + 0.5 ms
+        loose = found[0]["crossings"]["D_int+0.5"]
+        assert loose["status"] == "above_grid" or loose["share"] > 5 * tight[gpu]["share"]
+    text = row("Own mask per GPU")
+    assert "0.7% (H100) and 0.9% (H200)" in text and "D_int + 0.05 ms" in text and "one tested pair each" in text

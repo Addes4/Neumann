@@ -90,9 +90,22 @@ def replicate_lines():
     return out, len(repeats), spread
 
 
+def peer_best(rows, model, regime, mode, key, slack):
+    """Crossings of the strongest warm mode (the one with the largest share) for one GPU model in the peer study."""
+    from neumann.peer_partial_report import share_value
+
+    by_warm = {}
+    for row in rows:
+        if row["gpu_model"] == model and row["regime"] == regime and mode in row["modes"]:
+            by_warm.setdefault(row["warm"], []).append(row["modes"][mode][key][slack]["share"])
+    if not by_warm:
+        return None
+    return max(by_warm.values(), key=lambda items: max(share_value(item) for item in items))
+
+
 def peer_lines():
     """Hideable share on a second GPU over NVLink, strongest tested cheater per (GPU model, regime, mode)."""
-    from neumann.peer_partial_report import range_text, share_value
+    from neumann.peer_partial_report import range_text
 
     if not PEER.exists():
         return []
@@ -100,13 +113,7 @@ def peer_lines():
     models = [model for model in ("H100", "H200", "B200") if any(row["gpu_model"] == model for row in rows)]
 
     def best(model, regime, mode, key, slack):
-        by_warm = {}
-        for row in rows:
-            if row["gpu_model"] == model and row["regime"] == regime and mode in row["modes"]:
-                by_warm.setdefault(row["warm"], []).append(row["modes"][mode][key][slack]["share"])
-        if not by_warm:
-            return None
-        return max(by_warm.values(), key=lambda items: max(share_value(item) for item in items))
+        return peer_best(rows, model, regime, mode, key, slack)
 
     def per_model(regime, mode, key, slack):
         parts = []
@@ -166,6 +173,27 @@ def remask_lines():
                                    and row["points"][0]["peer_p95_ms"] - row["deadlines_ms"]["D_int"]["gpu1"] > slack
                                    for row in found)
 
+    def item4_gap(regime):
+        """Explain a same-mask value below item 4's range for the same GPU model (both GPUs challenged, D_int + 0.05)."""
+        from neumann.peer_partial_report import range_text as peer_range, share_value
+
+        if regime != "bandwidth" or not PEER.exists():
+            return ""
+        peer_rows = json.loads(PEER.read_text())["containers"]
+        notes = []
+        for row in rows:
+            found = row["crossings"]["D_int+0.05"]
+            if row["regime"] != regime or row["case"] != "same" or row["mask_rounds"] != 1 or found["status"] != "finite":
+                continue
+            items = peer_best(peer_rows, row["gpu"], regime, "busy", "crossings_interleaved", "0.05")
+            finite = [share_value(item) for item in items or [] if item["status"] == "finite"]
+            if finite and found["share"] < min(finite):
+                notes.append(f"below item 4's {peer_range(items)} for {row['gpu']}: a different single pair, a coarser "
+                             f"share grid that passes at {100 * found['last_pass']:.0f}% and misses at "
+                             f"{100 * found['next_fail']:.0f}%, and GPU 0 reading GPU 1's existing copy rather than a "
+                             "separate slice")
+        return "".join(f" ({note})" for note in notes)
+
     lines = []
     for regime in ("bandwidth", "latency"):
         same, different, raw = (per_model(regime, case, 1, "D_int+0.05") for case in ("same", "different", "raw"))
@@ -173,9 +201,9 @@ def remask_lines():
             raw = ("fails outright: the lending GPU, rebuilding its own mask on every read, misses its own deadline "
                    "before any memory is shared")
         if same and different:
-            lines.append(f"{regime.capitalize()} regime, D_int + 0.05 ms: same mask {same}; own mask per GPU, "
-                         f"converted on every read, {different}" + (f"; one shared unmasked copy, each GPU "
-                                                                     f"rebuilding its own mask, {raw}" if raw else ""))
+            lines.append(f"{regime.capitalize()} regime, D_int + 0.05 ms: same mask {same}{item4_gap(regime)}; own mask "
+                         f"per GPU, converted on every read, {different}" + (f"; one shared unmasked copy, each GPU "
+                                                                              f"rebuilding its own mask, {raw}" if raw else ""))
     loose = "; ".join(f"{regime} {text}" for regime in ("bandwidth", "latency")
                       if (text := per_model(regime, "different", 1, "D_int+0.5")))
     if loose:
