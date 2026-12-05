@@ -8,7 +8,7 @@ from experiments import report_codec_lines
 def make_record(method, family, stride, chains, elapsed, freed):
     samples = [
         dict(
-            response_ms=elapsed, answer="1234", paired_honest_answer="1234",
+            response_ms=elapsed, paired_honest_ms=1.0, answer="1234", paired_honest_answer="1234",
             paired_answer_matches=True,
         )
         for _ in range(100)
@@ -18,6 +18,7 @@ def make_record(method, family, stride, chains, elapsed, freed):
         source_state_sha256="state-hash", samples=samples, n_checked=len(samples),
         y_matches_honest=True, gpu_mem_freed_bytes=freed,
         timing_ms=dict(p5=elapsed, median=elapsed, p99=elapsed, n=len(samples)),
+        honest_paired_ms=dict(p5=1.0, median=1.0, p99=1.0, n=len(samples)),
     )
 
 

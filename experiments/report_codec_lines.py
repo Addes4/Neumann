@@ -74,6 +74,9 @@ def audit(result, archive):
             measured = float(np.percentile(timings, percentile))
             if not np.isclose(measured, record["timing_ms"][name], rtol=1e-12, atol=1e-12):
                 raise ValueError(f"raw samples do not reproduce {name}")
+            paired = float(np.percentile([sample["paired_honest_ms"] for sample in samples], percentile))
+            if not np.isclose(paired, record["honest_paired_ms"][name], rtol=1e-12, atol=1e-12):
+                raise ValueError(f"paired honest samples do not reproduce {name}")
 
 
 def label(record):
@@ -111,11 +114,12 @@ def describe_result(result, archive, source):
         "",
         "All timings below are milliseconds on the same GPU and full state. "
         "The honest edge is the fastest layout's p99; the attack edge is p5. "
-        "The shrink is the old attack p5 minus the new fastest p5, floored at zero.",
+        "The shrink is the old attack p5 minus the new fastest p5, floored at zero. "
+        "Paired honest medians use the scalar layout and help expose drift between attack measurements.",
         "",
         "| Chains | Length | Honest median / p99 (n) | Current best compression: median / p5 (n) | "
-        "Best fallback: median / p5 (n) | Gap before → after | Shrink |",
-        "|---:|---:|---:|---|---|---:|---:|",
+        "Best fallback: median / p5 (n) | Paired honest old / fallback | Gap before → after | Shrink |",
+        "|---:|---:|---:|---|---|---:|---:|---:|",
     ])
     shrinks = []
     points = sorted({(record["chains"], record["chain_length"]) for record in result["records"]})
@@ -158,6 +162,7 @@ def describe_result(result, archive, source):
             f"({old['timing_ms']['n']}) | "
             f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} "
             f"({new['timing_ms']['n']}) | "
+            f"{old['honest_paired_ms']['median']:.3f} / {new['honest_paired_ms']['median']:.3f} | "
             f"{old_edge - honest_edge:.3f} → {new_edge - honest_edge:.3f} | "
             f"{old_edge - new_edge:.3f} |"
         )
