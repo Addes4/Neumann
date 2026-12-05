@@ -246,7 +246,13 @@ def build_report(paths):
     method_start = lines.index("## Method and interpretation")
     method_lines = lines[method_start:point_start]
     lines = lines[:method_start]
+    record_count = sum(len(result["records"]) for result in results)
+    sample_count = sum(len(record["samples"]) for result in results for record in result["records"])
+    paired_count = sum(len(record["samples"]) for result in results for record in result["records"]
+                       if record["method"] != "honest")
     lines += ["## Largest measured host share meeting each deadline", "",
+              f"Audited **{record_count} records**, **{sample_count} saved response samples** and "
+              f"**{paired_count} additional paired honest timings**; all answers match.", "",
               "D is the fastest measured all-GPU p99 at that state, regime and mask round. "
               "A share qualifies when its best tested layout has attack p95 ≤ the stated deadline.", ""]
     lines += ["**Largest common positive share passing across every measured masked case shown here:**", ""]
@@ -259,7 +265,8 @@ def build_report(paths):
               "| run | state | R | regime | D | D+0.05 ms | D+0.5 ms |",
               "|---|---|---:|---|---:|---:|---:|", *summary, "",
               "“Largest measured” is limited to this grid, not an interpolated boundary or a claim "
-              "that every smaller share passes. Raw-response audits pass: complete requested grid, "
+              "that every smaller share passes. A passing endpoint leaves the boundary above it "
+              "unbracketed. Raw-response audits pass: complete requested grid, "
               "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "
               "shares and independently recomputed timing percentiles.", ""]
     lines += ["### Stricter check: no observed deadline misses", "",
