@@ -209,7 +209,7 @@ def describe_result(result, archive, source):
         verdict = "**Verdict:** The fallback does not shrink the observed same-device compression window at these points."
     rows.insert(2, verdict)
     rows.insert(3, "")
-    return rows
+    return rows, max(shrinks)
 
 
 def main():
@@ -262,13 +262,28 @@ def main():
         f"{quick['states'][0]['bytes']} bytes, prefix only).",
         "",
     ])
+    biggest_shrink = 0.0
     for path in args.results:
         result = load(path)
         profile = result["profile"].split("-")[0]
         archive = load(ARCHIVES[profile])
         audit(result, archive)
-        lines.extend(describe_result(result, archive, path))
+        section, shrink = describe_result(result, archive, path)
+        biggest_shrink = max(biggest_shrink, shrink)
+        lines.extend(section)
         lines.append("")
+    if biggest_shrink > 0:
+        verdict = (
+            f"**Overall verdict: Yes.** The fallback narrows a tested unmasked compression window "
+            f"by up to {biggest_shrink:.6f} ms with no network margin; see the tables for each point."
+        )
+    else:
+        verdict = (
+            "**Overall verdict: No.** The fallback does not shrink the measured unmasked compression "
+            "window at any tested point: the change is 0 ms."
+        )
+    lines.insert(2, verdict)
+    lines.insert(3, "")
     lines.extend([
         "## Reproduce this report",
         "",

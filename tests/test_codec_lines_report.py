@@ -58,7 +58,8 @@ def make_results():
 def test_report_checks_samples_and_computes_window_shrink():
     result, archive = make_results()
     report_codec_lines.audit(result, archive)
-    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    lines, _ = report_codec_lines.describe_result(result, archive, "results/test.json")
+    text = "\n".join(lines)
     assert "shrinks" in text
     assert "1.100 → 0.600" in text
     assert "0.500" in text
@@ -81,7 +82,8 @@ def test_no_window_shrink_when_fallback_expands():
     for record in result["records"]:
         if "lines" in record["method"]:
             record["gpu_mem_freed_bytes"] = -1
-    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    lines, _ = report_codec_lines.describe_result(result, archive, "results/test.json")
+    text = "\n".join(lines)
     assert "does not shrink" in text
     assert "does not free memory" in text
 
@@ -91,6 +93,7 @@ def test_faster_attack_does_not_shrink_an_already_absent_window():
     for record in result["records"]:
         if record["family"] == "honest":
             record["timing_ms"]["p99"] = 3.0
-    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    lines, _ = report_codec_lines.describe_result(result, archive, "results/test.json")
+    text = "\n".join(lines)
     assert "does not shrink" in text
     assert "-1.000 → -1.500" in text
