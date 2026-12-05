@@ -17,8 +17,8 @@ def make_record(method, family, stride, chains, elapsed, freed):
         method=method, family=family, stride=stride, chains=chains, chain_length=256,
         source_state_sha256="state-hash", samples=samples, n_checked=len(samples),
         y_matches_honest=True, gpu_mem_freed_bytes=freed,
-        timing_ms=dict(p5=elapsed, median=elapsed, p99=elapsed, n=len(samples)),
-        honest_paired_ms=dict(p5=1.0, median=1.0, p99=1.0, n=len(samples)),
+        timing_ms=dict(p5=elapsed, median=elapsed, p95=elapsed, p99=elapsed, n=len(samples)),
+        honest_paired_ms=dict(p5=1.0, median=1.0, p95=1.0, p99=1.0, n=len(samples)),
     )
 
 

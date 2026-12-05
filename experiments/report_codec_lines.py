@@ -62,7 +62,10 @@ def audit(result, archive):
         samples = record["samples"]
         if record["source_state_sha256"] != state["sha256"]:
             raise ValueError("record refers to a different state")
-        if not samples or record["n_checked"] != len(samples) or not record["y_matches_honest"]:
+        if (
+            not samples or record["n_checked"] != len(samples)
+            or record["timing_ms"]["n"] != len(samples) or not record["y_matches_honest"]
+        ):
             raise ValueError("a timed record lacks exact paired answers")
         if not all(
             sample["paired_answer_matches"] and sample["answer"] == sample["paired_honest_answer"]
@@ -70,7 +73,7 @@ def audit(result, archive):
         ):
             raise ValueError("a timed answer does not match its paired honest answer")
         timings = [sample["response_ms"] for sample in samples]
-        for name, percentile in (("p5", 5), ("median", 50), ("p99", 99)):
+        for name, percentile in (("p5", 5), ("median", 50), ("p95", 95), ("p99", 99)):
             measured = float(np.percentile(timings, percentile))
             if not np.isclose(measured, record["timing_ms"][name], rtol=1e-12, atol=1e-12):
                 raise ValueError(f"raw samples do not reproduce {name}")
@@ -113,11 +116,11 @@ def describe_result(result, archive, source):
     rows.extend([
         "",
         "All timings below are milliseconds on the same GPU and full state. "
-        "The honest edge is the fastest layout's p99; the attack edge is p5. "
+        "The honest edge is the fastest layout's p99 (p95 if fewer than 100 samples); the attack edge is p5. "
         "The shrink is the old attack p5 minus the new fastest p5, floored at zero. "
         "Paired honest medians use the scalar layout and help expose drift between attack measurements.",
         "",
-        "| Chains | Length | Honest median / p99 (n) | Current best compression: median / p5 (n) | "
+        "| Chains | Length | Honest median / edge (stat, n) | Current best compression: median / p5 (n) | "
         "Best fallback: median / p5 (n) | Paired honest old / fallback | Gap before → after | Shrink |",
         "|---:|---:|---:|---|---|---:|---:|---:|",
     ])
@@ -140,10 +143,14 @@ def describe_result(result, archive, source):
         ]
         if not honest or not baseline or not fallback:
             raise ValueError(f"missing eligible methods at C={chains}, L={length}")
-        if any(record["timing_ms"]["n"] < 100 for record in honest):
-            raise ValueError("honest p99 requires at least 100 samples")
-        honest_edge_record = min(honest, key=lambda record: record["timing_ms"]["p99"])
-        honest_edge = honest_edge_record["timing_ms"]["p99"]
+        def honest_stat(record):
+            if record["timing_ms"]["n"] >= 100:
+                return "p99"
+            return "p95"
+
+        honest_edge_record = min(honest, key=lambda record: record["timing_ms"][honest_stat(record)])
+        edge_stat = honest_stat(honest_edge_record)
+        honest_edge = honest_edge_record["timing_ms"][edge_stat]
         honest_median = min(record["timing_ms"]["median"] for record in honest)
         old = min(baseline, key=lambda record: record["timing_ms"]["p5"])
         new = min(fallback, key=lambda record: record["timing_ms"]["p5"])
@@ -157,7 +164,7 @@ def describe_result(result, archive, source):
             new_label += " (does not free memory)"
         rows.append(
             f"| {chains} | {length} | {honest_median:.3f} / {honest_edge:.3f} "
-            f"({honest_edge_record['timing_ms']['n']}) | "
+            f"({edge_stat}, {honest_edge_record['timing_ms']['n']}) | "
             f"{label(old)}: {old['timing_ms']['median']:.3f} / {old_edge:.3f} "
             f"({old['timing_ms']['n']}) | "
             f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} "
@@ -210,7 +217,7 @@ def main():
         "attacks, not every possible attack. The archived all-attack edge is shown separately, because it "
         "comes from other physical GPUs and a different run.",
         "",
-        "The reported gap is attack p5 minus honest p99; subtract any network-uncertainty margin from "
+        "The reported gap is attack p5 minus the honest tail edge; subtract any network-uncertainty margin from "
         "the gap to get the usable window. A negative gap is not a usable window. These are empirical "
         "sample quantiles, not a security guarantee. Memory freed is logical persistent GPU state, "
         "not total allocator usage; host RAM is unpriced and encoding/setup is outside the challenge. "
