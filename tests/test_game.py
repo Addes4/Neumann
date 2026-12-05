@@ -224,3 +224,13 @@ def test_fragile_point_gets_no_verdict():
     assert run["points"][0]["fragile"]
     res["sharded"] = None
     assert game.analyse(res)["points"][0]["fragile"] is None
+
+
+def test_fill_readme_replaces_only_the_marked_block(tmp_path):
+    p = tmp_path / "R.md"
+    start, end = game.README_MARKERS
+    p.write_text(f"before\n{start}\nold\n{end}\nafter\n")
+    game.fill_readme(p, ["line one", "line two"])
+    text = p.read_text()
+    assert text.startswith("before\n") and text.endswith("after\n")
+    assert "old" not in text and "line one\nline two" in text

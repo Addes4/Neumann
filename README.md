@@ -535,58 +535,120 @@ Fixed per-challenge overhead (honest, L = 0): kv C=1280: 32.5 µs, kv C=40960: 3
 
 </details>
 
-## Is cheating worth it? The decision model
+## Is cheating worth it? A design rule from measured numbers
 
-[neumann/game.py](neumann/game.py) turns the measurements into a policy answer: **for which timing uncertainty
-does no tested attack pay, and what does compliance cost?** It reads only saved results and reuses
-`report.annotate` (same honest edge, attack set and mask screen as the tables above). Every other input is a
-labelled, CLI-settable assumption: challenges per day, gain/penalty ratio, maximum audit rate, false-alarm rate,
-detection power, confidence.
+**Timing decides, not economics.** [neumann/game.py](neumann/game.py) finds u\*, the smallest timing
+uncertainty at which some tested attack pays. u\* does not move when gain/penalty, the audit budget or the
+false-alarm rate change 0.1–100x (`u_star_sensitivity` in `results/game_latest.json`). So the output is a
+design rule built from measured timings, not a game-theory model. [neumann/rule.py](neumann/rule.py) turns u\*
+into the questions a deployer asks. Every number below is tagged **measured** (from a saved results file),
+**sourced** (URL in the JSON), **spec** (vendor sheet), **assumed** (editable, in one place at the top of
+`rule.py`) or **estimated** (computed from those with a stated model).
 
 ```
-python -m neumann.game results/latest.json results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json
+python -m neumann.game --readme README.md    # inputs found by game.discover(); writes results/game_latest.json
 ```
 
-writes `results/game_latest.json` (assumptions, per-point table, headline u* table, verdicts, sensitivity),
-`results/game_<run_id>.json` per input, and the plot below; it prints the verdicts and a ≤ 10-line summary.
+<!-- GAME:SUMMARY -->
+```
+Timing decides, not economics: changing gain/penalty (0.1x–100x), audit budget (0.1x) or false-alarm rate (0.001x) does not change u* at all.
+
+DESIGN RULE (verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:
+  H100 kv, unmasked, bandwidth: 0.088% [est.; measured-fit 0% measured; PCIe spec bound 0.19%] = 3.7 MB/GPU; 10,000 GPUs ≈ 9 GPUs of memory [est.]
+  H100 kv, masked, bandwidth: 0.096% [est.; measured-fit 0% estimated; PCIe spec bound 0.21%] = 4.1 MB/GPU; 10,000 GPUs ≈ 10 GPUs of memory [est.]
+  H100 weights, unmasked, bandwidth: 0.084% [est.; measured-fit 0% measured; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs ≈ 8 GPUs of memory [est.]
+  H100 weights, masked, bandwidth: 0.087% [est.; measured-fit 0% estimated; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs ≈ 9 GPUs of memory [est.]
+  H100 kv, unmasked, latency: 1.8% [est.; measured-fit 1% measured; PCIe spec bound 5.4%] = 75 MB/GPU; 10,000 GPUs ≈ 178 GPUs of memory [est.]
+  H100 kv, masked, latency: 1.9% [est.; measured-fit 1% estimated; PCIe spec bound 6.2%] = 82 MB/GPU; 10,000 GPUs ≈ 195 GPUs of memory [est.]
+  H100 weights, unmasked, latency: 1.4% [est.; measured-fit 1% measured; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs ≈ 140 GPUs of memory [est.]
+  H100 weights, masked, latency: 1.4% [est.; measured-fit 1% estimated; PCIe spec bound 4.8%] = 0.21 GB/GPU; 10,000 GPUs ≈ 140 GPUs of memory [est.]
+  Tesla T4 bandwidth: 1.2%–1.4% [est.] ⚠ beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)
+  Tesla T4 latency: 4.5%–7% [est.]; KV unmasked no verdict (cross-GPU drift)
+Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.
+Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
+Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.
+Accuse after 82 late answers in a day of 1440 [est.] (honest: 1% late [measured], ≤1 false accusation/yr across 10,000 GPUs [assumed]).
+Where the verifier must sit (farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: metro; H100 bandwidth masked: metro; H100 latency unmasked: on site (same rack); H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.
+Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre: large challenges up to $245k/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.
+Operator cost at 1440/day [assumed]: ≤0.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: PRD: 0.04% of GPU time at one challenge per minute, L = 1,024 is the L=1024 large-challenge case on the T4; ≤0.01% is L=256.
+
+u* per point (game):
+When does cheating on the GPU memory challenge stop paying? Assumed: 1440 challenges/day, up to 1% of answers recomputed, penalty = 100 days of the cheater's gain.
+Unmasked, short challenges (latency regime): H100 safe if timing uncertainty < 23–45 µs; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 µs.
+Unmasked, large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.31–1.45 ms; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
+Masked (R=1), short challenges (latency regime): H100 safe if timing uncertainty < 131–138 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
+Masked (R=1), large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.90–2.07 ms; Tesla T4 safe if timing uncertainty < 809–844 µs.
+OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6–45 µs (short) / 0 µs–1.50 ms (large).
+Cost to the honest prover: challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
+Cost to the verifier: 0.018 recomputed answers per GPU per day already deter guessing.
+Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested, under these assumptions.
+```
+<!-- /GAME:SUMMARY -->
 
 ![Memory a cheater can free undetected vs timing uncertainty](results/game_latest.png)
 
-**The model.** The deadline is D = honest edge + u. The honest prover keeps its ~1% late rate, because u
-covers real network variation; the cheater can use all of u. A cheater keeps an attack's memory freed. On each
-challenge it sends the correct answer if that is ready by D; when it is not, it either answers **late**
-(caught only by timing: its late rate must stand out against the honest late rate, after n* challenges at the
-stated false-alarm rate and power) or **guesses** (a wrong 64-bit answer, caught when that challenge is audited).
-An attack pays unless both paths are deterred for its gain; a cheat that never misses D is invisible and pays at
-any positive gain. Pure guessing (no state, 100% freed) is always one of the attacks. **u\*** is the smallest
-timing uncertainty at which some tested attack pays. It is computed exactly at every sample crossing.
+**How much can a cheater hide?** A rational cheater sits just under what the check can see. Its extra time must
+fit inside the honest prover's slack (honest edge − honest median, measured) plus the timing uncertainty u that
+the verifier must allow for where it sits. We report three numbers per point:
+- the largest *measured* offload share that fits;
+- an *estimate* interpolated between (0, 0) and the measured shares. Our smallest measured share is 1%, so
+  anything below that is interpolated, not measured;
+- a *spec* upper bound: even a perfect PCIe link has to move φ·C·L lines.
 
-**How this differs from "late or guess".** The cheater does not choose one path for the whole day. It chooses
-per challenge, after seeing whether its answer is ready, so an attack that is usually fast enough only ever
-reveals its rare misses. This is why small partial cheats (1% offloaded) set u\* for unmasked state.
+The fleet figure is 10,000 GPUs × the hideable share, read as "GPUs' worth of memory" if the declared state
+fills each GPU (assumed). The rule leads with the H100. On T4 large challenges the measured 1% offload runs
+faster than the honest median, so the estimate there is *above* the PCIe bound (flagged ⚠). There the honest
+baseline sets the limit, not PCIe.
 
-**Statistics.** The committed results files contain the raw per-challenge response times (`samples`; 531 of
-555 records; the rest are calibration and throughput records). The model therefore uses empirical late rates, not
-quantiles. A CDF interpolated through the stored quantiles is used only for files without samples, and it is
-labelled. The rates are bounded in the cheater's favour: the attack's miss rate is its one-sided lower
-Clopper–Pearson bound, the honest late rate its upper bound. With 30 cheater runs, a miss rate below a few percent
-cannot be told apart from honest lateness.
+**Is masked state safe against partial offload? Open.** Teammates are measuring a 1% offload of masked state.
+Until those records are in a results file, every masked hideable share and masked location verdict is an
+**estimate** from the unmasked offload runs, shifted by the masked–unmasked honest median. When a results file
+holds `partial_offload` records with `mask_rounds > 0`, `game.discover()` picks it up. The estimate is then
+replaced by the measurement and the printout says MEASURED.
 
-**Reading the result** (`summary` in `results/game_latest.json`):
+**Above the hideable share: spot-check committed chains, don't recompute.** The prover commits to the state
+(Merkle root) and to its per-chain results by the deadline. Afterwards the verifier opens k random chains: the L
+lines with their Merkle proofs. A cheater hiding more than it can fetch in time must guess the chains it cannot
+finish. We assume the share it guesses is h(φ)·(1 − hideable/φ), with h(φ) = 1 − (1−φ)^L; this is
+cheater-favourable, because the cheater spends its whole time budget completing chains. One wrong opening is
+**proof**. A late answer is only **statistical evidence**. The JSON gives the time to catch, the verifier's bytes
+and hashes per GPU-day (an upper bound: no shared proof nodes), and the leak. Each opening reveals L lines of the
+state. If the verifier could unmask, that leaks the weights a little each day, so the mask key must stay secret
+from the verifier. Binding the masked state to the declared model is VCF's problem; we only quantify the leak.
 
-- u\* is set by timing, not by the economic assumptions. Moving gain/penalty, the audit budget or the
-  false-alarm rate by 10x or more does not change it (`u_star_sensitivity`). With any audit budget near 1%,
-  guessing is deterred at a tiny audit rate, and the binding question is whether a cheat's misses hide among
-  honest late answers.
-- Large challenges (bandwidth regime) give larger u\* than short ones, except where a partial offload hides inside
-  the honest edge (T4, unmasked).
-- **Caveat: partial offload of *masked* state was not measured.** Offload reads stored bytes unchanged, so it
-  should work on masked state too. `with_inferred_partial_offload` estimates it from the unmasked runs. It is not
-  a measurement, and it lowers masked u\* sharply.
-- Sharded runs compare the honest edge and attack samples from different physical GPUs of the same model;
-  `u_star_sensitivity` repeats the [drift review](docs/DRIFT_REVIEW.md)'s illustrative 5%-of-edge screen.
-- Measured attacks give upper bounds on the best attack's cost, not guarantees. Every verdict holds for the
-  attacks we tested, under the stated assumptions.
+**When to accuse.** The accusation threshold is the number of late answers in a GPU-day at which an honest GPU
+would be accused with probability ≤ 1 / (10,000 GPUs × 365 days). That target is assumed: at most one false
+accusation per fleet-year. The honest late rate is the upper Clopper–Pearson bound from the 200 raw honest
+samples. With so few samples, that bound is about 3× the point estimate. More honest samples would lower the
+threshold.
+
+**Which results are too fragile to state.** A verdict is withheld when the cheat that decides it ran on a
+different physical GPU from the honest edge (sharded runs), and its margin is within the drift review's
+illustrative 5%-of-edge screen ([docs/DRIFT_REVIEW.md](docs/DRIFT_REVIEW.md)). This withholds T4 KV cache
+unmasked in both regimes. T4 *weights* unmasked large challenges is not withheld: there the 1% offload beat
+honest on the honest edge's own GPU. That points to a slow honest baseline on T4 rather than drift.
+
+**Where must the verifier sit?** For each point, the farthest location whose assumed jitter is still below u\*.
+For masked points we use the estimated masked-offload u\* while that is open. The jitter values are assumptions,
+and they live in `rule.JITTER_MS`.
+
+**Dollars.** The hideable share × $2.92 per H100-hour (Ornn OCPI-H100 index, 1 Oct 2026; sourced) × 8,760 h,
+for 10,000 GPUs. This assumes value is proportional to memory freed, as the game does. The BIS civil penalty is
+the greater of the per-violation maximum or 2× the transaction value (sourced). We could not read the
+per-violation maximum, so we do not use it. For example, Applied Materials paid $252M, twice $126M (BIS,
+12 Feb 2026). With a 2× penalty, cheating pays unless the chance of being caught reaches 1/2. That chance is
+about 0 below the hideable share (timing cannot see it) and about 1 above it (spot checks give proof). The
+penalty's size barely matters: timing decides.
+
+**Which operator-cost number is right? Both, under different conditions.** The cost is challenges per day ×
+measured honest median. At L = 256 it is ≤ 0.01% of GPU time. At L = 1,024 on T4 large challenges it is the
+PRD's 0.04%. Both assume one challenge per minute.
+
+**The game underneath** (unchanged): deadline D = honest edge + u. On each challenge the cheater answers late
+or guesses, whichever is less visible. Its miss rate is a lower confidence bound and the honest late rate an
+upper one. Statistics use the raw per-challenge samples. Measured attacks give upper bounds on the best
+attack's cost, not guarantees: a better cheater may be faster. Every verdict holds for the attacks we tested,
+under the stated assumptions.
 
 ## Limits
 
@@ -616,6 +678,20 @@ cannot be told apart from honest lateness.
   their eviction cost is not timed. Host RAM and CPU work are free resources in this threat model.
 - **Isolated challenges, not live-workload service levels.** Concurrent inference, secret-work eviction
   and workload-switching interference are not measured.
+- **Undeclared GPUs.** The challenge checks the GPUs a prover declares. It says nothing about GPUs it never
+  declares.
+- **Faster-than-declared chips.** A faster chip answers faster, and the verifier cannot tell. Its slack becomes
+  hidden capacity. Every hideable share assumes the declared GPU model.
+- **Confidentiality of openings.** Spot checks reveal L lines of state per opening. For masked state this is
+  safe only while the verifier cannot unmask; the design rule quantifies the leak if it can. Binding masked state
+  to the declared model is VCF's problem, not ours.
+- **Mutable KV cache.** A Merkle commitment is to a fixed state. A KV cache changes with every token, so
+  commitments must be refreshed. Their prover cost was not measured.
+- **The latency regime needs an on-site verifier.** Short-challenge u\* is tens of µs (H100, unmasked), below
+  any assumed off-rack jitter. Only large challenges tolerate a verifier in the same datacentre or metro.
+- **Our cheaters are the ones we built.** Hideable shares below 1% offload are interpolated, not measured, and
+  masked offload is not yet measured. A better cheater may hide more, up to the PCIe spec bound and beyond it on
+  NVLink-C2C (Grace) systems.
 - **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, multi-GPU, matrix
   multiplications inside *f*, per-chip mask keys and the "twin GPU" cheat (replicated weights read from a peer
   GPU), detecting faster-than-assumed hardware, and hardware trust between jurisdictions.

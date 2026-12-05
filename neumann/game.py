@@ -624,6 +624,17 @@ def discover(folder="results"):
     return out
 
 
+README_MARKERS = ("<!-- GAME:SUMMARY -->", "<!-- /GAME:SUMMARY -->")
+
+
+def fill_readme(path, printout):
+    text = path.read_text()
+    start, end = README_MARKERS
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
+    path.write_text(head + start + "\n```\n" + "\n".join(printout) + "\n```\n" + end + tail)
+
+
 def _gpu_order(run):
     return ("H100" not in run["gpu"], run["gpu"])
 
@@ -634,6 +645,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("results", nargs="*", help="results files (default: discover())")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--readme", help="fill the GAME:SUMMARY block of this README with the printout")
     for k, v in ASSUMPTIONS.items():
         if k == "u_report_ms":
             continue
@@ -662,7 +674,10 @@ def main(argv=None):
     doc["design_rule_summary"] = rule_lines
     (out / "game_latest.json").write_text(json.dumps(doc, indent=1))
     png = plot(runs, out / "game_latest.png", a)
-    print("\n".join([lines[0], ""] + rule_lines + ["", "u* per point (game):"] + lines[1:]))
+    printout = [lines[0], ""] + rule_lines + ["", "u* per point (game):"] + lines[1:]
+    print("\n".join(printout))
+    if args.readme:
+        fill_readme(Path(args.readme), printout)
     print("\nVerdicts:")
     for run in runs:
         for v in run["verdicts"]:
