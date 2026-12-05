@@ -29,15 +29,24 @@ def make_results():
         records.append(make_record("honest", "honest", 4, chains, 0.9, 0))
         records.append(make_record("compress_cooperative", "compress", 4, chains, 2.0, 10))
         records.append(make_record("compress_lines_cooperative", "compress", 4, chains, 1.5, 8))
+    checks = [
+        dict(what="full_gpu_decode_byte_equality_vs_honest", stride=stride, checked_bytes=64, ok=True)
+        for stride in (1, 4)
+    ]
+    for stride in (1, 4):
+        candidate = "compress_lines" if stride == 1 else "compress_lines_cooperative"
+        for method in ("honest", candidate):
+            for chains, length in ((1, 0), (257, 1), (33, 17)):
+                checks.append(dict(
+                    what="per_chain_vs_numpy", method=method, stride=stride, chains=chains,
+                    chain_length=length, answer="1234", reference_answer="1234", ok=True,
+                ))
     result = dict(
         run_status="completed", errors=[], quick=False, profile="h100-cached-experimental",
         states=[dict(kind="kv", sha256="state-hash", bytes=64, truncated_prefix=False)],
         env=dict(gpu_sm_count=1, gpu_max_threads_per_sm=32),
         config=dict(lengths=[256], methods=["honest", "compress_cooperative", "compress_lines_cooperative"]),
-        correctness=[dict(checks=[
-            dict(what="full_gpu_decode_byte_equality_vs_honest", stride=stride, checked_bytes=64, ok=True)
-            for stride in (1, 4)
-        ])],
+        correctness=[dict(checks=checks)],
         records=records,
         compression=[
             dict(codec="bf16_exp4_line_fallback", ratio=64 / 56, raw_bytes=64,

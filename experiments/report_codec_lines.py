@@ -78,6 +78,18 @@ def audit(result, archive):
         ]
         if len(matches) != 1:
             raise ValueError(f"missing full decoded byte check for stride {stride}")
+        candidate = "compress_lines" if stride == 1 else "compress_lines_cooperative"
+        for method in ("honest", candidate):
+            reference_checks = [
+                check for check in checks
+                if check["what"] == "per_chain_vs_numpy"
+                and check["method"] == method and check["stride"] == stride
+            ]
+            points = {(check["chains"], check["chain_length"]) for check in reference_checks}
+            if points != {(1, 0), (257, 1), (33, 17)}:
+                raise ValueError(f"missing NumPy per-chain checks for {method}, stride {stride}")
+            if not all(check["answer"] == check["reference_answer"] for check in reference_checks):
+                raise ValueError("recorded reference answer does not match")
     threads = result["env"]["gpu_max_threads_per_sm"]
     sms = result["env"]["gpu_sm_count"]
     expected_points = {
