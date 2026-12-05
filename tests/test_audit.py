@@ -39,6 +39,16 @@ def test_raw_pair_mismatch_cannot_hide_behind_summary_flag():
     assert "paired raw answer mismatch" in audit_samples(record)
 
 
+def test_explicit_experimental_layout_coverage():
+    result = result_with_records([
+        {"method": "compress_lines_cooperative", "state_kind": "weights", "chains": 2,
+         "chain_length": 16, "stride": 4, "y_matches_honest": True},
+    ])
+    result["config"]["methods"] = ["compress_lines_cooperative"]
+    result["config"]["method_strides"] = {"compress_lines_cooperative": [4]}
+    assert audit(result)["ok"]
+
+
 def result_with_records(records):
     return {
         "run_id": "test",

@@ -177,6 +177,10 @@ atomic, and merged configs union swept values rather than inheriting only one ma
   all bf16 bit patterns. It replaces per-value exception hashes with raw fallback lines, at a possible
   memory cost. GPU tooling is being prepared in separate files; it is NOT part of current headline sweeps
   and no speedup is claimed. Keep any follow-up experiment separate until measured.
+- Isolated GPU tooling is now CPU-tested: `neumann/codec_lines_gpu.py`,
+  `experiments/codec_lines_app.py`, `tests/test_codec_lines_gpu.py`. It reads existing cached native state
+  without downloading/building a model, verifies full decoded equality and paired timed answers, and
+  never writes `latest.json`. GPU tests must pass before its real-state quick experiment.
 
 - Keep `results/latest.json` on T4, including after H100 merges.
 - Preserve historical result files rather than editing their measurements.

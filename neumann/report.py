@@ -667,6 +667,8 @@ def headline(res: dict) -> str:
 def fill_readme(res: dict, readme: Path):
     """Replace the generated blocks between <!-- RESULTS:X --> and <!-- /RESULTS:X --> markers."""
     import re
+    if res.get("experimental"):
+        raise ValueError("experimental results cannot populate headline README results")
     if res.get("quick"):
         raise ValueError("quick validation results cannot populate headline README results")
     if res.get("analysis", {}).get("blocked"):

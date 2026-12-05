@@ -54,6 +54,7 @@ def result(records, **attributes):
 
 
 @pytest.mark.parametrize("attributes, message", [
+    ({"experimental": True}, "experimental"),
     ({"quick": True}, "quick validation"),
     ({"analysis": {"blocked": True}}, "incompatible"),
     ({"sharded": {"complete": False}}, "incomplete or legacy"),

@@ -101,6 +101,8 @@ def expected_keys(result):
                                 layouts = [4]
                             elif method in ("compress_cooperative", "hybrid_compress_cooperative"):
                                 layouts = [4]
+                        if method in config.get("method_strides", {}):
+                            layouts = config["method_strides"][method]
                         for stride in layouts:
                             add(method, kind, chains, length, stride)
             if "partial" in phases:
