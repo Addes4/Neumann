@@ -51,6 +51,13 @@ app `ap-kKoAzjUPERIwK0FT9a5Ndw`, log `logs/h100-validation-quick.log`.
 The concurrent T4 quick failed before starting GPU work because growing `logs/` files were included in
 Modal's source upload. Added `logs` to the upload ignore list; retry only the T4 quick.
 
+Update: H100 validation finished and `neumann.audit` passes every shard.
+Merged validation file:
+`results/quick/20261205T013505Z_H100-80GB-HBM3_h100_quick_sharded12.json`.
+Atomic-save CPU check also passed:
+`results/quick/cpu-atomic/20261205T013528Z_cpu_cpu_quick.json`.
+Ready for the first full H100 run.
+
 ### 3. README — narrative updated; final measured blocks pending repair
 
 Corrected attack-bound direction, clarified logical VRAM accounting, cross-device windows, sample-count
@@ -58,6 +65,13 @@ limits, workload labels and reproducible sharded commands. Added generated plot 
 tables. Headline/table generation awaits complete measurements.
 
 ### 4–5. Stronger cheaters and fairness review — pending
+
+Review notes started in `docs/FAIRNESS.md`. Deliberate wording correction: the addendum calls measured attack
+costs a lower bound, but this is mathematically reversed. README/report now avoid implying a security
+lower bound; stronger attacks can close any observed window.
+
+Merge repair support now requires explicit `--replace-shards` and replacement files last. New saves are
+atomic, and merged configs union swept values rather than inheriting only one mask shard's rounds.
 
 ## Decisions and open items
 

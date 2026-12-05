@@ -361,7 +361,9 @@ def main(argv=None):
 
         report.annotate(res)
         p = out_dir / f"{run_id}.json"
-        p.write_text(json.dumps(res, indent=1))
+        temporary = p.with_suffix(".tmp")
+        temporary.write_text(json.dumps(res, indent=1))
+        temporary.replace(p)
         shutil.copy(p, out_dir / "latest.json")
         return p
 

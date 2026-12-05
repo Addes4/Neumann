@@ -16,11 +16,18 @@ from pathlib import Path
 from . import report
 
 
-def merge(paths: list[Path]) -> dict:
+def merge(paths: list[Path], replace_shards: bool = False) -> dict:
     shards = [json.loads(Path(p).read_text()) for p in paths]
     shards = [s for s in shards if s.get("records") is not None]
     if not shards:
         raise SystemExit("no shard results to merge")
+    selected = {}
+    for shard in shards:
+        name = shard.get("shard") or shard["run_id"]
+        if name in selected and not replace_shards:
+            raise ValueError(f"duplicate shard {name}; use --replace-shards with replacement files last")
+        selected[name] = shard
+    shards = list(selected.values())
     first = shards[0]
     created = dt.datetime.now(dt.timezone.utc)
     env = dict(first["env"])
@@ -42,7 +49,13 @@ def merge(paths: list[Path]) -> dict:
                             note="Records come from separate containers (one GPU each, same GPU model). Cheater vs "
                                  "honest differences are paired on the same GPU and nonce inside each shard; window "
                                  "edges compare honest and cheater records that may come from different physical GPUs."),
-               states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
+                states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
+    for key in ("methods", "lengths", "mask_rounds", "fractions", "comp_offload_fractions"):
+        res["config"][key] = sorted({value for shard in shards for value in shard["config"].get(key, [])})
+    res["phases"] = sorted({phase for shard in shards for phase in shard.get("phases", [])})
+    res["source_files"] = [str(path) for path in paths]
+    statuses = {shard.get("run_status", "unknown") for shard in shards}
+    res["run_status"] = "completed" if statuses == {"completed"} else "incomplete_or_legacy"
     seen_states, seen_comp = set(), set()
     for s in shards:
         name = s.get("shard") or s["run_id"]
@@ -69,8 +82,10 @@ def main(argv=None):
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out", default="results")
     ap.add_argument("--no-latest", action="store_true", help="don't overwrite <out>/latest.json")
+    ap.add_argument("--replace-shards", action="store_true",
+                    help="replace a named shard with the last file for it (pass repair files last)")
     a = ap.parse_args(argv)
-    res = merge([Path(p) for p in a.paths])
+    res = merge([Path(p) for p in a.paths], replace_shards=a.replace_shards)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     p = out / f"{res['run_id']}.json"
