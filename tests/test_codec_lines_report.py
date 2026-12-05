@@ -116,6 +116,6 @@ def test_faster_attack_does_not_shrink_an_already_absent_window():
 def test_t4_baseline_comparison_is_a_separate_cross_run_observation():
     result, archive = make_results()
     result["profile"] = "t4-cached-experimental"
-    line = report_codec_lines.baseline_comparison(result, archive)
+    line, _ = report_codec_lines.baseline_comparison(result, archive)
     assert "compress_cooperative/s4 2.000" in line
     assert "1.100 | 1.100" in line

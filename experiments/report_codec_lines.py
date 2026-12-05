@@ -142,7 +142,23 @@ def label(record):
     return name
 
 
-def baseline_comparison(result, archive):
+def validate_repeat(repeat, archive):
+    if repeat.get("quick") or repeat.get("run_status") != "completed" or repeat.get("errors"):
+        raise ValueError("repeat is not a completed full-state run")
+    if not repeat.get("group_audit", {}).get("ok"):
+        raise ValueError("repeat did not pass its group audit")
+    states = {state["kind"]: state for state in repeat["states"]}
+    original = {state["kind"]: state for state in archive["states"]}
+    if set(states) != {"kv", "weights"}:
+        raise ValueError("repeat does not contain both states")
+    for kind in states:
+        if states[kind]["sha256"] != original[kind]["sha256"]:
+            raise ValueError("repeat state differs from the archived state")
+    if any(record.get("y_matches_honest") is not True for record in repeat["records"]):
+        raise ValueError("repeat contains a wrong or unchecked answer")
+
+
+def baseline_comparison(result, archive, repeat=None):
     if not result["profile"].startswith("t4-"):
         return None
     state = result["states"][0]["kind"]
@@ -167,11 +183,32 @@ def baseline_comparison(result, archive):
         if window["state_kind"] == state and window["mask_rounds"] == 0
         and window["chains"] == chains and window["chain_length"] == length
     )
-    return (
+    repeated = ""
+    repeat_slower = False
+    if repeat is not None:
+        matches = [
+            record for record in repeat["records"]
+            if record["state_kind"] == state and record["chains"] == chains
+            and record["chain_length"] == length and record["method"] == "hybrid_compress_cooperative"
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"missing cooperative-hybrid repeat for {state}")
+        record = matches[0]
+        repeat_slower = (
+            old["method"] == "hybrid_compress_cooperative"
+            and record["timing_ms"]["p5"] > old["timing_ms"]["p5"]
+            and record["cpu_share"] != old["cpu_share"]
+        )
+        repeated = (
+            f" {record['timing_ms']['p5']:.3f} "
+            f"(CPU {record['cpu_share']:.0%}, n={record['timing_ms']['n']}) |"
+        )
+    row = (
         f"| {state} | {chains} | {length} | {previous['best_full_cheat']} "
         f"{previous['best_full_cheat_p5_ms']:.3f} | {label(old)} {old['timing_ms']['p5']:.3f} | "
-        f"{previous['gap_ms']:.3f} | {old['timing_ms']['p5'] - honest_edge:.3f} |"
+        f"{repeated} {previous['gap_ms']:.3f} | {old['timing_ms']['p5'] - honest_edge:.3f} |"
     )
+    return row, repeat_slower
 
 
 def describe_result(result, archive, source):
@@ -299,6 +336,7 @@ def describe_result(result, archive, source):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("results", nargs="+")
+    parser.add_argument("--repeat")
     parser.add_argument("--out", default="docs/codec-lines-report.md")
     args = parser.parse_args()
     lines = [
@@ -340,8 +378,13 @@ def main():
         ),
         "",
     ])
+    repeat = None
+    if args.repeat:
+        repeat = load(args.repeat)
+        validate_repeat(repeat, load(ARCHIVES["t4"]))
     biggest_shrink = 0.0
     baseline_rows = []
+    repeat_slower = []
     for path in args.results:
         result = load(path)
         profile = result["profile"].split("-")[0]
@@ -351,9 +394,10 @@ def main():
         biggest_shrink = max(biggest_shrink, shrink)
         lines.extend(section)
         lines.append("")
-        baseline_row = baseline_comparison(result, archive)
-        if baseline_row:
-            baseline_rows.append(baseline_row)
+        baseline = baseline_comparison(result, archive, repeat)
+        if baseline:
+            baseline_rows.append(baseline[0])
+            repeat_slower.append(baseline[1])
     if biggest_shrink > 0:
         verdict = (
             f"**Overall verdict: Yes.** The fallback narrows a tested unmasked compression window "
@@ -373,14 +417,33 @@ def main():
             "The existing baseline itself was faster in these runs at the longest bandwidth point, "
             "independent of the fallback. The archived and new results use different GPUs and runs; "
             "the CPU model is not identified, and three-trial hybrid tuning is noisy. "
-            "This is a reason to retest the headline comparison, not to replace it from these data.",
-            "",
-            "| State | Chains | Length | Archived best p5 (ms) | New baseline best p5 (ms) | "
-            "Archived gap (ms) | New same-device gap (ms) |",
-            "|---|---:|---:|---|---|---:|---:|",
-            *baseline_rows,
+            "This is a reason to examine the headline comparison, not to replace it from these data.",
             "",
         ])
+        if repeat is not None:
+            repeat_note = ""
+            if repeat_slower and all(repeat_slower):
+                repeat_note = (
+                    " In both states it selected a different CPU share and did not reproduce "
+                    "the unusually fast cooperative baseline."
+                )
+            lines.extend([
+                f"A [separate audited standard-harness repeat](../{args.repeat}) provides an "
+                f"independent cooperative-hybrid timing.{repeat_note} It did not independently time an honest "
+                "cooperative tail, so no repeat window is calculated.",
+                "",
+                "| State | Chains | Length | Archived best p5 (ms) | New baseline best p5 (ms) | "
+                "Repeat cooperative p5 (ms) | Archived gap (ms) | New same-device gap (ms) |",
+                "|---|---:|---:|---|---|---|---:|---:|",
+            ])
+        else:
+            lines.extend([
+                "| State | Chains | Length | Archived best p5 (ms) | New baseline best p5 (ms) | "
+                "Archived gap (ms) | New same-device gap (ms) |",
+                "|---|---:|---:|---|---|---:|---:|",
+            ])
+        lines.extend(baseline_rows)
+        lines.append("")
     lines.extend([
         "## Reproduce this report",
         "",
@@ -400,10 +463,19 @@ def main():
         "nohup modal run experiments/codec_lines_app.py::main --states weights --gpu T4 --profile t4 > logs/codec-t4-weights.log 2>&1 &",
         "```",
         "",
+        "For the independent T4 repeat, after validation:",
+        "",
+        "```sh",
+        "nohup modal run --detach modal_app.py::sweep --gpu T4 --profile t4 --no-latest "
+        "--tag codec-lines-hybrid-check --only kv-cpu,weights-cpu "
+        "--extra '--chains fill --lengths 1024 --runs 30' > logs/codec-t4-repeat.log 2>&1 &",
+        "```",
+        "",
         "Then regenerate this report from the saved results:",
         "",
         "```sh",
-        ".venv/bin/python experiments/report_codec_lines.py " + " ".join(args.results),
+        ".venv/bin/python experiments/report_codec_lines.py " + " ".join(args.results)
+        + (f" --repeat {args.repeat}" if args.repeat else ""),
         "```",
     ])
     Path(args.out).write_text("\n".join(lines) + "\n")
