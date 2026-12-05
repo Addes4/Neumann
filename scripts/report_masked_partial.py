@@ -53,6 +53,8 @@ def bundle_results(paths, output):
     assert len(set(bundle["requested_states"])) == len(bundle["requested_states"]), "duplicate states"
     standard_report.annotate(bundle)
     audit_result(bundle)
+    bundle["publication_eligible"] = False
+    bundle["targeted_audit"] = dict(ok=True, scope="complete requested masked-partial grid, not a full sweep")
     output.write_text(json.dumps(bundle, indent=1) + "\n")
     return output
 
@@ -138,7 +140,9 @@ def build_report(paths):
         "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
         "boundary: the prefix remains on GPU and the tail is in mapped pinned host RAM. For R > 0, "
         "**both portions hold already-masked bytes**: masking is setup work, not challenge-time work. "
-        "R=0 is the directly measured unmasked control. No codec or regeneration is used.",
+        "R=0 is the directly measured unmasked control. No codec or regeneration is used. "
+        "Freed bytes use the harness's method-level state-buffer accounting: the separate honest "
+        "reference allocation remains available for pairing. No secret workload or eviction is measured.",
         "",
         "Before timing each point, three fresh nonces must match honest at the actual C and L, "
         "and a separate challenge must match NumPy. All CPU/GPU masked bytes are compared. "

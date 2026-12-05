@@ -108,6 +108,8 @@ def test_bundle_preserves_per_state_gpu_identity(tmp_path):
     assert {record["gpu_uuid"] for record in bundle["records"]} == {"kv", "weights"}
     assert len(bundle["source_sha256"]) == 2
     assert bundle["analysis"]["analysis_compatible"]
+    assert bundle["targeted_audit"]["ok"]
+    assert not bundle["publication_eligible"]
 
 
 def test_report_distinguishes_independent_repeats(tmp_path):
