@@ -331,3 +331,36 @@ def crypto_mask(gpu: str = "T4", profile: str = "t4", memory: int = 65536, cpu: 
     path = output / f"{profile}-{result['created_utc'].split('.')[0].replace(':', '')}.json"
     path.write_text(json.dumps(result, indent=2) + "\n")
     print("wrote", path)
+
+
+# === masked-partial ===
+@app.function(gpu="H100", image=full_image, timeout=900, memory=196608, cpu=16,
+              volumes={"/cache": cache, "/results": results_vol})
+def masked_partial_remote(args: str, commit: str, group: str, state_kind: str):
+    directory = Path("/results") / group / state_kind
+    directory.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
+           "NEUMANN_STATE_CACHE": "/cache/state", "NEUMANN_STATE_CACHE_WRITE": "0",
+           "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit}
+    command = ["python", "-m", "neumann.masked_partial", *shlex.split(args),
+               "--states", state_kind, "--out", str(directory)]
+    print(" ".join(command), flush=True)
+    try:
+        subprocess.run(command, cwd="/repo", env=env, check=True, timeout=840)
+    finally:
+        results_vol.commit()
+    return {path.name: path.read_bytes() for path in directory.glob("*.json")}
+
+
+@app.local_entrypoint()
+def masked_partial(args: str = "", states: str = "kv,weights"):
+    """Only targeted offload points, H100; results never update latest.json."""
+    group = f"{time.strftime('%Y%m%dT%H%M%S')}_H100_masked-partial"
+    print("group", group, flush=True)
+    directory = Path("results") / "masked-partial" / group
+    directory.mkdir(parents=True, exist_ok=True)
+    calls = [(args, _commit(), group, state_kind) for state_kind in states.split(",")]
+    for files in masked_partial_remote.starmap(calls, order_outputs=False):
+        for name, data in files.items():
+            (directory / name).write_bytes(data)
+            print("wrote", directory / name, flush=True)
