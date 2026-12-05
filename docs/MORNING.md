@@ -6,6 +6,11 @@ the `.venv` test suite passes. No login, credential or permission blocker (Adria
 ## Status
 
 - Working locally on `overnight`; no pushes or visibility changes.
+- H100 budget: first full sweep finished; second/final full sweep not yet started.
+- `results/latest.json` still holds the historical T4 merge; complete replacement awaits final mask-loop
+  quick validation. Do not treat the historical file as a complete headline measurement.
+- Next: finish current mask-loop GPU quick audits, launch complete T4 replacement and final full H100,
+  then generate README/plots from audited results and finish the hand-off.
 - Hand-over preserved in commit `0518778` (configuration, instructions, scripts, T4 results and plots).
 - Baseline verification: `.venv/bin/python -m pytest -q tests/test_core.py` passed.
 - No active Neumann apps at start; unrelated deployed apps are untouched.
@@ -142,6 +147,16 @@ T4 combined candidate group also passed its complete group audit. Raw-sample CPU
 quantile reproduction audit passed:
 `results/quick/cpu-samples/20261205T015318Z_cpu_cpu_quick.json`.
 Mask-loop ILP changes compile in the CPU build and pass local tests; their CUDA validation is next.
+
+The first full H100 run finished:
+`results/20261205T015734Z_H100-80GB-HBM3_h100_sharded14.json`.
+All its individual shard coverage/correctness audits pass, with no recorded errors or wrong timed answers.
+It predates the persisted-manifest/hash/raw-sample protocol and the stronger masked attacks, so the merge is
+explicitly legacy and not auto-publishable. The final H100 sweep will use the stronger, fully audited harness.
+
+Mask-loop required-GPU smoke passed (including tail lengths, wrapping word indices, nonstandard round
+counts and per-chain outputs); log `logs/mask-ilp-gpu-smoke.log`. Full-size use still waits for the current
+T4/H100 real-state quicks at every requested mask round.
 
 Review notes started in `docs/FAIRNESS.md`. Deliberate wording correction: the addendum calls measured attack
 costs a lower bound, but this is mathematically reversed. README/report now avoid implying a security
