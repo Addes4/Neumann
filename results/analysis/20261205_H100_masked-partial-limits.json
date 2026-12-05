@@ -1,0 +1,2320 @@
+{
+ "schema_version": 1,
+ "analysis": "masked-partial-limit",
+ "iterations": 1000,
+ "seed": 20261205,
+ "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+ "numpy_version": "2.5.5",
+ "ci_percentile_method": "inverted_cdf",
+ "analysis_code_sha256": "b40a49d5f97fa0f12cdb19b0adcf06f3f09d04cd2895b1ce6f8eb31fc73a56fd",
+ "source_sha256": {
+  "results/20261205_H100_masked-partial-dense-bandwidth.json": "050f567503b74ca7807899e5ff187aa9d6f4bdfe2e024e9025a58e24c2372126",
+  "results/20261205_H100_masked-partial-dense-latency.json": "5558e3bc73d7f2ae51d08ba297c7b1c6ec0ab6f2feac267d40f98bcb218020b6"
+ },
+ "hardware_references": [
+  {
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth",
+   "pcie_generation": 5,
+   "pcie_lanes": 16,
+   "theoretical_one_way_pcie_GBps": 63.01538461538462,
+   "theoretical_hbm_GBps": 3352.32,
+   "ratio": 0.018797544570740447
+  },
+  {
+   "source_run_id": "20261205_H100_masked-partial-dense-latency",
+   "pcie_generation": 5,
+   "pcie_lanes": 16,
+   "theoretical_one_way_pcie_GBps": 63.01538461538462,
+   "theoretical_hbm_GBps": 3352.32,
+   "ratio": 0.018797544570740447
+  }
+ ],
+ "physical_interpretation": "At D+0.05 ms the fitted bandwidth limits span 0.363%\u20131.057%, compared with a saved-specification one-way PCIe/HBM rate ratio of 1.880%; the percent-scale limits are consistent with a host-link/cache bottleneck, but this is not a measurement of achieved PCIe bandwidth or proof of a universal ratio rule.",
+ "rows": [
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.0,
+   "deadline_ms": 2.6194268600000004,
+   "estimate": {
+    "status": "finite",
+    "share": 0.0008466236504968078,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 9.177300102464622e-05,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.005059423965931405,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.0,
+    0.005
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 6,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 994,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.66512455,
+    5.138621049999999,
+    3.2908201999999998,
+    3.6178761,
+    4.2455313,
+    4.77684605,
+    6.15820965,
+    5.9295943,
+    6.57291865,
+    7.158814250000001
+   ],
+   "fitted_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.2455313,
+    4.77684605,
+    6.043901975,
+    6.043901975,
+    6.57291865,
+    7.158814250000001
+   ],
+   "max_isotonic_adjustment_ms": 0.9605105749999989,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.05,
+   "deadline_ms": 2.66942686,
+   "estimate": {
+    "status": "finite",
+    "share": 0.0036331262776114585,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.0009946272918148317,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.005142896232411622,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.0,
+    0.005
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.66512455,
+    5.138621049999999,
+    3.2908201999999998,
+    3.6178761,
+    4.2455313,
+    4.77684605,
+    6.15820965,
+    5.9295943,
+    6.57291865,
+    7.158814250000001
+   ],
+   "fitted_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.2455313,
+    4.77684605,
+    6.043901975,
+    6.043901975,
+    6.57291865,
+    7.158814250000001
+   ],
+   "max_isotonic_adjustment_ms": 0.9605105749999989,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.5,
+   "deadline_ms": 3.1194268600000004,
+   "estimate": {
+    "status": "finite",
+    "share": 0.005716691919218718,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.0054260854686430104,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.005892731828045463,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.005,
+    0.0075
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.66512455,
+    5.138621049999999,
+    3.2908201999999998,
+    3.6178761,
+    4.2455313,
+    4.77684605,
+    6.15820965,
+    5.9295943,
+    6.57291865,
+    7.158814250000001
+   ],
+   "fitted_p95_ms": [
+    2.6042353499999997,
+    2.6939535500000003,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.178110475,
+    4.2455313,
+    4.77684605,
+    6.043901975,
+    6.043901975,
+    6.57291865,
+    7.158814250000001
+   ],
+   "max_isotonic_adjustment_ms": 0.9605105749999989,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.0,
+   "deadline_ms": 2.7438400199999995,
+   "estimate": {
+    "status": "finite",
+    "share": 0.010376352650281471,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.0010750530279362768,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.010625229911853894,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.01,
+    0.0125
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 14,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 986,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.5987771,
+    2.6030545000000003,
+    2.5936455,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    7.08621725,
+    5.41002995,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "fitted_p95_ms": [
+    2.5984923666666666,
+    2.5984923666666666,
+    2.5984923666666666,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    6.2481235999999996,
+    6.2481235999999996,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "max_isotonic_adjustment_ms": 0.8380936500000002,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.05,
+   "deadline_ms": 2.7938400199999993,
+   "estimate": {
+    "status": "finite",
+    "share": 0.010565395699996542,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.009019562614136452,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.010808536153746717,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.01,
+    0.0125
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.5987771,
+    2.6030545000000003,
+    2.5936455,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    7.08621725,
+    5.41002995,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "fitted_p95_ms": [
+    2.5984923666666666,
+    2.5984923666666666,
+    2.5984923666666666,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    6.2481235999999996,
+    6.2481235999999996,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "max_isotonic_adjustment_ms": 0.8380936500000002,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-fa42f017-100c-1452-ae89-1b150280fe46",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.5,
+   "deadline_ms": 3.2438400199999995,
+   "estimate": {
+    "status": "finite",
+    "share": 0.012266783147432177,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.011704645040129684,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.012492182940713126,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.01,
+    0.0125
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.5987771,
+    2.6030545000000003,
+    2.5936455,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    7.08621725,
+    5.41002995,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "fitted_p95_ms": [
+    2.5984923666666666,
+    2.5984923666666666,
+    2.5984923666666666,
+    2.6442985,
+    3.3055235499999998,
+    3.9185866500000004,
+    4.5221203999999995,
+    6.2481235999999996,
+    6.2481235999999996,
+    6.3891804500000005,
+    7.02441635,
+    7.11617415
+   ],
+   "max_isotonic_adjustment_ms": 0.8380936500000002,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.0,
+   "deadline_ms": 2.62265321,
+   "estimate": {
+    "status": "finite",
+    "share": 0.005009639056944816,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "finite",
+     "share": 0.00505136504718592,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.005,
+    0.0075
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 567,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 433,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.62280545,
+    2.6194655499999997,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.9020800499999995,
+    7.6927265,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "fitted_p95_ms": [
+    2.6211355,
+    2.6211355,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.797403275,
+    7.797403275,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "max_isotonic_adjustment_ms": 0.10467677499999972,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.05,
+   "deadline_ms": 2.67265321,
+   "estimate": {
+    "status": "finite",
+    "share": 0.005327191716702382,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.005144777101578522,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.005374392790283106,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.005,
+    0.0075
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.62280545,
+    2.6194655499999997,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.9020800499999995,
+    7.6927265,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "fitted_p95_ms": [
+    2.6211355,
+    2.6211355,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.797403275,
+    7.797403275,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "max_isotonic_adjustment_ms": 0.10467677499999972,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.5,
+   "deadline_ms": 3.12265321,
+   "estimate": {
+    "status": "finite",
+    "share": 0.00779760591593572,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.006904551691874025,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.007850339747579177,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.0075,
+    0.01
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.62280545,
+    2.6194655499999997,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.9020800499999995,
+    7.6927265,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "fitted_p95_ms": [
+    2.6211355,
+    2.6211355,
+    3.014771,
+    3.9210215500000003,
+    4.8729125,
+    5.82274955,
+    7.797403275,
+    7.797403275,
+    8.63917605,
+    9.58203405,
+    10.527887999999999,
+    11.466071450000001
+   ],
+   "max_isotonic_adjustment_ms": 0.10467677499999972,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.0,
+   "deadline_ms": 2.81016671,
+   "estimate": {
+    "status": "finite",
+    "share": 0.005844375605033882,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "finite",
+     "share": 0.006143222726063878,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.005,
+    0.0075
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 122,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 878,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "fitted_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.05,
+   "deadline_ms": 2.8601667099999997,
+   "estimate": {
+    "status": "finite",
+    "share": 0.006288437169729209,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "finite",
+     "share": 0.006523094287785703,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.005,
+    0.0075
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 28,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 972,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "fitted_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "chains": 270336,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-a7ad0148-dae7-cbd4-e42c-a36b5be84780",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.5,
+   "deadline_ms": 3.31016671,
+   "estimate": {
+    "status": "finite",
+    "share": 0.008342023907788692,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.007898074885961476,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.008368519662813961,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.0075,
+    0.01
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.0075,
+    0.01,
+    0.0125,
+    0.015,
+    0.0175,
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03
+   ],
+   "best_layout_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "fitted_p95_ms": [
+    2.706199,
+    2.7150925499999996,
+    2.99658505,
+    3.92762055,
+    4.8621125,
+    5.817043,
+    6.7536171,
+    7.6950195,
+    8.645121,
+    9.80492255,
+    10.93798555,
+    11.5121585
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-bandwidth"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.0,
+   "deadline_ms": 0.23113881,
+   "estimate": {
+    "status": "below_grid",
+    "share": null,
+    "boundary": 0.0
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    }
+   ],
+   "measured_knot_bracket": null,
+   "raw_bracket_straddles": null,
+   "bootstrap_below_grid": 1000,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 0,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "fitted_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.05,
+   "deadline_ms": 0.28113881,
+   "estimate": {
+    "status": "finite",
+    "share": 0.02063009074605601,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.01995173062387849,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.022623866327123255,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.02,
+    0.025
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "fitted_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.5,
+   "deadline_ms": 0.73113881,
+   "estimate": {
+    "status": "finite",
+    "share": 0.07999305960944572,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.07943988018613225,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.08113899469995403,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.04,
+    0.1
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "fitted_p95_ms": [
+    0.23768475,
+    0.24788754999999998,
+    0.25870345,
+    0.2716572,
+    0.2796175,
+    0.29168964999999997,
+    0.31252159999999995,
+    0.36250115,
+    0.9155536,
+    1.1200695500000002,
+    1.3312863000000001,
+    1.92811345,
+    3.06768215,
+    4.045235300000001,
+    4.918311
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.0,
+   "deadline_ms": 0.23070858,
+   "estimate": {
+    "status": "below_grid",
+    "share": null,
+    "boundary": 0.0
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    }
+   ],
+   "measured_knot_bracket": null,
+   "raw_bracket_straddles": null,
+   "bootstrap_below_grid": 1000,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 0,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "fitted_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.05,
+   "deadline_ms": 0.28070858,
+   "estimate": {
+    "status": "finite",
+    "share": 0.0221176325507825,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.021594956652957367,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.022690915886453254,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.02,
+    0.025
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "fitted_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-1aea4ff9-4538-15ed-a056-335e29246edc",
+   "source_state_sha256": "aa862ce80ad0efe661fb05114e6b28c516c23903cfc28ef79a386ef8220e5e72",
+   "slack_ms": 0.5,
+   "deadline_ms": 0.7307085799999999,
+   "estimate": {
+    "status": "finite",
+    "share": 0.08553439612825299,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.08430030560671857,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.0863558976604584,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.04,
+    0.1
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "fitted_p95_ms": [
+    0.23659064999999999,
+    0.2498671,
+    0.2569417,
+    0.2693286,
+    0.27426904999999996,
+    0.2894736,
+    0.30619674999999996,
+    0.39821049999999997,
+    0.8363383,
+    1.125751,
+    1.20949605,
+    1.9952908500000002,
+    2.8241611,
+    4.0565494,
+    5.1505485
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.0,
+   "deadline_ms": 0.23091545000000002,
+   "estimate": {
+    "status": "below_grid",
+    "share": null,
+    "boundary": 0.0
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    }
+   ],
+   "measured_knot_bracket": null,
+   "raw_bracket_straddles": null,
+   "bootstrap_below_grid": 991,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 9,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "fitted_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.05,
+   "deadline_ms": 0.28091545,
+   "estimate": {
+    "status": "finite",
+    "share": 0.018585950137976988,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.017691598690565635,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.020476872250770425,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.015,
+    0.02
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "fitted_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.5,
+   "deadline_ms": 0.73091545,
+   "estimate": {
+    "status": "finite",
+    "share": 0.03507666069696696,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.03501392694153835,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.035165475550815055,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.03,
+    0.04
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "fitted_p95_ms": [
+    0.23618495,
+    0.2487144,
+    0.2610595,
+    0.2733785,
+    0.28388749999999996,
+    0.29694655000000003,
+    0.48730285,
+    0.96717065,
+    4.420021,
+    6.0172968,
+    7.02554475,
+    8.73748185,
+    9.8110869,
+    11.24125515,
+    12.83723865
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.0,
+   "deadline_ms": 0.23088871999999996,
+   "estimate": {
+    "status": "below_grid",
+    "share": null,
+    "boundary": 0.0
+   },
+   "ci95": [
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    },
+    {
+     "status": "below_grid",
+     "share": null,
+     "boundary": 0.0
+    }
+   ],
+   "measured_knot_bracket": null,
+   "raw_bracket_straddles": null,
+   "bootstrap_below_grid": 997,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 3,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "fitted_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.05,
+   "deadline_ms": 0.28088872,
+   "estimate": {
+    "status": "finite",
+    "share": 0.020088949248522548,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.007570925416816001,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.021604872895172773,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.02,
+    0.025
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "fitted_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "chains": 8448,
+   "chain_length": 256,
+   "gpu_uuid": "GPU-3a70194c-cae0-bef6-a953-45a9f030b502",
+   "source_state_sha256": "48f0666d83ccf99bc7da55c6b4b520c7ece8f72f9dc3fede511ba329ac368228",
+   "slack_ms": 0.5,
+   "deadline_ms": 0.7308887199999999,
+   "estimate": {
+    "status": "finite",
+    "share": 0.045538220488958274,
+    "boundary": null
+   },
+   "ci95": [
+    {
+     "status": "finite",
+     "share": 0.04549889178112384,
+     "boundary": null
+    },
+    {
+     "status": "finite",
+     "share": 0.04566679322750409,
+     "boundary": null
+    }
+   ],
+   "measured_knot_bracket": [
+    0.04,
+    0.1
+   ],
+   "raw_bracket_straddles": true,
+   "bootstrap_below_grid": 0,
+   "bootstrap_above_grid": 0,
+   "bootstrap_finite": 1000,
+   "method": "equal-weight isotonic LS + adjacent-knot linear interpolation",
+   "shares": [
+    0.0,
+    0.005,
+    0.01,
+    0.015,
+    0.02,
+    0.025,
+    0.03,
+    0.04,
+    0.1,
+    0.125,
+    0.15,
+    0.175,
+    0.2,
+    0.225,
+    0.25
+   ],
+   "best_layout_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "fitted_p95_ms": [
+    0.23671255,
+    0.2481748,
+    0.2677799499999998,
+    0.27232965000000003,
+    0.28061855,
+    0.29580529999999994,
+    0.30286035,
+    0.3962248,
+    4.0219084,
+    5.287319650000001,
+    6.9142443,
+    8.38243535,
+    9.8968814,
+    11.508739799999999,
+    13.453613749999999
+   ],
+   "max_isotonic_adjustment_ms": 0.0,
+   "source_run_id": "20261205_H100_masked-partial-dense-latency"
+  }
+ ],
+ "reference_sha256": {
+  "results/20261205_H100_masked-partial-above-one-percent.json": "9694427fabb14a387ca2bb13da95665211c9972b5f82b35ff0d3ebc9353eb62e"
+ },
+ "reference_comparisons": [
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.0,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.0008466236504968078,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.0036331262776114585,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.005716691919218718,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.0,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.010376352650281471,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.010565395699996542,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.012266783147432177,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.0,
+   "reference_bracket": [
+    0.01,
+    0.02
+   ],
+   "estimate": 0.005009639056944816,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.01,
+    0.02
+   ],
+   "estimate": 0.005327191716702382,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.01,
+    0.02
+   ],
+   "estimate": 0.00779760591593572,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.0,
+   "reference_bracket": [
+    0.0,
+    0.01
+   ],
+   "estimate": 0.005844375605033882,
+   "outside_reference_bracket": false
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.01,
+    0.02
+   ],
+   "estimate": 0.006288437169729209,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "bandwidth",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.01,
+    0.02
+   ],
+   "estimate": 0.008342023907788692,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.02063009074605601,
+   "outside_reference_bracket": false
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.1,
+    0.25
+   ],
+   "estimate": 0.07999305960944572,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.0221176325507825,
+   "outside_reference_bracket": false
+  },
+  {
+   "state_kind": "kv",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.1,
+    0.25
+   ],
+   "estimate": 0.08553439612825299,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.018585950137976988,
+   "outside_reference_bracket": true
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 0,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.03,
+    0.05
+   ],
+   "estimate": 0.03507666069696696,
+   "outside_reference_bracket": false
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.05,
+   "reference_bracket": [
+    0.02,
+    0.03
+   ],
+   "estimate": 0.020088949248522548,
+   "outside_reference_bracket": false
+  },
+  {
+   "state_kind": "weights",
+   "regime": "latency",
+   "mask_rounds": 1,
+   "slack_ms": 0.5,
+   "reference_bracket": [
+    0.03,
+    0.05
+   ],
+   "estimate": 0.045538220488958274,
+   "outside_reference_bracket": false
+  }
+ ]
+}
