@@ -192,6 +192,7 @@ def build_report(paths):
             grouped[key].append(record)
     summary = []
     no_miss_summary = []
+    common_masked_shares = {slack: None for slack in (0, 0.05, 0.5)}
     for key, records in sorted(grouped.items()):
         state, rounds, regime, chains, length, run_id = key
         run_label = run_labels[run_id]
@@ -220,6 +221,15 @@ def build_report(paths):
             else:
                 largest.append("none tested")
         summary.append(f"| {run_label} | {state} | {rounds} | {regime} | {' | '.join(largest)} |")
+        if rounds:
+            for slack in common_masked_shares:
+                qualifying_shares = {
+                    record["host_fraction"] for record in best_records
+                    if record["host_fraction"] > 0 and record["timing_ms"]["p95"] <= deadline + slack}
+                if common_masked_shares[slack] is None:
+                    common_masked_shares[slack] = qualifying_shares
+                else:
+                    common_masked_shares[slack] &= qualifying_shares
         no_miss_largest = []
         attacks = [record for record in records if record["method"] != "honest"]
         for slack in (0, 0.05, 0.5):
@@ -238,7 +248,14 @@ def build_report(paths):
     lines = lines[:method_start]
     lines += ["## Largest measured host share meeting each deadline", "",
               "D is the fastest measured all-GPU p99 at that state, regime and mask round. "
-              "A share qualifies when its best tested layout has attack p95 ≤ the stated deadline.", "",
+              "A share qualifies when its best tested layout has attack p95 ≤ the stated deadline.", ""]
+    lines += ["**Largest common positive share passing across every measured masked case shown here:**", ""]
+    for slack, shares in common_masked_shares.items():
+        largest_common = "none"
+        if shares:
+            largest_common = f"{100 * max(shares):g}%"
+        lines.append(f"- D + {slack:g} ms: **{largest_common}**.")
+    lines += ["",
               "| run | state | R | regime | D | D+0.05 ms | D+0.5 ms |",
               "|---|---|---:|---|---:|---:|---:|", *summary, "",
               "“Largest measured” is limited to this grid, not an interpolated boundary or a claim "

@@ -124,6 +124,8 @@ def test_report_distinguishes_independent_repeats(tmp_path):
     assert "| run 1 | kv |" in report
     assert "| run 2 | kv |" in report
     assert "pooled with the first run" in report
+    assert "D + 0.05 ms: **none**" in report
+    assert "D + 0.5 ms: **0.1%**" in report
 
 
 @pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])
