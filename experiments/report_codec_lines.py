@@ -262,6 +262,8 @@ def main():
         "",
         "Generated from the saved experiment and the corresponding audited full-sweep archive.",
         "Only unmasked state is tested; this does not change the masked headline.",
+        "The isolated runner fixes the previous Modal startup import failure and returns JSON rather "
+        "than requiring local PyTorch to deserialize the result.",
         "The same-device baseline covers the old scalar, cooperative, split and tuned hybrid compression "
         "attacks, not every possible attack. The archived all-attack edge is shown separately, because it "
         "comes from other physical GPUs and a different run.",
