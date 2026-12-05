@@ -352,7 +352,7 @@ def main(argv=None):
                  ("item_bytes", a.item_bytes), ("mask_seed", a.mask_seed),
                  ("lengths", a.lengths and [int(v) for v in a.lengths.split(",")]),
                  ("mask_rounds", a.mask_rounds is not None and [int(v) for v in a.mask_rounds.split(",") if int(v)])):
-        if v not in (None, False, ""):
+        if v is not None and v is not False and v != "":
             prof[k] = v
     if a.mask_rounds is not None and not prof.get("mask_rounds"):
         prof["mask_rounds"] = []

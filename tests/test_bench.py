@@ -245,3 +245,16 @@ def test_state_cache_tracks_microbatch_layout_and_validates_metadata(tmp_path, m
     third = bench.build_state("kv", different, None)
     assert third[1]["state_cache"] == "miss"
     assert len(builds) == 2
+
+
+def test_cli_accepts_zero_mask_seed(tmp_path, monkeypatch):
+    captured = {}
+
+    def run_state(kind, profile, *arguments):
+        captured["mask_seed"] = profile["mask_seed"]
+
+    monkeypatch.setattr(bench, "run_state", run_state)
+    monkeypatch.setattr(bench, "collect_env", lambda *arguments: {"gpu": "CPU", "backend": "cpu"})
+    bench.main(["--profile", "cpu", "--states", "weights", "--phases", "mask",
+                "--mask-seed", "0", "--out", str(tmp_path)])
+    assert captured["mask_seed"] == 0

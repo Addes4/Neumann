@@ -230,6 +230,121 @@ def test_mask_coverage_is_checked_at_each_round():
     assert aggregate["limited_attack_coverage"]
 
 
+def test_headline_prefers_aggregate_mask_summary_but_preserves_details():
+    res = annotate(masked_result(["mask_regen_bulk", "mask_cpu_compute"]))
+    entries = res["analysis"]["mask_window"]
+    text = headline(res)
+    aggregate = next(entry for entry in entries if entry["cheat"] == "strongest_tested_attack")
+    assert aggregate["line"] in text
+    assert text.count("Mask window on") == 1
+    for entry in entries:
+        assert entry["line"] in summary(res)
+        assert entry["line"] in markdown(res)
+
+
+def test_headline_uses_legacy_mask_summaries_per_state():
+    res = annotate(masked_result(["mask_regen_bulk"]))
+    entries = res["analysis"]["mask_window"]
+    legacy = dict(entries[0], state_kind="weights", line="Legacy weights mask summary")
+    entries.append(legacy)
+    text = headline(res)
+    assert entries[1]["line"] in text
+    assert entries[0]["line"] not in text
+    assert legacy["line"] in text
+    entries.remove(entries[1])
+    text = headline(res)
+    assert entries[0]["line"] in text
+    assert legacy["line"] in text
+
+
+@pytest.fixture
+def plotted_axes(monkeypatch):
+    pytest.importorskip("matplotlib")
+    from matplotlib.axes import Axes
+
+    axes = []
+    original = Axes.legend
+
+    def capture_axes(self, *args, **kwargs):
+        axes.append(self)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Axes, "legend", capture_axes)
+    return axes
+
+
+def test_tradeoff_partial_layouts_keep_signed_extra_times(tmp_path, plotted_axes):
+    records = [record()]
+    for stride in (1, 4, 32):
+        records.extend([
+            record("partial_offload", median=0.5, freed=250, stride=stride),
+            record("partial_offload", median=1.0, freed=500, stride=stride),
+            record("partial_offload", median=2.0, freed=750, stride=stride),
+            record("partial_offload", median=9.0, freed=900, stride=stride, chain_length=512),
+        ])
+    res = annotate(result(records, config={"partial_length": 256}))
+    plots(res, tmp_path)
+    axis = next(axis for axis in plotted_axes if "extra time, ms" in axis.get_xlabel())
+    curves = [line for line in axis.lines if line.get_label().startswith("partial_offload")]
+    assert len(curves) == 3
+    assert {line.get_linestyle() for line in curves} == {"-", "-.", "--"}
+    for curve in curves:
+        assert list(curve.get_xdata()) == [-0.5, 0.0, 1.0]
+        assert list(curve.get_ydata()) == [25.0, 50.0, 75.0]
+    assert any("/s4 (4-lane cooperative)" in curve.get_label() for curve in curves)
+    assert axis.get_xscale() == "symlog"
+    assert axis.xaxis.get_transform().linthresh == 1e-3
+    zero_line = next(line for line in axis.lines if line.get_label() == "zero extra time")
+    assert list(zero_line.get_xdata()) == [0, 0]
+    assert "negative = faster" in axis.get_xlabel()
+    assert axis.get_xlim()[0] < -0.5
+
+
+@pytest.mark.parametrize("method", ["compress_cooperative", "hybrid_compress_cooperative", "compress_perread"])
+def test_tradeoff_scatter_uses_fastest_layout_per_state_and_chains(method, tmp_path, plotted_axes):
+    records = []
+    for state in ("kv", "weights"):
+        for chains in (1280, 2560):
+            attributes = {"state_kind": state, "chains": chains}
+            records.extend([
+                record(**attributes),
+                record(method, median=0.5, freed=500, stride=4, **attributes),
+                record(method, median=0.1, freed=500, stride=4, chain_length=512, **attributes),
+                record(method, median=0.05, freed=500, stride=4, y_matches_honest=False, **attributes),
+            ])
+            if method == "compress_perread":
+                records.extend([
+                    record(method, median=2.0, freed=500, stride=1, **attributes),
+                    record(method, median=3.0, freed=500, stride=32, **attributes),
+                ])
+    res = annotate(result(records, config={"partial_length": 256}))
+    plots(res, tmp_path)
+    axes = [axis for axis in plotted_axes if "extra time, ms" in axis.get_xlabel()]
+    assert len(axes) == 2
+    for axis in axes:
+        points = [point for point in axis.collections if point.get_label().startswith(method)]
+        assert {point.get_label() for point in points} == {
+            f"{method} C=1280 /s4", f"{method} C=2560 /s4",
+        }
+        assert len(points) == 2
+        for point in points:
+            assert point.get_offsets().tolist() == [[-0.5, 50.0]]
+        assert axis.get_xlim()[0] < -0.5
+
+
+def test_window_plot_does_not_mislabel_p95_fallback(tmp_path, plotted_axes):
+    baseline = record()
+    baseline["timing_ms"]["n"] = 30
+    cheat = record("compress_perread", median=3.0, edge=4.0, freed=500)
+    res = annotate(result([baseline, cheat], config={"partial_length": 256}))
+    assert res["analysis"]["windows"][0]["honest_edge_stat"] == "p95"
+    plots(res, tmp_path)
+    axis = next(axis for axis in plotted_axes if axis.get_xlabel().startswith("chain length"))
+    labels = [collection.get_label() for collection in axis.collections]
+    assert "window: honest tail edge .. fastest cheat p5" in labels
+    assert not any("p99" in label for label in labels)
+
+
 def test_mask_tables_and_plots_discover_new_methods(tmp_path, monkeypatch):
     pytest.importorskip("matplotlib")
     from matplotlib.axes import Axes

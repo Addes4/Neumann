@@ -3,7 +3,7 @@
 A benchmark for the **memory-state challenge** that the Verifiable Compute Foundation (VCF) proposes for
 checking what datacenter GPUs hold: the prover claims a GPU holds state *x* (model weights or a KV cache), the
 verifier sends a nonce, and the prover must return *y = f(x, nonce)* before a deadline. *f* is a set of chains
-of dependent random reads over *x*, so it is only fast if *x* really sits in GPU memory.
+of dependent random reads over *x*, intended to make offloading or compression costly.
 
 We measure, on real model state, **how much GPU memory a cheater can free and how much extra response time that
 costs**, and turn it into an **observed** deadline window per GPU, state type and challenge length.
@@ -25,7 +25,7 @@ Do not use the historical window estimates as a deployment guarantee.
 | **State** | Real model state in its native bytes (bf16 stays bf16, also on a T4): the **KV cache** from running wikitext-2 through Qwen2.5, and the **weights** of the same model. Never synthetic, tiled or re-encoded. Sizes are far above the GPU's L2 cache. |
 | **Response time** | Host wall clock, from having the nonce to having *y* in host memory: launch, kernel, 8-byte copy. The same clock for every method. |
 | **Honest prover** | One kernel, the whole chain in registers, L2-only loads, no per-step launches, in two thread layouts: one thread per chain, and four lanes per chain that fetch each 64-byte line as one coalesced request. At every point the faster layout is the honest baseline. Its fixed overhead (L = 0) is reported. It is compared with a random-read calibration kernel. |
-| **Cheaters** | Offload (naive per-step round trip, zero-copy reads of host RAM, bulk swap-in, host CPU computes *f*), compression (per-read GPU decode, bulk decode), hybrid CPU+GPU chain split, partial cheating (three families, two warp layouts), recompute of the KV cache, and against a masked state, bulk and per-read mask regeneration. Every cheater must return exactly the honest *y*. |
+| **Cheaters** | Offload (naive per-step round trip, zero-copy host reads, bulk swap-in, CPU computes *f*), compression (scalar/cooperative per-read decode, zero-prefix wrapper, bulk decode), CPU+GPU hybrids, partial cheating, KV recompute; masked-state CPU/offload and CPU/GPU bulk or per-read regeneration. Every cheater must return exactly the honest *y*. |
 | **Window** | Deadline *D* (compute time) with honest p99 ≤ *D* < fastest tested full cheat p5. Below 100 honest samples, use p95 and label it. The verifier adds the round trip; any error in it is time a cheater can use, so we report the gap against assumed 0, 0.05 and 0.5 ms of network uncertainty. |
 
 <!-- RESULTS:PLOTS -->
@@ -61,6 +61,13 @@ and runs the same kernel. A cheater who knows the seed can keep the *raw* state 
   regenerate the mask and XOR, then run *f*. The four parts are timed separately.
 - `mask_regen_perread` (our addition, the smart version): raw state compressed on the GPU with our bf16 codec;
   each read decodes one line and regenerates the mask only for the 16 words it touches.
+- `mask_regen_cooperative`: four lanes share decoding and regeneration, using the same cooperative hash path
+  as honest. Independent mask words are advanced together; generation and streaming kernels get the same
+  optimisation.
+- `mask_regen_gpu_bulk`: keep compressed raw state on GPU; decode all, mask and challenge using a full scratch
+  buffer. This needs extra VRAM while answering.
+- **Already-masked host state:** CPU computation and zero-copy reads can retain masked bytes in host RAM
+  before the nonce. These attacks pay no challenge-time regeneration cost, regardless of R.
 
 `mask_throughput` measures how fast the GPU can generate the mask for the whole state, against the GPU's
 theoretical memory bandwidth (the rate an honest inference workload would have to unmask at).
@@ -128,7 +135,11 @@ The strongest tested cheat, not the naive implementation, sets the full-cheat ed
    cheater.
 - **Sharded runs use different physical GPUs.** Every cheater is paired with honest on the same device and
   nonce, but the headline window uses the designated honest shard and may cross devices. UUIDs, per-shard
-  configuration and drift diagnostics are retained. Small positive gaps are not robust hardware guarantees.
+   configuration and drift diagnostics are retained. Small positive gaps are not robust hardware guarantees.
+- **Host resources matter too.** CPU and offload results depend on the host CPU, worker count, NUMA placement
+  and PCIe topology. They are observations of the saved configuration, not a guarantee about every host paired
+  with that GPU. The T4 and H100 profiles also use different model/state sizes; their timings are not a
+  controlled GPU-only speedup comparison.
 - **Memory freed is a logical state budget**, not the process's observed VRAM usage: the harness also keeps
   the honest copy for checking. Bulk cheats need additional challenge-time VRAM, reported separately, and
   their eviction cost is not timed. Host RAM and CPU work are free resources in this threat model.
@@ -148,13 +159,15 @@ modal run --detach modal_app.py::sweep --quick --no-latest
 modal run --detach modal_app.py::sweep --tag full
 modal run --detach modal_app.py::sweep --gpu H100 --profile h100 --memory 196608 --cpu 16 --no-latest
 modal run modal_app.py::pull --group <group> --no-latest
-python -m neumann.audit results/shards/<group>/*.json
+python -m neumann.audit results/shards/<group>/*.json  # discovers the launch manifest
 python -m neumann.report results/latest.json     # plots + summary; --markdown prints the tables, --readme fills README.md
 ```
 
 Colab: open [colab.ipynb](colab.ipynb) on a T4 runtime.
 Quick results validate code paths, not headline performance. Run the CPU tests and CPU benchmark before
 GPU quick validation, and only then run full-size measurements. Use `--only <shard,...>` for repairs.
+Only complete, compatible, eligible full T4 sweeps auto-update `latest.json`; partial, legacy, restricted,
+quick and H100 groups do not. Detailed review: [docs/FAIRNESS.md](docs/FAIRNESS.md).
 
 ## Results format
 
@@ -165,6 +178,11 @@ GPU quick validation, and only then run full-size measurements. Use `--only <sha
 `method, family, variant, state_kind, model, gpu, backend, item_bytes, state_bytes, chains, chain_length, stride,
 honest_fraction, mask_rounds, mask_throughput_GBps, mask_vs_hbm, timing_ms{median, p5, p95, p1, p99, mean, min,
 max, n}, y_matches_honest, gpu_mem_freed_bytes, gpu_mem_freed_fraction, notes`
+
+New runs also retain raw timed `samples` (nonces, answers, response and paired timings), source-state SHA-256,
+mask seed, completion state and a persisted sweep manifest. Audits reproduce saved response quantiles from
+the raw samples and check the complete planned shard set. Historical files lacking these fields remain
+explicitly legacy/unknown; they are not silently certified complete.
 
 ## Layout
 

@@ -84,3 +84,12 @@ tests/         reference vs compiled kernel, codec round trip.
 - **State identity**: new runs hash the native source-state bytes with SHA-256, outside the timed region, rather
   than assuming that matching model/configuration proves byte identity across processes. Masked challenges
   retain the source-state hash and identify their mask parameters separately.
+- **Full-run integrity**: persist the planned shard set before GPU launch. Publication requires matching
+  states/configuration, completed statuses, full record coverage and correctness. Legacy or restricted
+  groups stay available but cannot silently become the front-end headline.
+- **Auditable samples**: retain timed nonces, answers, response/paired timings and match flags; preparation,
+  rewarm, formatting and persistence remain outside response timing. Audit the saved quantiles against
+  these samples.
+- **Mask ILP**: advance four independent mask words together in one rounds loop. Use the same helper for
+  the cooperative attacker and generation, bulk masking and streaming unmask, rather than optimising
+  only one side of the comparison. Preserve scalar reference code and test tails/index wrapping.

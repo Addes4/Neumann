@@ -373,7 +373,7 @@ def plots(res: dict, out_dir) -> list[Path]:
             if ww:
                 ax.fill_between([w["chain_length"] for w in ww], [w["honest_edge_ms"] for w in ww],
                                 [w["best_full_cheat_p5_ms"] for w in ww], color="#2ca02c", alpha=0.18,
-                                label="window: honest p99 .. fastest cheat p5")
+                                label="window: honest tail edge .. fastest cheat p5")
             reg = next((r.get("regime") for r in sel if r.get("regime")), None)
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
@@ -397,23 +397,32 @@ def plots(res: dict, out_dir) -> list[Path]:
         ax = axes[0][i]
         for C in chains:
             for fam, color in fams:
-                for s, ls in ((1, "-"), (32, "--")):
+                for s, ls, layout in ((1, "-", "1 chain/thread"), (4, "-.", "4-lane cooperative"),
+                                      (32, "--", "1 chain/warp")):
                     pts = sorted((r for r in sweep if r["state_kind"] == kind and r["chains"] == C and r["method"] == fam
-                                  and r["stride"] == s and "extra_ms_vs_honest" in r), key=lambda r: r["gpu_mem_freed_fraction"])
+                                  and r["chain_length"] == L and r["stride"] == s
+                                  and "extra_ms_vs_honest" in r), key=lambda r: r["gpu_mem_freed_fraction"])
                     if not pts:
                         continue
-                    ax.plot([max(r["extra_ms_vs_honest"]["median"], 1e-4) for r in pts],
-                            [100 * r["gpu_mem_freed_fraction"] for r in pts], ls, marker="o", color=color,
-                            alpha=1.0 if C == chains[0] else 0.5, ms=4,
-                            label=f"{fam} C={C} {'1 chain/thread' if s == 1 else '1 chain/warp'}")
+                    ax.plot([r["extra_ms_vs_honest"]["median"] for r in pts],
+                             [100 * r["gpu_mem_freed_fraction"] for r in pts], ls, marker="o", color=color,
+                             alpha=1.0 if C == chains[0] else 0.5, ms=4,
+                             label=f"{fam} C={C} /s{s} ({layout})")
+            best = {}
             for r in sweep:
-                if (r["state_kind"] == kind and r["chains"] == C and r["chain_length"] == L and r["stride"] == 1
+                if (r["state_kind"] == kind and r["chains"] == C and r["chain_length"] == L
                         and r["method"] in STYLE and r["method"] != "honest" and "extra_ms_vs_honest" in r):
-                    color, marker = STYLE[r["method"]]
-                    ax.scatter(max(r["extra_ms_vs_honest"]["median"], 1e-4), 100 * r["gpu_mem_freed_fraction"],
-                               color=color, marker=marker, s=40, zorder=3, label=f"{r['method']} C={C}")
-        ax.set_xscale("log")
-        ax.set_xlabel(f"extra response time vs honest, ms (cheater median - fastest honest median, L={L})")
+                    method = r["method"]
+                    if method not in best or r["timing_ms"]["median"] < best[method]["timing_ms"]["median"]:
+                        best[method] = r
+            for r in best.values():
+                color, marker = STYLE[r["method"]]
+                ax.scatter(r["extra_ms_vs_honest"]["median"], 100 * r["gpu_mem_freed_fraction"],
+                           color=color, marker=marker, s=40, zorder=3,
+                           label=f"{r['method']} C={C} /s{r['stride']}")
+        ax.set_xscale("symlog", linthresh=1e-3)
+        ax.axvline(0, color="#222222", ls=":", lw=1, label="zero extra time")
+        ax.set_xlabel(f"extra time, ms (cheater median − fastest honest median; negative = faster; L={L})")
         ax.set_ylabel("GPU memory freed, % of state")
         ax.set_title(f"{gpu}: {kind} state, measured cheater trade-off", fontsize=10)
         ax.grid(True, which="both", alpha=0.25)
@@ -644,7 +653,11 @@ def headline(res: dict) -> str:
                        f"{w['best_full_cheat_p5_ms']:.3f} ms, {w['window_ratio']:.1f}x honest. "
                        + (f"Shortest chain with a window at {RTT_MS} ms network uncertainty: L = {minL}." if minL else
                           f"No chain length we measured has a window at {RTT_MS} ms network uncertainty."))
-    for m in a.get("mask_window", []):
+    mask_summaries = a.get("mask_window", [])
+    aggregate_states = {m["state_kind"] for m in mask_summaries if m.get("cheat") == "strongest_tested_attack"}
+    for m in mask_summaries:
+        if m["state_kind"] in aggregate_states and m.get("cheat") != "strongest_tested_attack":
+            continue
         out.append(f"- {m['line']}")
     out += ["", "These are measured attack costs, not security lower bounds. A better cheater may be faster; "
             "the observed separating windows apply only to the attacks tested."]
