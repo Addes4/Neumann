@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "experimental": true,
+  "latest_eligible": false,
+  "run_id": "20261205T102310643291Z_codec-lines_weights",
+  "created_utc": "2026-12-05T10:23:10.643291+00:00",
+  "quick": true,
+  "profile": "t4-cached-experimental",
+  "phases": [
+    "sweep"
+  ],
+  "run_status": "completed",
+  "requested_states": [
+    "weights"
+  ],
+  "source_commit": "e616187b314bd7bdabdb777b186c24864c334804",
+  "source_file_sha256": {
+    "neumann/codec_lines.py": "60284772e8c9ffb184752989e35ca9615ed3b22d3dc715ecc130c9b116e9d278",
+    "neumann/codec_lines_gpu.py": "e0b67a89b4bd39cb0f84ba22598fb70d974430e0783c96da1bc41dec6dd72280",
+    "neumann/kernels.cu": "48a264e28b400f9db4d22d1adf10c6e7670f0c727d0922efa7293a90a2f655ba",
+    "neumann/backend.py": "91717cc299c7190065f27cd270b686a3867740c9fdcaa46064131ca97b6ea318",
+    "neumann/codec.py": "7d261c2f73205271455466dad379d5eb3aa2a96665c86c763e12b73a321ac204",
+    "neumann/methods.py": "28366cdd412f571331b23fd2b684199249200c57a482fb172b0d1b525015a7e5",
+    "neumann/bench.py": "5281b54aaeaae6ea256b4748716aeab574025ae0db28b3c0539f3c768a9c7998",
+    "neumann/ref.py": "200da90f4bfc066937470b855e56ec6ee53de8e47faaca21addaba11962cde08",
+    "experiments/codec_lines_app.py": "56a1e649c07b1084f1ad8f517357d0730febc343d328f40658c649720e5fc506",
+    "tests/test_codec_lines_gpu.py": "491bc19efe45c36affdceb6c4a722d50865456a278f168c831bad62aaf3e493f"
+  },
+  "env": {},
+  "config": {},
+  "states": [],
+  "compression": [],
+  "correctness": [],
+  "records": [],
+  "skipped": [],
+  "errors": [],
+  "gpu_tests": {
+    "returncode": 0,
+    "stdout": "...................................................                      [100%]\n51 passed in 12.15s\n",
+    "stderr": ""
+  }
+}
