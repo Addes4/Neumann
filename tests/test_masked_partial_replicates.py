@@ -5,10 +5,11 @@ from neumann.masked_partial_replicates import container_rows, crossing
 
 def test_crossing_interpolates_raw_points_and_flags_noise():
     shares = [0.0, 0.01, 0.02, 0.03]
-    found = crossing(shares, [2.5, 2.6, 3.6, 2.7], 3.1)
+    found = crossing(shares, [2.5, 3.6, 2.6, 3.6], 3.1)
     assert found["status"] == "finite"
-    assert np.isclose(found["share"], 0.015)
-    assert found["passes_above"] == 1
+    assert np.isclose(found["share"], 0.025)
+    assert found["isolated_fails"] == 1
+    assert found["first_fail"] == 0.01
     assert crossing(shares, [3.2, 3.3, 3.4, 3.5], 3.1)["status"] == "below_grid"
     assert crossing(shares, [2.5, 2.6, 2.7, 2.8], 3.1)["status"] == "above_grid"
 
@@ -36,3 +37,4 @@ def test_formula_knee_and_interference_on_synthetic_container():
     assert np.isclose(row["host_path_GBps"], 1000 * 100 * 64 / 0.1 / 1e9)
     assert [item["share"] for item in row["interference"]] == [0.005]
     assert row["crossings"]["0.05"]["p95"]["first_fail"] == 0.005
+    assert row["crossings"]["0.05"]["p95"]["last_pass"] == 0.0

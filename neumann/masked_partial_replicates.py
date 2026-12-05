@@ -9,12 +9,12 @@ same-GPU. The spread across containers is the point: one container's crossing is
 Per container, state and mask rounds:
 - D is the best honest p99 on that GPU. A share passes a deadline D + slack when the cheater's p95 is at or
   below it (the median criterion is reported next to it).
-- crossing: linear interpolation of p95 between the last passing share and the first failing share (raw
-  points, no smoothing). `passes_above_first_fail` counts shares above the first failure that pass again,
-  which flags noise.
+- crossing: the largest share a cheater can use. Linear interpolation of p95 between the last passing share
+  and the next (failing) share, on raw points with no smoothing. Failing shares below it (isolated p95 spikes)
+  are counted as `isolated_fails`, which flags noise; `first_fail` keeps the conservative reading.
 - bandwidth regime only: a straight line through the points that are clearly host-bound (median more than
-  0.3 ms over the honest median, shares up to 4%) gives the host-path speed in GB/s, and the formula
-  knee = honest time x host speed / bytes read per challenge.
+  0.3 ms over the honest median, shares up to 4%) gives the host-path speed in GB/s and the fitted knee,
+  where that line meets the honest median. It describes the curve; it is not an independent prediction.
 """
 
 import argparse
@@ -36,17 +36,25 @@ def gpu_model(result):
 
 
 def crossing(shares, values, deadline):
-    first_fail = next((i for i, value in enumerate(values) if value > deadline), None)
-    if first_fail is None:
-        return dict(status="above_grid", share=None, last_pass=shares[-1], first_fail=None, passes_above=0)
-    if first_fail == 0:
-        return dict(status="below_grid", share=None, last_pass=None, first_fail=shares[0], passes_above=0)
-    lower, upper = first_fail - 1, first_fail
+    """The largest share a cheater can use: interpolate between the last passing share and the next one.
+
+    A single slow point below it (an isolated p95 spike) does not stop a cheater from using a larger share, so it
+    is counted in `isolated_fails` instead of ending the search. `first_fail` is the conservative reading."""
+    passing = [i for i, value in enumerate(values) if value <= deadline]
+    first_fail = next((shares[i] for i, value in enumerate(values) if value > deadline), None)
+    if not passing:
+        return dict(status="below_grid", share=None, last_pass=None, next_fail=shares[0], first_fail=first_fail,
+                    isolated_fails=0)
+    lower = passing[-1]
+    isolated = sum(value > deadline for value in values[:lower])
+    if lower == len(values) - 1:
+        return dict(status="above_grid", share=None, last_pass=shares[lower], next_fail=None, first_fail=first_fail,
+                    isolated_fails=int(isolated))
+    upper = lower + 1
     fraction = (deadline - values[lower]) / (values[upper] - values[lower])
     share = shares[lower] + fraction * (shares[upper] - shares[lower])
-    passes_above = sum(value <= deadline for value in values[first_fail + 1:])
-    return dict(status="finite", share=float(share), last_pass=shares[lower], first_fail=shares[upper],
-                passes_above=int(passes_above))
+    return dict(status="finite", share=float(share), last_pass=shares[lower], next_fail=shares[upper],
+                first_fail=first_fail, isolated_fails=int(isolated))
 
 
 def container_rows(result, path):
@@ -134,7 +142,7 @@ def summarize(rows):
                     criterion=criterion, containers=len(case_rows), finite=len(finite),
                     below_grid=sum(item["status"] == "below_grid" for item in found),
                     above_grid=sum(item["status"] == "above_grid" for item in found),
-                    noisy=sum(item["passes_above"] > 0 for item in found),
+                    noisy=sum(item["isolated_fails"] > 0 for item in found),
                     min=min(finite) if finite else None, median=float(np.median(finite)) if finite else None,
                     max=max(finite) if finite else None, all=finite))
     return summary
@@ -150,9 +158,25 @@ def render(analysis):
              f"Containers: {len({row['source'] for row in rows})} result files from "
              f"{len({row['gpu_uuid'] for row in rows})} GPUs. Each GPU measured KV and weights itself, with its own "
              "honest baseline D (best honest p99). Shares ran in shuffled order. A share passes when the cheater's "
-             "p95 is at or below D + slack. The crossing interpolates between the last passing and first failing "
-             "raw points. Nothing is pooled across GPUs.", "",
-             "### Spread of the crossing (p95 criterion)", "",
+             "p95 is at or below D + slack. The crossing is the largest share a cheater can use: it interpolates "
+             "between the last passing share and the next one, on raw points. Nothing is pooled across GPUs.", "",
+             "### Headline", ""]
+    for model in sorted({row["gpu_model"] for row in rows}):
+        gpus = {row["gpu_uuid"] for row in rows if row["gpu_model"] == model}
+        parts = []
+        for slack in SLACKS:
+            found = [row["crossings"][f"{slack:g}"]["p95"] for row in rows if row["gpu_model"] == model]
+            finite = [item["share"] for item in found if item["status"] == "finite"]
+            above = sum(item["status"] == "above_grid" for item in found)
+            below = sum(item["status"] == "below_grid" for item in found)
+            text = f"D+{slack:g} ms: {pct(min(finite))} to {pct(max(finite))}" if finite else f"D+{slack:g} ms: none finite"
+            if above:
+                text += f" ({above} of {len(found)} cases pass the whole grid)"
+            if below:
+                text += f" ({below} of {len(found)} cases fail even with nothing offloaded)"
+            parts.append(text)
+        lines.append(f"- **{model}**, {len(gpus)} GPUs, every state, regime and R: " + "; ".join(parts) + ".")
+    lines += ["", "### Spread of the crossing (p95 criterion)", "",
              "| GPU | state | regime | R | deadline | containers | min | median | max | noisy |",
              "|---|---|---|---:|---|---:|---:|---:|---:|---:|"]
     for item in summary:
@@ -164,12 +188,31 @@ def render(analysis):
         lines.append(f"| {item['gpu_model']} | {item['state_kind']} | {item['regime']} | {item['mask_rounds']} "
                      f"| D+{item['slack_ms']:g} ms | {item['finite']}/{item['containers']}{extra} | {pct(item['min'])} "
                      f"| {pct(item['median'])} | {pct(item['max'])} | {item['noisy']} |")
-    lines += ["", "“noisy” counts containers where a share above the first failing one passes again.", "",
-              "### Host-path speed and the formula (bandwidth regime, R = 1)", "",
-              "knee = honest time × host-path speed / bytes read per challenge = host-path speed / effective HBM "
-              "speed. Host-path speed comes from the slope of the host-bound points; bulk H2D is a separate "
-              "pinned-copy probe in the same container.", "",
-              "| GPU | cloud | CPU | state | bulk H2D GB/s | host-path GB/s | effective HBM GB/s | formula knee "
+    lines += ["", "“noisy” counts containers with at least one isolated failing share below the crossing (a p95 spike); "
+              "containers counts result files, and a GPU that ran twice counts twice.", ""]
+    repeats = defaultdict(list)
+    for row in rows:
+        if row["regime"] == "bandwidth" and row["mask_rounds"] == 1:
+            repeats[(row["gpu_uuid"], row["state_kind"])].append(row)
+    repeats = {key: value for key, value in repeats.items() if len(value) > 1}
+    if repeats:
+        lines += ["### Same GPU, measured twice (bandwidth regime, R = 1, D+0.05 ms)", "",
+                  "Modal reused some GPUs for later replicates, which tests repeatability on one machine.", "",
+                  "| GPU | state | runs | crossings |", "|---|---|---:|---|"]
+        for (uuid, kind), value in sorted(repeats.items()):
+            crossings = ", ".join(pct(row["crossings"]["0.05"]["p95"]["share"]) for row in value)
+            lines.append(f"| {value[0]['gpu_model']} {uuid[-8:]} | {kind} | {len(value)} | {crossings} |")
+        lines.append("")
+    lines += [
+              "### Host-path speed and the knee (bandwidth regime, R = 1)", "",
+              "Model: response time stays flat while host reads hide behind GPU-memory reads, then rises in a "
+              "straight line. A line through the host-bound points (shares up to 4%) gives the host-path speed "
+              "(from its slope) and the fitted knee (where it meets the honest median). The fit uses the same "
+              "timings as the crossing, so it describes each GPU's curve; it is not an independent prediction. "
+              "Bulk H2D, a separate pinned-copy probe in the same container, does not separate the slow and fast "
+              "machines. For KV the knee is close to host-path speed / effective HBM speed; for weights the line is "
+              "steeper but starts later, so that simple ratio does not hold for weights.", "",
+              "| GPU | cloud | CPU | state | bulk H2D GB/s | host-path GB/s | effective HBM GB/s | fitted knee "
               "| measured crossing D+0.05 (p95) |", "|---|---|---|---|---:|---:|---:|---:|---:|"]
     for row in rows:
         if row["regime"] != "bandwidth" or row["mask_rounds"] != 1:
@@ -194,6 +237,21 @@ def render(analysis):
                          f"| {row['mask_rounds']} | {pct(item['share'])} | {100 * item['slow_fraction']:.0f}% "
                          f"| {100 * item['paired_honest_slow_fraction']:.0f}% | {item['median_ms']:.2f} ms "
                          f"| {item['p95_ms']:.2f} ms |")
+    else:
+        lines.append("None found.")
+    lines.append("")
+    tails = [row for row in rows if row["honest_p99_ms"] > 1.2 * row["honest_median_ms"]]
+    lines += ["### Slow honest tail", "",
+              "D is the honest p99, so a few slow honest runs loosen the deadline and give the cheater room. Cases "
+              "where the honest p99 is more than 20% above the honest median:", ""]
+    if tails:
+        lines += ["| GPU | state | regime | R | honest median | honest p99 = D | crossing D+0.05 |",
+                  "|---|---|---|---:|---:|---:|---:|"]
+        for row in tails:
+            cross = row["crossings"]["0.05"]["p95"]
+            lines.append(f"| {row['gpu_model']} {row['gpu_uuid'][-8:]} | {row['state_kind']} | {row['regime']} "
+                         f"| {row['mask_rounds']} | {row['honest_median_ms']:.3f} ms | {row['honest_p99_ms']:.3f} ms "
+                         f"| {pct(cross['share']) if cross['status'] == 'finite' else cross['status']} |")
     else:
         lines.append("None found.")
     lines.append("")

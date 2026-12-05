@@ -190,7 +190,7 @@ def audit_result(result):
                         assert abs(record["gpu_mem_freed_fraction"] - share) <= 1 / state["n_items"]
 
 
-def build_report(paths, limits=None):
+def build_report(paths, limits=None, replicates=None):
     results = [json.loads(path.read_text()) for path in paths]
     run_labels = {result["run_id"]: f"run {index + 1}" for index, result in enumerate(results)}
     for result in results:
@@ -202,7 +202,24 @@ def build_report(paths, limits=None):
             "the zero-share control and the two key positive shares with more samples; it is not "
             "pooled with the first run or selected as a replacement for less favourable measurements. "
             "Run 3, when present, extends the grid above the original endpoint without pooling runs.")
-    lines = ["# Masked partial offload at small shares", "", "Result files:"]
+    lines = ["# Masked partial offload at small shares", ""]
+    if replicates is not None:
+        from neumann.masked_partial_replicates import render
+
+        lines += [
+            "**Read this first.** The earlier runs below measured KV and weights on different single GPUs, so their "
+            "crossings mix up the state with the machine. An independent review found that the host-path speed, "
+            "and with it the crossing, differs between H100 machines, and that a burst of host-side interference "
+            "inflated the KV R=0 rows of the dense bandwidth run. The section below supersedes the single-GPU "
+            "estimates: it measures the same grid on separate GPUs, with KV and weights on one GPU each, shuffled "
+            "share order, and no smoothing. In the older sections, the D+0 rows carry no information, because the "
+            "zero-share control already misses that deadline in several cases.", "",
+            f"Generated analysis: `{replicates['_artifact_path']}` (SHA-256 `{replicates['_artifact_sha256']}`).", ""]
+        lines += ["#" + line if line.startswith("#") else line for line in render(replicates)]
+        lines += [f"Regenerate it with `python -m neumann.masked_partial_replicates "
+                  f"results/masked-partial-replicates/*/*/*.json --out {replicates['_artifact_path']}`.", "",
+                  "# Earlier single-GPU runs", ""]
+    lines += ["Result files:"]
     for path, result in zip(paths, results, strict=True):
         lines.append(f"- **{run_labels[result['run_id']]}:** `{path}` "
                      f"(SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
@@ -412,6 +429,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("docs/masked-partial-report.md"))
     parser.add_argument("--bundle", type=Path, help="also package matching state runs into one new standard JSON")
     parser.add_argument("--limits", type=Path, help="prepend generated dense-grid crossing estimates")
+    parser.add_argument("--replicates", type=Path, help="prepend the cross-GPU replicate analysis")
     arguments = parser.parse_args()
     paths = arguments.results
     if arguments.bundle:
@@ -421,7 +439,12 @@ def main():
         limits = json.loads(arguments.limits.read_text())
         limits["_artifact_path"] = str(arguments.limits)
         limits["_artifact_sha256"] = hashlib.sha256(arguments.limits.read_bytes()).hexdigest()
-    report = build_report(paths, limits)
+    replicates = None
+    if arguments.replicates:
+        replicates = json.loads(arguments.replicates.read_text())
+        replicates["_artifact_path"] = str(arguments.replicates)
+        replicates["_artifact_sha256"] = hashlib.sha256(arguments.replicates.read_bytes()).hexdigest()
+    report = build_report(paths, limits, replicates)
     arguments.out.write_text(report)
     print("audits passed; wrote", arguments.out)
 

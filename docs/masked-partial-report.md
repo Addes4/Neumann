@@ -1,5 +1,141 @@
 # Masked partial offload at small shares
 
+**Read this first.** The earlier runs below measured KV and weights on different single GPUs, so their crossings mix up the state with the machine. An independent review found that the host-path speed, and with it the crossing, differs between H100 machines, and that a burst of host-side interference inflated the KV R=0 rows of the dense bandwidth run. The section below supersedes the single-GPU estimates: it measures the same grid on separate GPUs, with KV and weights on one GPU each, shuffled share order, and no smoothing. In the older sections, the D+0 rows carry no information, because the zero-share control already misses that deadline in several cases.
+
+Generated analysis: `results/analysis/20261205_masked-partial-replicates.json` (SHA-256 `ee3c064642e314dc19aa796237090a24ad22f34f07284426c0062b2a98a0b261`).
+
+### Offload limit across separate GPUs
+
+Containers: 24 result files from 10 GPUs. Each GPU measured KV and weights itself, with its own honest baseline D (best honest p99). Shares ran in shuffled order. A share passes when the cheater's p95 is at or below D + slack. The crossing is the largest share a cheater can use: it interpolates between the last passing share and the next one, on raw points. Nothing is pooled across GPUs.
+
+#### Headline
+
+- **B200**, 2 GPUs, every state, regime and R: D+0.05 ms: 0.40% to 9.31% (1 of 16 cases fail even with nothing offloaded); D+0.5 ms: 1.83% to 8.50% (4 of 16 cases pass the whole grid).
+- **H100**, 6 GPUs, every state, regime and R: D+0.05 ms: 0.80% to 3.17%; D+0.5 ms: 1.09% to 8.34% (12 of 64 cases pass the whole grid).
+- **H200**, 2 GPUs, every state, regime and R: D+0.05 ms: 1.05% to 2.57%; D+0.5 ms: 2.29% to 4.82% (4 of 16 cases pass the whole grid).
+
+#### Spread of the crossing (p95 criterion)
+
+| GPU | state | regime | R | deadline | containers | min | median | max | noisy |
+|---|---|---|---:|---|---:|---:|---:|---:|---:|
+| B200 | kv | bandwidth | 0 | D+0.05 ms | 1/2 (1 below grid, 0 above grid) | 0.60% | 0.60% | 0.60% | 1 |
+| B200 | kv | bandwidth | 0 | D+0.5 ms | 2/2 | 2.13% | 2.15% | 2.16% | 0 |
+| B200 | kv | bandwidth | 1 | D+0.05 ms | 2/2 | 0.40% | 0.52% | 0.64% | 2 |
+| B200 | kv | bandwidth | 1 | D+0.5 ms | 2/2 | 2.07% | 2.16% | 2.26% | 0 |
+| B200 | kv | latency | 0 | D+0.05 ms | 2/2 | 1.99% | 5.65% | 9.31% | 0 |
+| B200 | kv | latency | 0 | D+0.5 ms | 0/2 (0 below grid, 2 above grid) | — | — | — | 0 |
+| B200 | kv | latency | 1 | D+0.05 ms | 2/2 | 1.63% | 1.94% | 2.24% | 0 |
+| B200 | kv | latency | 1 | D+0.5 ms | 0/2 (0 below grid, 2 above grid) | — | — | — | 0 |
+| B200 | weights | bandwidth | 0 | D+0.05 ms | 2/2 | 1.17% | 1.34% | 1.50% | 0 |
+| B200 | weights | bandwidth | 0 | D+0.5 ms | 2/2 | 1.83% | 1.91% | 1.99% | 0 |
+| B200 | weights | bandwidth | 1 | D+0.05 ms | 2/2 | 1.52% | 1.58% | 1.65% | 1 |
+| B200 | weights | bandwidth | 1 | D+0.5 ms | 2/2 | 1.91% | 2.01% | 2.11% | 1 |
+| B200 | weights | latency | 0 | D+0.05 ms | 2/2 | 1.59% | 1.78% | 1.97% | 0 |
+| B200 | weights | latency | 0 | D+0.5 ms | 2/2 | 8.38% | 8.44% | 8.50% | 0 |
+| B200 | weights | latency | 1 | D+0.05 ms | 2/2 | 1.82% | 1.96% | 2.11% | 1 |
+| B200 | weights | latency | 1 | D+0.5 ms | 2/2 | 8.46% | 8.47% | 8.48% | 0 |
+| H100 | kv | bandwidth | 0 | D+0.05 ms | 8/8 | 0.88% | 2.38% | 2.58% | 2 |
+| H100 | kv | bandwidth | 0 | D+0.5 ms | 8/8 | 1.15% | 2.84% | 3.04% | 1 |
+| H100 | kv | bandwidth | 1 | D+0.05 ms | 8/8 | 1.00% | 2.38% | 2.54% | 0 |
+| H100 | kv | bandwidth | 1 | D+0.5 ms | 8/8 | 1.12% | 2.84% | 2.96% | 0 |
+| H100 | kv | latency | 0 | D+0.05 ms | 8/8 | 1.88% | 2.24% | 3.17% | 0 |
+| H100 | kv | latency | 0 | D+0.5 ms | 2/8 (0 below grid, 6 above grid) | 7.35% | 7.69% | 8.04% | 0 |
+| H100 | kv | latency | 1 | D+0.05 ms | 8/8 | 2.12% | 2.35% | 3.02% | 0 |
+| H100 | kv | latency | 1 | D+0.5 ms | 2/8 (0 below grid, 6 above grid) | 7.21% | 7.78% | 8.34% | 0 |
+| H100 | weights | bandwidth | 0 | D+0.05 ms | 8/8 | 0.80% | 2.09% | 2.59% | 0 |
+| H100 | weights | bandwidth | 0 | D+0.5 ms | 8/8 | 1.09% | 2.52% | 3.02% | 0 |
+| H100 | weights | bandwidth | 1 | D+0.05 ms | 8/8 | 0.93% | 2.11% | 2.72% | 0 |
+| H100 | weights | bandwidth | 1 | D+0.5 ms | 8/8 | 1.12% | 2.46% | 3.03% | 0 |
+| H100 | weights | latency | 0 | D+0.05 ms | 8/8 | 1.70% | 1.93% | 2.20% | 0 |
+| H100 | weights | latency | 0 | D+0.5 ms | 8/8 | 4.64% | 4.71% | 4.75% | 0 |
+| H100 | weights | latency | 1 | D+0.05 ms | 8/8 | 1.68% | 1.94% | 2.18% | 1 |
+| H100 | weights | latency | 1 | D+0.5 ms | 8/8 | 4.67% | 4.69% | 4.72% | 0 |
+| H200 | kv | bandwidth | 0 | D+0.05 ms | 2/2 | 2.27% | 2.31% | 2.34% | 1 |
+| H200 | kv | bandwidth | 0 | D+0.5 ms | 2/2 | 2.57% | 2.64% | 2.71% | 0 |
+| H200 | kv | bandwidth | 1 | D+0.05 ms | 2/2 | 2.28% | 2.42% | 2.57% | 0 |
+| H200 | kv | bandwidth | 1 | D+0.5 ms | 2/2 | 2.64% | 2.71% | 2.79% | 0 |
+| H200 | kv | latency | 0 | D+0.05 ms | 2/2 | 1.77% | 1.90% | 2.03% | 1 |
+| H200 | kv | latency | 0 | D+0.5 ms | 0/2 (0 below grid, 2 above grid) | — | — | — | 0 |
+| H200 | kv | latency | 1 | D+0.05 ms | 2/2 | 1.05% | 1.47% | 1.89% | 0 |
+| H200 | kv | latency | 1 | D+0.5 ms | 0/2 (0 below grid, 2 above grid) | — | — | — | 0 |
+| H200 | weights | bandwidth | 0 | D+0.05 ms | 2/2 | 1.93% | 2.12% | 2.30% | 0 |
+| H200 | weights | bandwidth | 0 | D+0.5 ms | 2/2 | 2.29% | 2.47% | 2.65% | 0 |
+| H200 | weights | bandwidth | 1 | D+0.05 ms | 2/2 | 1.89% | 1.96% | 2.03% | 0 |
+| H200 | weights | bandwidth | 1 | D+0.5 ms | 2/2 | 2.34% | 2.35% | 2.36% | 0 |
+| H200 | weights | latency | 0 | D+0.05 ms | 2/2 | 1.40% | 1.55% | 1.70% | 0 |
+| H200 | weights | latency | 0 | D+0.5 ms | 2/2 | 4.72% | 4.74% | 4.76% | 0 |
+| H200 | weights | latency | 1 | D+0.05 ms | 2/2 | 1.45% | 1.56% | 1.67% | 0 |
+| H200 | weights | latency | 1 | D+0.5 ms | 2/2 | 4.77% | 4.79% | 4.82% | 0 |
+
+“noisy” counts containers with at least one isolated failing share below the crossing (a p95 spike); containers counts result files, and a GPU that ran twice counts twice.
+
+#### Same GPU, measured twice (bandwidth regime, R = 1, D+0.05 ms)
+
+Modal reused some GPUs for later replicates, which tests repeatability on one machine.
+
+| GPU | state | runs | crossings |
+|---|---|---:|---|
+| H100 24bd54b6 | kv | 2 | 2.38%, 2.38% |
+| H100 24bd54b6 | weights | 2 | 2.12%, 2.06% |
+| H100 2b9f1fa5 | kv | 2 | 2.48%, 2.33% |
+| H100 2b9f1fa5 | weights | 2 | 2.10%, 2.15% |
+
+#### Host-path speed and the knee (bandwidth regime, R = 1)
+
+Model: response time stays flat while host reads hide behind GPU-memory reads, then rises in a straight line. A line through the host-bound points (shares up to 4%) gives the host-path speed (from its slope) and the fitted knee (where it meets the honest median). The fit uses the same timings as the crossing, so it describes each GPU's curve; it is not an independent prediction. Bulk H2D, a separate pinned-copy probe in the same container, does not separate the slow and fast machines. For KV the knee is close to host-path speed / effective HBM speed; for weights the line is steeper but starts later, so that simple ratio does not hold for weights.
+
+| GPU | cloud | CPU | state | bulk H2D GB/s | host-path GB/s | effective HBM GB/s | fitted knee | measured crossing D+0.05 (p95) |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| H100 0c51ee90 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 55.3 | 18.7 | 1716 | 0.92% | 1.05% |
+| H100 0c51ee90 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 55.3 | 18.6 | 1706 | 0.95% | 1.03% |
+| H100 24bd54b6 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 52.9 | 32.6 | 1722 | 2.52% | 2.38% |
+| H100 24bd54b6 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 52.9 | 16.7 | 1712 | 2.46% | 2.12% |
+| H100 2b9f1fa5 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 52.9 | 32.5 | 1721 | 2.51% | 2.48% |
+| H100 2b9f1fa5 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 52.9 | 18.2 | 1709 | 2.44% | 2.10% |
+| H100 b74aa732 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 51.8 | 15.5 | 1721 | 1.04% | 1.00% |
+| H100 b74aa732 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 51.8 | 13.8 | 1710 | 1.01% | 0.93% |
+| H100 dacda5b7 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 55.3 | 43.0 | 1714 | 2.43% | 2.54% |
+| H100 dacda5b7 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 55.3 | 12.0 | 1705 | 2.72% | 2.72% |
+| H100 300b9ce0 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 55.4 | 42.8 | 1715 | 2.43% | 2.51% |
+| H100 300b9ce0 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 55.4 | 13.7 | 1708 | 2.81% | 2.50% |
+| H100 24bd54b6 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 26.5 | 32.7 | 1722 | 2.51% | 2.38% |
+| H100 24bd54b6 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 26.5 | 15.1 | 1712 | 2.51% | 2.06% |
+| H100 2b9f1fa5 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | kv | 55.1 | 32.4 | 1720 | 2.52% | 2.33% |
+| H100 2b9f1fa5 | CLOUD_PROVIDER_UNSPECIFIED | GenuineIntel 6/143 | weights | 55.1 | 17.7 | 1710 | 2.42% | 2.15% |
+| H200 35f92f9f | CLOUD_PROVIDER_AWS | GenuineIntel 6/143 | kv | 55.3 | 35.0 | 1942 | 1.95% | 2.28% |
+| H200 35f92f9f | CLOUD_PROVIDER_AWS | GenuineIntel 6/143 | weights | 55.3 | 21.4 | 1938 | 1.92% | 1.89% |
+| H200 aefa8f31 | CLOUD_PROVIDER_AWS | GenuineIntel 6/143 | kv | 55.3 | 28.9 | 1866 | 2.18% | 2.57% |
+| H200 aefa8f31 | CLOUD_PROVIDER_AWS | GenuineIntel 6/143 | weights | 55.3 | 24.7 | 1902 | 1.83% | 2.03% |
+| B200 0a7de849 | CLOUD_PROVIDER_AWS | GenuineIntel 6/207 | kv | 55.2 | 36.0 | 2210 | 1.80% | 0.40% |
+| B200 0a7de849 | CLOUD_PROVIDER_AWS | GenuineIntel 6/207 | weights | 55.2 | 31.4 | 2177 | 1.57% | 1.52% |
+| B200 46c127a6 | CLOUD_PROVIDER_AWS | GenuineIntel 6/207 | kv | 55.4 | 41.3 | 2197 | 1.74% | 0.64% |
+| B200 46c127a6 | CLOUD_PROVIDER_AWS | GenuineIntel 6/207 | weights | 55.4 | 27.3 | 2163 | 1.73% | 1.65% |
+
+#### Host-side interference
+
+Points below the knee where at least 10% of cheater runs were more than 0.3 ms slower than their median while the honest runs interleaved with them on the same GPU stayed fast (at most 2% slow). These inflate p95 without a slower median.
+
+| GPU | state | regime | R | share | slow cheater runs | slow honest runs | median | p95 |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| B200 0a7de849 | weights | bandwidth | 1 | 0.75% | 16% | 0% | 2.33 ms | 3.24 ms |
+
+#### Slow honest tail
+
+D is the honest p99, so a few slow honest runs loosen the deadline and give the cheater room. Cases where the honest p99 is more than 20% above the honest median:
+
+| GPU | state | regime | R | honest median | honest p99 = D | crossing D+0.05 |
+|---|---|---|---:|---:|---:|---:|
+| H200 35f92f9f | kv | bandwidth | 0 | 2.175 ms | 2.701 ms | 2.27% |
+| H200 35f92f9f | weights | bandwidth | 0 | 2.249 ms | 2.747 ms | 2.30% |
+| H200 aefa8f31 | kv | bandwidth | 0 | 2.234 ms | 2.836 ms | 2.34% |
+| H200 aefa8f31 | kv | bandwidth | 1 | 2.373 ms | 2.965 ms | 2.57% |
+| H200 aefa8f31 | weights | bandwidth | 1 | 2.329 ms | 2.866 ms | 2.03% |
+| B200 0a7de849 | kv | latency | 0 | 0.252 ms | 0.396 ms | 9.31% |
+
+Regenerate it with `python -m neumann.masked_partial_replicates results/masked-partial-replicates/*/*/*.json --out results/analysis/20261205_masked-partial-replicates.json`.
+
+# Earlier single-GPU runs
+
 Result files:
 - **run 1:** `results/20261205_H100_masked-partial-small-shares.json` (SHA-256 `cbeb8e0b9692df11805020d82c277a68ec8dd90dd63397a8c95650df5ac80a83`)
   - Immutable source `results/masked-partial/20261205T112243_H100_masked-partial/20261205T102252Z_h100_masked-partial_kv.json` (SHA-256 `8209fe7332706bb1ef66bb05c130050f4f4ec65711648d69d32430486739133e`)
