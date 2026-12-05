@@ -170,6 +170,25 @@ def test_boundary_control_is_not_a_positive_offload():
     assert "0% (control only)" in rows[0]
 
 
+def test_boundary_uses_fastest_layout_at_each_share():
+    template = sample_result()["records"][1]
+    slow = dict(template, host_fraction=0.02, stride=1, timing_ms=stats([1.2] * 100))
+    fast = dict(template, host_fraction=0.02, stride=4, timing_ms=stats([0.9] * 100))
+    failure = dict(template, host_fraction=0.03, timing_ms=stats([1.1] * 100))
+    boundary = share_boundaries([slow, fast, failure], 1.0)
+    assert boundary["largest_pass"] == 0.02
+    assert boundary["first_fail"] == 0.03
+
+
+def test_boundary_counts_equality_as_meeting_deadline():
+    template = sample_result()["records"][1]
+    equal = dict(template, host_fraction=0.02, timing_ms=stats([1.0] * 100))
+    above = dict(template, host_fraction=0.03, timing_ms=stats([1.000001] * 100))
+    boundary = share_boundaries([equal, above], 1.0)
+    assert boundary["largest_pass"] == 0.02
+    assert boundary["first_fail"] == 0.03
+
+
 def test_run_three_boundary_summary_leads_report(tmp_path):
     paths = []
     for run_id in ("first", "repeat", "above-one-percent"):
