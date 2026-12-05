@@ -80,7 +80,7 @@ def bench_remote(args: str, commit: str = "", group: str = "", shard: str = "") 
     cmd = ["python", "-m", "neumann.bench", *shlex.split(args), "--out", str(out)]
     print(f"[{shard or 'bench'}]", " ".join(cmd), flush=True)
     try:
-        subprocess.run(cmd, cwd="/repo", env=env, check=False)
+        subprocess.run(cmd, cwd="/repo", env=env, check=True)
     finally:
         stop.set()
         cache.commit()
@@ -98,7 +98,7 @@ def _commit() -> str:
 
 def _merge(paths, out: Path, latest: bool):
     cmd = [LOCAL_PY, "-m", "neumann.merge", *map(str, paths), "--out", str(out)] + ([] if latest else ["--no-latest"])
-    subprocess.run(cmd, check=False)
+    subprocess.run(cmd, check=True)
 
 
 # One run, split by phase and method family. Every shard proves correctness first and pairs each cheater run with

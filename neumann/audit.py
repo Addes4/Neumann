@@ -103,6 +103,7 @@ def audit(result):
     wrong_answers = [record_key(record) for record in result["records"]
                      if record.get("y_matches_honest") is False]
     missing = sorted(expected - actual, key=str)
+    unfinished = result.get("run_status") not in (None, "completed")
     return {
         "run_id": result["run_id"],
         "shard": result.get("shard"),
@@ -116,7 +117,7 @@ def audit(result):
         "wrong_answers": wrong_answers,
         "honest_drift": result.get("analysis", {}).get("honest_drift"),
         "ok": bool(result["states"]) and not (
-            missing or failed_checks or wrong_answers or result.get("errors")
+            missing or failed_checks or wrong_answers or result.get("errors") or unfinished
         ),
     }
 

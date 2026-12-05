@@ -31,3 +31,13 @@ def test_complete_coverage_and_wrong_answer():
     assert audit(result)["ok"]
     records[0]["y_matches_honest"] = False
     assert not audit(result)["ok"]
+
+
+def test_running_shard_is_not_complete_even_with_all_records():
+    result = result_with_records([
+        {"method": "honest", "state_kind": "weights", "chains": 2, "chain_length": 16,
+         "stride": stride, "y_matches_honest": True}
+        for stride in (1, 4)
+    ])
+    result["run_status"] = "running"
+    assert not audit(result)["ok"]

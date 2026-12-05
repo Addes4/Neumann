@@ -27,8 +27,14 @@ The original T4 merge is `results/20261205T012518Z_Tesla-T4_t4_sharded14.json`.
 - Added explicit run completion status, and made decode/mask correctness failures block timing.
 - Added `--no-latest` to Modal sweep/pull so H100 and partial repair merges cannot replace the front-end T4
   file. Merge provenance now retains each shard's configuration and completion status.
-- Verification so far: full local test suite passed (GPU suite skipped on laptop); CPU end-to-end running.
-- Repeated honest records from partial shards still need review before generated p99 claims are reliable.
+- Verification: full local test suite passed (GPU suite skipped on laptop); CPU end-to-end
+  `logs/cpu-timing-policy/20261205T013029Z_cpu_cpu_quick.json` completed without errors, failed checks or wrong
+  answers. CPU timings are not evidence about GPU speed.
+- Report selection now chooses a designated primary honest shard per layout instead of cherry-picking a
+  duplicate physical GPU, preferring adequate sample counts. Tables label actual edge statistic and n.
+- Corrected the interpretation of attack costs in report generation: measured attacks provide upper bounds
+  on the optimal attack cost, not lower bounds/security guarantees. Historical JSON text remains historical.
+- Modal runner now propagates nonzero subprocess exits rather than silently returning incomplete files.
 - Original merge's drift diagnostics are retained in its JSON; do not treat a narrow cross-GPU gap as a guarantee.
 
 ### 2. H100 — quick pull in progress

@@ -10,7 +10,8 @@ Definitions (stated in the JSON too):
                   cheater can use. We report u = 0, 0.05 ms and the assumed 0.5 ms same-site round trip.
   cheat budget  = largest fraction of GPU memory any valid cheat frees while its p95 stays under the deadline
                   honest edge x (1 + slack) + u.
-Results are a lower bound on what cheating costs: our cheaters are simple, a better one can only be faster.
+Measured attack costs are upper bounds on the best possible attack cost, not security lower bounds:
+a better cheater may be faster.
 """
 
 import json
@@ -59,18 +60,36 @@ def is_full_cheat(r):
         r["family"] == "partial" and (r.get("honest_fraction") or 0) > 0)
 
 
+def honest_records(records):
+    """Choose one measurement per layout, not the luckiest duplicate across physical GPUs."""
+    selected = {}
+    for record in records:
+        if record["method"] != "honest":
+            continue
+        key = (*_k(record), record["stride"])
+        previous = selected.get(key)
+
+        def priority(candidate):
+            runs = candidate["timing_ms"]["n"]
+            primary = (candidate.get("shard") or "").endswith("-honest")
+            return (runs >= 100, primary, runs)
+
+        if previous is None or priority(record) > priority(previous):
+            selected[key] = record
+    return list(selected.values())
+
+
 def annotate(res: dict) -> dict:
     recs = [normalize(r) for r in res["records"]]
     gpu = res["env"].get("gpu", "?")
     provers = [r for r in recs if r["method"] not in NOT_PROVERS]
     hon, hon1 = {}, {}  # best honest layout per point; stride-1 honest (the layout cheaters are paired with)
-    for r in provers:
-        if r["method"] == "honest":
-            k = _k(r)
-            if r["stride"] == 1:
-                hon1[k] = r
-            if k not in hon or honest_edge(r)[0] < honest_edge(hon[k])[0]:
-                hon[k] = r
+    for r in honest_records(provers):
+        k = _k(r)
+        if r["stride"] == 1:
+            hon1[k] = r
+        if k not in hon or honest_edge(r)[0] < honest_edge(hon[k])[0]:
+            hon[k] = r
     base_L0 = {(k[0], k[1], k[3]): h for k, h in hon.items() if k[2] == 0}
     for r in provers:
         h = hon.get(_k(r))
@@ -237,7 +256,8 @@ def plots(res: dict, out_dir) -> list[Path]:
     import matplotlib.pyplot as plt
 
     out_dir = Path(out_dir)
-    recs = [r for r in res["records"] if r.get("y_matches_honest") is not False]
+    valid = [r for r in res["records"] if r.get("y_matches_honest") is not False]
+    recs = [r for r in valid if r["method"] != "honest"] + honest_records(valid)
     gpu = res["env"].get("gpu", "?")
     ib = res["config"].get("item_bytes", 16)
     files = []
@@ -316,7 +336,7 @@ def plots(res: dict, out_dir) -> list[Path]:
         ax.set_xscale("log")
         ax.set_xlabel(f"extra response time vs honest, ms (cheater median - fastest honest median, L={L})")
         ax.set_ylabel("GPU memory freed, % of state")
-        ax.set_title(f"{gpu}: {kind} state, cheater's trade-off (lower bound on cost)", fontsize=10)
+        ax.set_title(f"{gpu}: {kind} state, measured cheater trade-off", fontsize=10)
         ax.grid(True, which="both", alpha=0.25)
         ax.legend(fontsize=6, loc="lower right")
     fig.suptitle(f"GPU memory freed vs extra time on {gpu} ({res['run_id']})", fontsize=10)
@@ -411,14 +431,14 @@ def markdown(res: dict) -> str:
             out.append(f"| {c['state_kind']} | {c.get('mask_rounds', 0)} | {c['codec']}{' (sample)' if c.get('on_sample') else ''} | "
                        f"{c['ratio']:.3f} | {100 * c['freed_fraction']:.1f}% | {'yes' if c.get('random_access_on_gpu') else 'no'} |")
     fo = {(f["state_kind"], f["chains"]): f["honest_median_ms_at_L0"] for f in a.get("fixed_overhead", []) if not f["mask_rounds"]}
-    out += ["", f"**Deadline window on {gpu}** (honest edge = p99 of 200 runs; cheater edge = p5; gap = cheater edge − honest edge)", "",
-            "| state | chains | regime | L | honest median | honest p99 | fastest full cheat | its p5 | gap | window at 0.5 ms RTT uncertainty |",
+    out += ["", f"**Deadline window on {gpu}** (honest edge = p99 when n ≥ 100, otherwise p95; cheater edge = p5; gap = cheater edge − honest edge)", "",
+            "| state | chains | regime | L | honest median | honest edge (stat, n) | fastest full cheat | its p5 | gap | window at 0.5 ms RTT uncertainty |",
             "|---|---|---|---|---|---|---|---|---|---|"]
     for w in a.get("windows", []):
         if w["mask_rounds"] or "gap_ms" not in w:
             continue
         out.append(f"| {w['state_kind']} | {w['chains']} | {w['regime'] or ''} | {w['chain_length']} | {_f(w['honest_median_ms'])} | "
-                   f"{_f(w['honest_edge_ms'])} | {w['best_full_cheat']} ({100 * w['best_full_cheat_freed_fraction']:.0f}% freed) | "
+                    f"{_f(w['honest_edge_ms'])} ({w['honest_edge_stat']}, {w['honest_runs']}) | {w['best_full_cheat']} ({100 * w['best_full_cheat_freed_fraction']:.0f}% freed) | "
                    f"{_f(w['best_full_cheat_p5_ms'])} | {_f(w['gap_ms'])} | {'yes' if w['window_exists'][str(RTT_MS)] else 'no'}"
                    f"{' (overhead-dominated)' if w['overhead_dominated'] else ''} |")
     dr = a.get("honest_drift") or {}
@@ -473,7 +493,7 @@ def markdown(res: dict) -> str:
         out += ["", f"**Honest kernel vs the random-read ceiling on {gpu}** (ceiling = same reads with independent addresses)", "",
                 "| state | chains | L | honest reads/s | ceiling reads/s | honest / ceiling |", "|---|---|---|---|---|---|"]
         hon = {}  # fastest honest layout per point
-        for r in recs:
+        for r in honest_records(recs):
             if r["method"] == "honest" and not r.get("mask_rounds"):
                 k = (r["state_kind"], r["chains"], r["chain_length"])
                 if k not in hon or r["timing_ms"]["median"] < hon[k]["timing_ms"]["median"]:
@@ -513,7 +533,8 @@ def headline(res: dict) -> str:
                           f"No chain length we measured has a window at {RTT_MS} ms network uncertainty."))
     for m in a.get("mask_window", []):
         out.append(f"- {m['line']}")
-    out += ["", "These are lower bounds on what cheating costs: our cheaters are simple, a better one can only be faster."]
+    out += ["", "These are measured attack costs, not security lower bounds. A better cheater may be faster; "
+            "the observed separating windows apply only to the attacks tested."]
     return "\n".join(out)
 
 
