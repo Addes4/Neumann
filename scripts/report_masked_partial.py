@@ -187,6 +187,7 @@ def build_report(paths):
                    record["chains"], record["chain_length"], result["run_id"])
             grouped[key].append(record)
     summary = []
+    no_miss_summary = []
     for key, records in sorted(grouped.items()):
         state, rounds, regime, chains, length, run_id = key
         run_label = run_labels[run_id]
@@ -215,6 +216,17 @@ def build_report(paths):
             else:
                 largest.append("none tested")
         summary.append(f"| {run_label} | {state} | {rounds} | {regime} | {' | '.join(largest)} |")
+        no_miss_largest = []
+        attacks = [record for record in records if record["method"] != "honest"]
+        for slack in (0, 0.05, 0.5):
+            qualifying = [record["gpu_mem_freed_fraction"] for record in attacks
+                          if record["timing_ms"]["max"] <= deadline + slack]
+            if qualifying:
+                no_miss_largest.append(f"{100 * max(qualifying):.4g}%")
+            else:
+                no_miss_largest.append("none tested")
+        no_miss_summary.append(
+            f"| {run_label} | {state} | {rounds} | {regime} | {' | '.join(no_miss_largest)} |")
     point_start = lines.index("## Per-point results")
     point_lines = lines[point_start:]
     method_start = lines.index("## Method and interpretation")
@@ -229,6 +241,11 @@ def build_report(paths):
               "that every smaller share passes. Raw-response audits pass: complete requested grid, "
               "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "
               "shares and independently recomputed timing percentiles.", ""]
+    lines += ["### Stricter check: no observed deadline misses", "",
+              "This uses each layout's maximum saved response, not p95, and permits any tested layout. "
+              "It answers “did every saved response pass?” without claiming every future response will pass.", "",
+              "| run | state | R | regime | D | D+0.05 ms | D+0.5 ms |",
+              "|---|---|---:|---|---:|---:|---:|", *no_miss_summary, ""]
     lines += method_lines
     lines += point_lines
     lines.append("")
