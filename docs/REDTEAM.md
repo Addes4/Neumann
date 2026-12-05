@@ -25,6 +25,13 @@ on a different physical H100. The overlap therefore is not exclusive to the firs
 small and sensitive to the sampled honest tail.
 The full compressed-state attack and eight-lane layout do **not** beat the masked deadline.
 
+**Weights independently show the same limited result:** a 200-sample H100 repeat frees
+**7.0124 MiB (0.048276%)**, with p5 **2.598603 ms < D = 2.604728 ms** but p95
+**2.613911 ms > D** (**86/200** on-time samples).
+Its post-attack honest p99 is **2.642444 ms**, illustrating that honest tail drift is larger than
+these tiny p5 margins; the post-attack check is diagnostic and is **not** used to relax D.
+Source: [`20261205T113607_54cf97c1_redteam.json`](../results/20261205T113607_54cf97c1_redteam.json).
+
 Started 2026-12-05 11:19 Europe/Stockholm. Initial H100 quick validation passed; full-size measurements in progress.
 This branch does not publish `results/latest.json` or change the README headline.
 Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.

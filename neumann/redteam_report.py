@@ -58,8 +58,9 @@ def render(path):
             for baseline in baselines
         )
         timing = record["timing_ms"]
-        early = "yes" if timing["p5"] < deadline else "no"
-        reliable = "yes" if timing["p95"] <= deadline else "no"
+        frees_memory = record["gpu_mem_freed_bytes"] > 0
+        early = "yes" if frees_memory and timing["p5"] < deadline else "no"
+        reliable = "yes" if frees_memory and timing["p95"] <= deadline else "no"
         fraction = "–"
         if record["honest_fraction"] is not None:
             fraction = f"{record['honest_fraction']:.6g}"

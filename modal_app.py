@@ -310,7 +310,7 @@ def main(gpu: str = "T4", args: str = "--profile t4", memory: int = 65536, cpu: 
 # === redteam ===
 @app.function(gpu="H100", image=full_image, timeout=850, memory=196608, cpu=16,
               volumes={"/cache": cache, "/results": results_vol})
-def redteam_remote(arguments: str, group: str, commit: str):
+def redteam_remote(arguments: str, group: str, commit: str, test_all: bool = False):
     """Bounded isolated runner; never writes the benchmark's selected result."""
     output = Path("/results") / group / "redteam.json"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -320,8 +320,12 @@ def redteam_remote(arguments: str, group: str, commit: str):
         "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit,
     }
     try:
+        validation_path = "tests/test_redteam.py"
+        if test_all:
+            validation_path = "tests/"
+            env["NEUMANN_REQUIRE_GPU"] = "1"
         validation = subprocess.run(
-            ["python", "-m", "pytest", "-q", "tests/test_redteam.py"],
+            ["python", "-m", "pytest", "-q", validation_path],
             cwd="/repo", env=env, check=True, timeout=120, capture_output=True, text=True,
         )
         print(validation.stdout, flush=True)
@@ -337,12 +341,12 @@ def redteam_remote(arguments: str, group: str, commit: str):
 
 
 @app.local_entrypoint()
-def redteam(gpu: str = "H100", arguments: str = "--profile h100 --quick"):
+def redteam(gpu: str = "H100", arguments: str = "--profile h100 --quick", test_all: bool = False):
     from uuid import uuid4
 
     group = time.strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex[:8] + "_redteam"
     print("redteam group:", group, flush=True)
-    payload = redteam_remote.with_options(gpu=gpu).remote(arguments, group, _commit())
+    payload = redteam_remote.with_options(gpu=gpu).remote(arguments, group, _commit(), test_all)
     output = Path("results") / (group + ".json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(payload)
