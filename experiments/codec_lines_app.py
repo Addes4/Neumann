@@ -10,6 +10,7 @@ import gc
 import hashlib
 import json
 import os
+import secrets
 import subprocess
 import sys
 import traceback
@@ -192,6 +193,47 @@ def time_points(method, honest, state, profile, result):
                 raise AssertionError(f"timed {method.name} answer differs from paired honest")
 
 
+def time_hybrid_points(method, honest, state, profile, result, cpu_be, host):
+    import numpy as np
+
+    from neumann import bench, methods
+    from neumann.codec_lines_gpu import CompLines
+
+    class LinesHybrid(methods.Hybrid):
+        def answer(self, nonce, chains, length):
+            gpu_chains = chains - int(round(chains * self.cpu_share))
+            if gpu_chains:
+                self.g.launch(nonce, gpu_chains, length)
+            cpu_answer = self.cpu.challenge(
+                "raw", [self.xh.addr, self.n], nonce, chains, length, first=gpu_chains,
+            )
+            return (self.be.result() if gpu_chains else 0) ^ cpu_answer
+
+    hybrid_class = LinesHybrid if isinstance(method, CompLines) else methods.Hybrid
+    for specification in profile["chains"]:
+        chains = bench.resolve_chains(specification, honest.be)
+        for length in profile["lengths"]:
+            if length == 0:
+                continue
+            scan = {}
+            for share in profile["hybrid_shares"]:
+                hybrid = hybrid_class(method, cpu_be, host, share)
+                timings = []
+                for _ in range(3):
+                    nonce = secrets.randbits(64)
+                    answer, elapsed = bench._timed(hybrid, nonce, chains, length)
+                    honest.prepare()
+                    if answer != honest.answer(nonce, chains, length):
+                        raise AssertionError(f"{hybrid.name} tuning answer differs from honest")
+                    timings.append(elapsed)
+                scan[share] = float(np.median(timings))
+            best_share = min(scan, key=scan.get)
+            hybrid = hybrid_class(method, cpu_be, host, best_share)
+            hybrid.extra["share_scan_ms"] = scan
+            point_profile = dict(profile, chains=[chains], lengths=[length])
+            time_points(hybrid, honest, state, point_profile, result)
+
+
 def compression_record(state, compressed, kind, codec_name):
     row = dict(
         state_kind=kind, codec=codec_name, raw_bytes=int(state.size),
@@ -224,18 +266,23 @@ def run_experiment(quick, kind, result):
     result["config"] = dict(
         profile, cached_full_state_required=True,
         methods=["honest", "compress_lines", "compress_lines_cooperative",
-                 "compress_perread", "compress_cooperative"],
+                 "hybrid_compress_lines", "hybrid_compress_lines_cooperative",
+                 "compress_perread", "compress_cooperative", "compress_split",
+                 "hybrid_compress_perread", "hybrid_compress_cooperative"],
         method_strides={"compress_lines_cooperative": [4]},
     )
     state, info = load_cached_state(kind, quick)
     result["states"].append(info)
     be = GPUBackend(64)
-    result["env"] = bench.collect_env(be, CPUBackend(64))
+    cpu_be = CPUBackend(64)
+    result["env"] = bench.collect_env(be, cpu_be)
     result["env"]["source_commit"] = result["source_commit"]
     module = LinesModule(be)
     result["env"]["codec_lines_kernels"] = module.kernel_info()
     result["env"]["codec_lines_source_sha256"] = source_sha256()
     honest = methods.Honest(be, state)
+    host = cpu_be.device(state.nbytes)
+    cpu_be.upload(host, state)
     try:
         for stride in (1, 4):
             honest.stride = stride
@@ -260,6 +307,7 @@ def run_experiment(quick, kind, result):
                     raise AssertionError("full GPU line decode differs from honest state")
                 verify_chains(candidate, honest, state, result)
                 time_points(candidate, honest, state, profile, result)
+                time_hybrid_points(candidate, honest, state, profile, result, cpu_be, host)
             finally:
                 candidate.close()
                 release_gpu(be)
@@ -274,18 +322,19 @@ def run_experiment(quick, kind, result):
             time_points(view, honest, state, profile, result)
         # The line representation and its device copies are gone before encoding
         # the old codec, which otherwise increases the full-weights peak memory.
-        run_baseline(be, honest, state, profile, result, codec, methods)
+        run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, host)
     finally:
+        host.close()
         honest.close()
         release_gpu(be)
 
 
-def run_baseline(be, honest, state, profile, result, codec, methods):
+def run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, host):
     compressed = codec.encode(state, 64)
     result["compression"].append(compression_record(
         state, compressed, result["requested_states"][0], "bf16_exp4_random_access",
     ))
-    for factory in (methods.CompPerRead, methods.CompCooperative):
+    for factory in (methods.CompPerRead, methods.CompCooperative, methods.CompSplitReader):
         candidate = factory(be, compressed)
         try:
             # Baseline precheck before timing; every timed answer is paired too.
@@ -303,6 +352,8 @@ def run_baseline(be, honest, state, profile, result, codec, methods):
                 if not ok:
                     raise AssertionError("baseline differs from honest")
             time_points(candidate, honest, state, profile, result)
+            if factory is not methods.CompSplitReader:
+                time_hybrid_points(candidate, honest, state, profile, result, cpu_be, host)
         finally:
             candidate.close()
             release_gpu(be)

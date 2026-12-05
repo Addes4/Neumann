@@ -339,6 +339,39 @@ def test_empty_state_without_reads(gpu, lines_module, stride):
         method.close()
 
 
+@pytest.mark.parametrize("stride", [1, 4])
+def test_lines_hybrid_tuning_and_timed_answers(gpu, lines_module, experiment_helpers, stride):
+    from neumann import methods
+
+    state = synthetic_state(gpu.item_bytes, "mixed")
+    compressed = codec_lines.encode(state, gpu.item_bytes, 10)
+    method = CompLines(gpu, compressed, stride=stride, module=lines_module)
+    honest = methods.Honest(gpu, state)
+    cpu = backend.CPUBackend(gpu.item_bytes)
+    host = cpu.device(state.nbytes)
+    cpu.upload(host, state)
+    profile = dict(
+        chains=[33], lengths=[3], hybrid_shares=[0.02, 0.5, 1.0],
+        warmup=0, warmup_s=0, runs=5, honest_runs=5, max_seconds=10,
+        honest_max_seconds=10, rewarm_ms=0,
+    )
+    result = dict(
+        states=[{"kind": "weights", "dtype": "bfloat16", "sha256": "a" * 64}],
+        env={"gpu": "test"}, records=[],
+    )
+    try:
+        experiment_helpers.time_hybrid_points(method, honest, state, profile, result, cpu, host)
+        assert len(result["records"]) == 1
+        record = result["records"][0]
+        assert record["y_matches_honest"]
+        assert record["n_checked"] == 5
+        assert len(record["share_scan_ms"]) == 3
+    finally:
+        host.close()
+        honest.close()
+        method.close()
+
+
 def test_small_allocations_and_kernel_attributes(gpu, lines_module):
     state = np.zeros(gpu.item_bytes, dtype=np.uint8)
     compressed = codec_lines.encode(state, gpu.item_bytes)
