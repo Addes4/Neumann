@@ -529,7 +529,7 @@ def plot(runs, path, a=ASSUMPTIONS):
                            f"masked, R={R}" if masked else "unmasked")]
                 if masked and p.get("with_inferred_partial_offload"):
                     inf = p["with_inferred_partial_offload"]
-                    series.append(("inferred", inf["curve"], None, "masked + 1% offload (untested, inferred)"))
+                    series.append(("inferred", inf["curve"], None, "masked + 1% offload (not measured, estimated)"))
                 for kind, curve, ustar, label in series:
                     x = [c["u_ms"] for c in curve if c["u_ms"] <= umax] + [umax]
                     y = [100 * c["max_freed_fraction"] for c in curve if c["u_ms"] <= umax]
@@ -539,6 +539,8 @@ def plot(runs, path, a=ASSUMPTIONS):
                     if ustar is not None:
                         ax.axvline(ustar, color=COLORS[kind], ls=":", lw=1.3)
                         txt = (f"{label}: pays at any u" if ustar == 0 else f"{label}: u* = {_ms(ustar)}")
+                        if kind != "inferred" and h.get("fragile"):
+                            txt = f"{label}: no verdict (cross-GPU drift)"
                         left = not masked and ustar > 0.35 * umax  # keep the two labels apart
                         ax.annotate(txt, (ustar, 40 if masked else 70), xytext=(-5 if left else 5, 0),
                                     textcoords="offset points", ha="right" if left else "left",
@@ -603,9 +605,34 @@ def document(runs, a, summary_lines=None):
         runs=runs, summary=summary_lines or []))
 
 
+def discover(folder="results"):
+    """Default inputs: the T4 headline (latest.json), the newest full H100 run, and any results file that holds a
+    partial offload of masked state (the measurement that settles the masked claim), newest first."""
+    folder = Path(folder)
+    files = [p for p in folder.glob("*.json") if not p.name.startswith("game_") and p.name != "latest.json"]
+    files.sort(key=lambda p: p.name, reverse=True)
+    out = [folder / "latest.json"] if (folder / "latest.json").exists() else []
+    h100 = [p for p in files if "H100" in p.name and "quick" not in p.name]
+    out += h100[:1]
+    for p in files:
+        try:
+            res = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if any(r.get("method") == INFERRED and (r.get("mask_rounds") or 0) > 0 for r in res.get("records", [])):
+            out.append(p)
+    return out
+
+
+def _gpu_order(run):
+    return ("H100" not in run["gpu"], run["gpu"])
+
+
 def main(argv=None):
+    from neumann import rule
+
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("results", nargs="*", default=["results/latest.json"])
+    ap.add_argument("results", nargs="*", help="results files (default: discover())")
     ap.add_argument("--out", default="results")
     for k, v in ASSUMPTIONS.items():
         if k == "u_report_ms":
@@ -614,25 +641,33 @@ def main(argv=None):
     args = ap.parse_args(argv)
     a = dict(ASSUMPTIONS, **{k: getattr(args, k) for k in ASSUMPTIONS if k != "u_report_ms"})
     out = Path(args.out)
-    runs, seen = [], set()
-    for f in args.results:
+    pairs, seen = [], set()
+    for f in args.results or discover():
         res = json.loads(Path(f).read_text())
         if res["run_id"] in seen:
             continue
         seen.add(res["run_id"])
         run = analyse(res, a)
         run["verdicts"] = verdicts(run)
-        runs.append(run)
+        pairs.append((res, run))
         (out / f"game_{run['run_id']}.json").write_text(json.dumps(document([run], a, slide_summary([run], a)), indent=1))
         plot([run], out / f"game_{run['run_id']}.png", a)
+    pairs.sort(key=lambda x: _gpu_order(x[1]))
+    runs = [r for _, r in pairs]
     lines = slide_summary(runs, a)
-    (out / "game_latest.json").write_text(json.dumps(document(runs, a, lines), indent=1))
+    design = rule.build([res for res, _ in pairs], runs, a)
+    rule_lines = rule.summary(design, a)
+    doc = document(runs, a, lines)
+    doc["design_rule"] = _clean(design)
+    doc["design_rule_summary"] = rule_lines
+    (out / "game_latest.json").write_text(json.dumps(doc, indent=1))
     png = plot(runs, out / "game_latest.png", a)
+    print("\n".join([lines[0], ""] + rule_lines + ["", "u* per point (game):"] + lines[1:]))
+    print("\nVerdicts:")
     for run in runs:
         for v in run["verdicts"]:
             print("  " + v)
-    print(f"\nPlot: {png}\n")
-    print("\n".join(lines))
+    print(f"\nPlot: {png}")
     return runs, lines
 
 
