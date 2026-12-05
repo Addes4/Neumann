@@ -6,11 +6,11 @@ the `.venv` test suite passes. No login, credential or permission blocker (Adria
 ## Status
 
 - Working locally on `overnight`; no pushes or visibility changes.
-- H100 budget: first full sweep finished; second/final full sweep not yet started.
-- `results/latest.json` still holds the historical T4 merge; complete replacement awaits final mask-loop
-  quick validation. Do not treat the historical file as a complete headline measurement.
-- Next: finish current mask-loop GPU quick audits, launch complete T4 replacement and final full H100,
-  then generate README/plots from audited results and finish the hand-off.
+- H100 budget: first full sweep finished; second/final full sweep is running. Do not start a third full sweep.
+- `results/latest.json` still holds the historical T4 merge; the complete replacement is running.
+  Do not treat the historical file as a complete headline measurement.
+- Next: audit the complete T4 replacement and final H100 when they finish, then generate README/plots
+  from those results and finish the hand-off.
 - Hand-over preserved in commit `0518778` (configuration, instructions, scripts, T4 results and plots).
 - Baseline verification: `.venv/bin/python -m pytest -q tests/test_core.py` passed.
 - No active Neumann apps at start; unrelated deployed apps are untouched.
@@ -166,6 +166,17 @@ Merge repair support now requires explicit `--replace-shards` and replacement fi
 atomic, and merged configs union swept values rather than inheriting only one mask shard's rounds.
 
 ## Decisions and open items
+
+- Final headline sweep source is checkpoint `dc79720`; both started only after CPU, required-GPU smoke,
+  candidate quicks and every-round mask quicks passed:
+  - T4 group `20261205T030103_T4_t4_overnight-final`, app `ap-8nX61fohFEKpx6r8qtbm9T`,
+    log `logs/t4-final.log`.
+  - H100 group `20261205T030103_H100_h100_overnight-full2-final`, app `ap-PsHOLICAMQviVx7QD4ee4d`,
+    log `logs/h100-full2-final.log`; `--no-latest` is persisted in its manifest.
+- A further isolated exceptional-line raw-fallback codec prototype passed CPU round-trip tests, including
+  all bf16 bit patterns. It replaces per-value exception hashes with raw fallback lines, at a possible
+  memory cost. GPU tooling is being prepared in separate files; it is NOT part of current headline sweeps
+  and no speedup is claimed. Keep any follow-up experiment separate until measured.
 
 - Keep `results/latest.json` on T4, including after H100 merges.
 - Preserve historical result files rather than editing their measurements.
