@@ -142,6 +142,38 @@ def label(record):
     return name
 
 
+def baseline_comparison(result, archive):
+    if not result["profile"].startswith("t4-"):
+        return None
+    state = result["states"][0]["kind"]
+    chains = max(record["chains"] for record in result["records"])
+    length = max(result["config"]["lengths"])
+    records = [
+        record for record in result["records"]
+        if record["chains"] == chains and record["chain_length"] == length
+    ]
+    honest = [record for record in records if record["family"] == "honest"]
+    baseline = [
+        record for record in records if record["family"] != "honest"
+        and "lines" not in record["method"] and record["gpu_mem_freed_bytes"] > 0
+    ]
+    old = min(baseline, key=lambda record: record["timing_ms"]["p5"])
+    honest_edge = min(
+        record["timing_ms"]["p99" if record["timing_ms"]["n"] >= 100 else "p95"]
+        for record in honest
+    )
+    previous = next(
+        window for window in archive["analysis"]["windows"]
+        if window["state_kind"] == state and window["mask_rounds"] == 0
+        and window["chains"] == chains and window["chain_length"] == length
+    )
+    return (
+        f"| {state} | {chains} | {length} | {previous['best_full_cheat']} "
+        f"{previous['best_full_cheat_p5_ms']:.3f} | {label(old)} {old['timing_ms']['p5']:.3f} | "
+        f"{previous['gap_ms']:.3f} | {old['timing_ms']['p5'] - honest_edge:.3f} |"
+    )
+
+
 def describe_result(result, archive, source):
     state = result["states"][0]
     kind = state["kind"]
@@ -309,6 +341,7 @@ def main():
         "",
     ])
     biggest_shrink = 0.0
+    baseline_rows = []
     for path in args.results:
         result = load(path)
         profile = result["profile"].split("-")[0]
@@ -318,6 +351,9 @@ def main():
         biggest_shrink = max(biggest_shrink, shrink)
         lines.extend(section)
         lines.append("")
+        baseline_row = baseline_comparison(result, archive)
+        if baseline_row:
+            baseline_rows.append(baseline_row)
     if biggest_shrink > 0:
         verdict = (
             f"**Overall verdict: Yes.** The fallback narrows a tested unmasked compression window "
@@ -330,6 +366,21 @@ def main():
         )
     lines.insert(2, verdict)
     lines.insert(3, "")
+    if baseline_rows:
+        lines.extend([
+            "## Separate finding: existing T4 hybrid baseline",
+            "",
+            "The existing baseline itself was faster in these runs at the longest bandwidth point, "
+            "independent of the fallback. The archived and new results use different GPUs and runs; "
+            "the CPU model is not identified, and three-trial hybrid tuning is noisy. "
+            "This is a reason to retest the headline comparison, not to replace it from these data.",
+            "",
+            "| State | Chains | Length | Archived best p5 (ms) | New baseline best p5 (ms) | "
+            "Archived gap (ms) | New same-device gap (ms) |",
+            "|---|---:|---:|---|---|---:|---:|",
+            *baseline_rows,
+            "",
+        ])
     lines.extend([
         "## Reproduce this report",
         "",
