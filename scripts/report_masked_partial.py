@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import shlex
 from collections import defaultdict
 from pathlib import Path
 
@@ -215,6 +216,10 @@ def build_report(paths, limits=None):
             assert source_path in report_paths, "limit analysis must use a displayed source run"
             assert hashlib.sha256(Path(source_path).read_bytes()).hexdigest() == checksum
         lines += ["", *render_limits(limits)]
+    reproduce = ["python", "-m", "scripts.report_masked_partial", *map(str, paths)]
+    if limits is not None:
+        reproduce += ["--limits", limits.get("_artifact_path", "<generated analysis JSON>")]
+    reproduce += ["--out", "docs/masked-partial-report.md"]
     lines += [
         "", "## Method and interpretation", "",
         "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
@@ -392,8 +397,7 @@ def build_report(paths, limits=None):
         "'--shares <comma-separated fractions> --mask-rounds <rounds> --runs 100 --honest-runs 200'` "
         "(run in the shell background; H100, 196608 MiB host memory, 16 CPUs). "
         "The function has a 15-minute ceiling and the child process a 14-minute ceiling.",
-        "", "Regenerate and audit this report with `python -m scripts.report_masked_partial "
-        "<result files> --out docs/masked-partial-report.md`. "
+        "", f"Regenerate and audit this report with `{shlex.join(reproduce)}`. "
         "`results/latest.json` and README headline blocks are not modified. "
         "No T4 extrapolation, certified acceptance probability, or bound against untested attacks "
         "is claimed.", ""]

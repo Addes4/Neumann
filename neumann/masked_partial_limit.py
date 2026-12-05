@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import math
+import shlex
 from collections import defaultdict
 from pathlib import Path
 
@@ -47,19 +48,8 @@ def crossing(shares, fitted, deadline):
 
 
 def percentile_with_censoring(values, percentile):
-    """Linear empirical percentile extended to infinities, without NaNs."""
-    ordered = np.sort(values)
-    position = (len(ordered) - 1) * percentile / 100
-    lower = int(math.floor(position))
-    upper = int(math.ceil(position))
-    if lower == upper or ordered[lower] == ordered[upper]:
-        return float(ordered[lower])
-    if not np.isfinite(ordered[lower]):
-        return float(ordered[lower])
-    if not np.isfinite(ordered[upper]):
-        return float(ordered[upper])
-    fraction = position - lower
-    return float(ordered[lower] + fraction * (ordered[upper] - ordered[lower]))
+    """Empirical inverse-CDF percentile keeps censored order statistics intact."""
+    return float(np.percentile(values, percentile, method="inverted_cdf"))
 
 
 def sample_percentiles(record, rng, iterations):
@@ -158,10 +148,13 @@ def physical_interpretation(rows, references):
                  and row["estimate"]["status"] == "finite"]
     if crossings and references:
         ratios = [reference["ratio"] for reference in references]
+        ratio_text = f"{100 * min(ratios):.3f}%"
+        if not np.isclose(min(ratios), max(ratios)):
+            ratio_text += f"–{100 * max(ratios):.3f}%"
         return (
             f"At D+0.05 ms the fitted bandwidth limits span {100 * min(crossings):.3f}%–"
             f"{100 * max(crossings):.3f}%, compared with a saved-specification one-way PCIe/HBM "
-            f"rate ratio of {100 * min(ratios):.3f}%–{100 * max(ratios):.3f}%; "
+            f"rate ratio of {ratio_text}; "
             "the percent-scale limits are consistent with a host-link/cache bottleneck, "
             "but this is not a measurement of achieved PCIe bandwidth or proof of a universal ratio rule.")
     return ("Already-masked host bytes require no online mask regeneration; this experiment tests "
@@ -221,7 +214,8 @@ def analyze_results(results, paths, iterations=1000, seed=20261205):
             references.append(reference)
     return dict(
         schema_version=1, analysis="masked-partial-limit", iterations=iterations, seed=seed,
-        method=METHOD, numpy_version=np.__version__,
+        method=METHOD, numpy_version=np.__version__, ci_percentile_method="inverted_cdf",
+        analysis_code_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         source_sha256={str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths},
         hardware_references=references, physical_interpretation=physical_interpretation(rows, references),
         rows=rows)
@@ -255,8 +249,9 @@ def render_limits(analysis):
         "resample the saved responses within every layout/share and honest record, reselect the "
         "best layout's p95 at every share, recompute D as the minimum all-GPU p99, refit, and recross "
         "each deadline. A zero-share control's same bootstrap draw supplies its p95 and baseline p99. "
-        "Intervals are the 2.5th/97.5th empirical percentiles, retaining left/right-censored draws "
-        "rather than discarding them. These are conditional sampling intervals, not uncertainty "
+        "Intervals are the 2.5th/97.5th empirical inverse-CDF percentiles, retaining left/right-censored "
+        "order statistics rather than discarding them or interpolating infinities. "
+        "These are conditional sampling intervals, not uncertainty "
         "over hardware, thermal drift, model choice, or serial correlation.", "",
         "| case | deadline | s* | bootstrap 95% CI | measured knot bracket | method |",
         "|---|---|---:|---|---|---|"]
@@ -276,6 +271,10 @@ def render_limits(analysis):
     lines += [
         "", "The bracket lists the adjacent **measured shares** used as fitted knots; if pooling "
         "changed whether the raw endpoints straddle the deadline, the method column says so. "
+        "The displayed bracket belongs to the point estimate; bootstrap replicates may cross "
+        "in different intervals. "
+        "A narrow bootstrap interval inside a wide knot bracket does not resolve the unmeasured "
+        "curve shape; interpolation-model uncertainty is not included. "
         "“Below 0%” means even the fitted zero-offload split-reader control misses D, not that a "
         "negative physical host share exists. Such cases have no identified positive crossing.", ""]
     lines += [f"The maximum isotonic adjustment is {largest_adjustment:.6f} ms; original and fitted "
@@ -290,6 +289,13 @@ def render_limits(analysis):
             "its own GPU; these comparisons are diagnostics, not pooled estimates. Bootstrap "
             "intervals quantify within-run sample uncertainty and must not be mistaken for error "
             "bars covering this between-run variation. Per-case comparisons are saved in the analysis JSON.", ""]
+    if "_artifact_path" in analysis:
+        command = ["python", "-m", "neumann.masked_partial_limit", *analysis["source_sha256"]]
+        for reference_path in analysis.get("reference_sha256", {}):
+            command += ["--reference", reference_path]
+        command += ["--iterations", str(analysis["iterations"]), "--seed", str(analysis["seed"]),
+                    "--out", analysis["_artifact_path"]]
+        lines += [f"Regenerate the analysis with `{shlex.join(command)}`.", ""]
     return lines
 
 
@@ -315,6 +321,7 @@ def main(argv=None):
         analysis["reference_sha256"] = {
             str(arguments.reference): hashlib.sha256(arguments.reference.read_bytes()).hexdigest()}
         analysis["reference_comparisons"] = compare_reference(analysis, reference)
+    arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.write_text(json.dumps(analysis, indent=1, allow_nan=False) + "\n")
     print("wrote", arguments.out, "with", len(analysis["rows"]), "case/deadline estimates")
 

@@ -41,9 +41,11 @@ def test_crossings_outside_grid_are_censored_not_extrapolated():
 def test_percentiles_match_numpy_for_finite_values_and_preserve_censors():
     values = np.arange(1000)
     for percentile in (2.5, 97.5):
-        assert percentile_with_censoring(values, percentile) == pytest.approx(np.percentile(values, percentile))
+        expected = np.percentile(values, percentile, method="inverted_cdf")
+        assert percentile_with_censoring(values, percentile) == pytest.approx(expected)
     assert percentile_with_censoring([-math.inf] * 50 + [1.0] * 950, 2.5) == -math.inf
     assert percentile_with_censoring([1.0] * 950 + [math.inf] * 50, 97.5) == math.inf
+    assert percentile_with_censoring([-math.inf] * 500 + [math.inf] * 500, 97.5) == math.inf
 
 
 def make_record(method, responses, share=None):
