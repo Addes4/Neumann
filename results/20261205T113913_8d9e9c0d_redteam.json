@@ -1,0 +1,6601 @@
+{
+ "experiment": "redteam",
+ "quick": true,
+ "config": {
+  "profile": "h100",
+  "quick": true,
+  "states": "kv",
+  "fractions": "0,0.999",
+  "strides": "8,16,32",
+  "rounds": "1,0",
+  "chains": "warps",
+  "length": 1024,
+  "runs": 10,
+  "cold": false,
+  "controls": true,
+  "post_baseline": false,
+  "honest_strides": "1,4,8,16,32",
+  "out": "/results/20261205T113913_8d9e9c0d_redteam/redteam.json"
+ },
+ "profile": {
+  "item_bytes": 64,
+  "warmup": 3,
+  "warmup_s": 0.1,
+  "max_seconds": 2.0,
+  "honest_max_seconds": 2.0,
+  "mask_seed": 1592594996,
+  "cooperative_decode": true,
+  "masked_host_attacks": true,
+  "hybrid_shares": [
+   0.1,
+   0.8,
+   1.0
+  ],
+  "comp_offload_fractions": [
+   0.1
+  ],
+  "model": "Qwen/Qwen2.5-7B",
+  "kv_seqs": 12,
+  "seq_len": 2048,
+  "micro_batch": 4,
+  "max_state_mb": 512,
+  "chains": [
+   "fill",
+   "warps"
+  ],
+  "lengths": [
+   0,
+   64,
+   256
+  ],
+  "runs": 10,
+  "honest_runs": 50,
+  "partial_length": 256,
+  "fractions": [
+   0.0,
+   0.9
+  ],
+  "mask_rounds": [
+   4
+  ]
+ },
+ "env": {
+  "python": "3.12.1",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.39",
+  "numpy": "2.5.5",
+  "torch": "2.11.0+cu128",
+  "torch_cuda": "12.8",
+  "cpu": "unknown",
+  "cpu_count": 32,
+  "cpu_threads_used": 16,
+  "cpu_backend_openmp": true,
+  "git_commit": "37e90b742d9b6a5a7323feb4c6313c242392811a",
+  "backend": "gpu",
+  "item_bytes": 64,
+  "transformers": "5.26.0",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_sm_count": 132,
+  "gpu_max_threads_per_sm": 2048,
+  "gpu_l2_bytes": 52428800,
+  "gpu_mem_bytes": 85031190528,
+  "gpu_mem_bus_width_bits": 5120,
+  "gpu_mem_clock_khz": 2619000,
+  "gpu_theoretical_mem_bw_GBps": 3352.32,
+  "gpu_compute_capability": "9.0",
+  "cupy": "14.2.0",
+  "cuda_runtime": 12090,
+  "cuda_driver": 13050,
+  "block_max": 256,
+  "kernels": {
+   "k_raw": {
+    "num_regs": 28,
+    "local_size_bytes": 0
+   },
+   "k_split": {
+    "num_regs": 30,
+    "local_size_bytes": 0
+   },
+   "k_comp": {
+    "num_regs": 40,
+    "local_size_bytes": 0
+   },
+   "k_split_comp": {
+    "num_regs": 40,
+    "local_size_bytes": 0
+   },
+   "k_comp_masked": {
+    "num_regs": 45,
+    "local_size_bytes": 0
+   },
+   "k_comp_host": {
+    "num_regs": 40,
+    "local_size_bytes": 0
+   },
+   "k_redteam_split": {
+    "num_regs": 44,
+    "local_size_bytes": 0
+   },
+   "k_redteam_split8": {
+    "num_regs": 35,
+    "local_size_bytes": 0
+   },
+   "k_redteam_raw8": {
+    "num_regs": 30,
+    "local_size_bytes": 0
+   },
+   "k_redteam_split16": {
+    "num_regs": 40,
+    "local_size_bytes": 0
+   },
+   "k_redteam_split32": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_redteam_raw16": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_redteam_raw32": {
+    "num_regs": 24,
+    "local_size_bytes": 0
+   },
+   "k_decompress": {
+    "num_regs": 37,
+    "local_size_bytes": 0
+   },
+   "k_seed_index": {
+    "num_regs": 14,
+    "local_size_bytes": 0
+   },
+   "k_mix_index": {
+    "num_regs": 27,
+    "local_size_bytes": 0
+   },
+   "k_mask_apply": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_mask_gen": {
+    "num_regs": 29,
+    "local_size_bytes": 0
+   },
+   "k_mask_stream": {
+    "num_regs": 30,
+    "local_size_bytes": 0
+   },
+   "k_gather": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_raw_q4": {
+    "num_regs": 26,
+    "local_size_bytes": 0
+   },
+   "k_split_q4": {
+    "num_regs": 28,
+    "local_size_bytes": 0
+   },
+   "k_comp_q4": {
+    "num_regs": 40,
+    "local_size_bytes": 0
+   },
+   "k_comp_masked_q4": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   },
+   "k_redteam_split_q4": {
+    "num_regs": 32,
+    "local_size_bytes": 0
+   }
+  },
+  "nvidia_smi": "NVIDIA H100 80GB HBM3, 620.70.06, 81559 MiB, 1980 MHz, 2619 MHz, 4, 16, 4, 16, 700.00 W",
+  "nvidia_smi_topo": "\u001b[4mGPU0\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \t\t\t\tN/A\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks",
+  "gpu_uuid": "GPU-b0bbb9ed-c3f8-2693-ea59-e0e00955d47a",
+  "l2_fetch_granularity_bytes": 64
+ },
+ "states": [
+  {
+   "tokens": 24576,
+   "sequences": 12,
+   "seq_len": 2048,
+   "text_source": "wikitext-2-raw-v1 train",
+   "layers": 28,
+   "kv_heads": 4,
+   "head_dim": 128,
+   "dtype": "bfloat16",
+   "model": "Qwen/Qwen2.5-7B",
+   "build_seconds": 1.2951699129999987,
+   "model_revision": null,
+   "micro_batch": 4,
+   "token_ids_sha256": "8055315b4d788ab89b26906034848b799460af8e3c91f7474d17aedc6e28f0d4",
+   "truncated_prefix": true,
+   "state_cache_config": {
+    "version": 2,
+    "kind": "kv",
+    "model": "Qwen/Qwen2.5-7B",
+    "kv_seqs": 12,
+    "seq_len": 2048,
+    "micro_batch": 4,
+    "max_state_mb": 512
+   },
+   "state_cache": "hit",
+   "kind": "kv",
+   "bytes": 536870912,
+   "sha256": "ad0b2ed8bc807320d0f9c8d166fed20074977b11ba62ffeea528f1b77a8ad02a"
+  }
+ ],
+ "records": [
+  {
+   "method": "honest",
+   "variant": "gpu-resident",
+   "stride": 1,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.8717405,
+    "p5": 0.86605175,
+    "p95": 0.8754668499999999,
+    "p1": 0.86472127,
+    "p99": 0.87704566,
+    "mean": 0.8711354800000001,
+    "min": 0.864416,
+    "max": 0.877862,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "c7338c18416a194b",
+     "answer": "ad4361abbda21519",
+     "response_ms": 0.869986,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a23ebbc506e6cf1b",
+     "answer": "e342ee0401676231",
+     "response_ms": 0.865039,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ce3cfcfc613ac8a0",
+     "answer": "1c0e2cf7ad5b6015",
+     "response_ms": 0.869787,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "aac2027bcf304679",
+     "answer": "b8ce5bf22284229a",
+     "response_ms": 0.86886,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a799cf811d62d689",
+     "answer": "f64569920668abb0",
+     "response_ms": 0.875686,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2464e8697cae87b8",
+     "answer": "b3d17646cffa0133",
+     "response_ms": 0.871927,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5b6b0f4eb2a3e480",
+     "answer": "6f7a767f2b53ec2c",
+     "response_ms": 0.872004,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ffe8a15290d1d3a3",
+     "answer": "03b0032b17440f2b",
+     "response_ms": 0.872515,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f69814c57fc8755c",
+     "answer": "3533e6d06ce6aa9a",
+     "response_ms": 0.873968,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7f086113f26de82b",
+     "answer": "00fef57fef00035e",
+     "response_ms": 0.865964,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ff17164102c471e7",
+     "answer": "cc09475037eba93b",
+     "response_ms": 0.873903,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "02ad3b5e856379ed",
+     "answer": "02a16ba6015526e4",
+     "response_ms": 0.873119,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1ee46911d62a5533",
+     "answer": "cdfe78b2cf4d6708",
+     "response_ms": 0.87005,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ecaacece979cdd56",
+     "answer": "6f3c264fe32e0923",
+     "response_ms": 0.871713,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "289f9a14ad1a958c",
+     "answer": "95d2b8bba77319b0",
+     "response_ms": 0.870652,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3db1a28c91321cf8",
+     "answer": "cc1c4ea176236d4d",
+     "response_ms": 0.876196,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9ada79dd3799101a",
+     "answer": "da7f536416817402",
+     "response_ms": 0.872807,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0d84b6a999efb072",
+     "answer": "4b83741b6d04783c",
+     "response_ms": 0.869553,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0e57364500d32bf5",
+     "answer": "59dabc23c51c06c6",
+     "response_ms": 0.874191,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "452f070e29a9d514",
+     "answer": "67542bc14f29afe5",
+     "response_ms": 0.874878,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8fddcce39561b738",
+     "answer": "c644735a0957e52b",
+     "response_ms": 0.87292,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2664e67d9cb99b9b",
+     "answer": "dd78aa2d0bd57a74",
+     "response_ms": 0.874911,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6f80371772f17265",
+     "answer": "ad5e1d1c666a1157",
+     "response_ms": 0.874637,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "16f9ac86a5f82c24",
+     "answer": "1e6ddb10a944ebf6",
+     "response_ms": 0.870088,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f63a8e912bd405b6",
+     "answer": "581d657be0f299f8",
+     "response_ms": 0.870165,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "22235d6d7dbf497a",
+     "answer": "6c663a65bf7f0723",
+     "response_ms": 0.877862,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5802e8fcebb02b12",
+     "answer": "a11d9c1d3bc1205f",
+     "response_ms": 0.87472,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d7b18567974d8230",
+     "answer": "8a80aae8634d810f",
+     "response_ms": 0.872986,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7823cd7866783e1d",
+     "answer": "82accde305e30e14",
+     "response_ms": 0.868595,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9367fa163d3501db",
+     "answer": "d4db1c86817d632d",
+     "response_ms": 0.866159,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b8b7dfd2f2b11c1b",
+     "answer": "1c720efc6026811e",
+     "response_ms": 0.867317,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "95dbf15bd5dfac4f",
+     "answer": "7fa90a04940db496",
+     "response_ms": 0.866819,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9a7426c2977f0cd9",
+     "answer": "1b279c8d0845a069",
+     "response_ms": 0.871797,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "16b0b17e75969ed9",
+     "answer": "5342f72447ca8c6e",
+     "response_ms": 0.867094,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f0a14f8f6a16ea50",
+     "answer": "ad884877410b08d7",
+     "response_ms": 0.875199,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ac04df09cdbc4fd0",
+     "answer": "e189810ef4925c7c",
+     "response_ms": 0.872316,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "754ca4ce0ab7c9a3",
+     "answer": "b64b575686c0ea6e",
+     "response_ms": 0.873959,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "79a8309b20031482",
+     "answer": "dc8d08fe9b6bda32",
+     "response_ms": 0.867859,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2f97b1282e8ac544",
+     "answer": "5e525bf1e627f207",
+     "response_ms": 0.872102,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a877e3e85e4cec49",
+     "answer": "558fb8b2e29b186d",
+     "response_ms": 0.873112,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b6212d46072889d4",
+     "answer": "c806d81d7192b966",
+     "response_ms": 0.874061,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "26e2bfe39e1529cf",
+     "answer": "4742475532662619",
+     "response_ms": 0.86703,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a5307bc95df819f1",
+     "answer": "78ff9dcbeba0d034",
+     "response_ms": 0.8698,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e38d385631781835",
+     "answer": "3ae325d086e066a1",
+     "response_ms": 0.87051,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ce16030fadfb4556",
+     "answer": "1d75ad9c057fe218",
+     "response_ms": 0.864416,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a6f95e1986ac2bc7",
+     "answer": "d501801dd0d52207",
+     "response_ms": 0.869668,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9c707a6d73988c7b",
+     "answer": "d659eddc7810ec91",
+     "response_ms": 0.868092,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "689175a08ba1b3f5",
+     "answer": "9c837d4532716013",
+     "response_ms": 0.871768,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "dab666ddd77903b7",
+     "answer": "3feda21db00a8aa9",
+     "response_ms": 0.869552,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3344e73b1d1382b5",
+     "answer": "be1781fab503913c",
+     "response_ms": 0.868462,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "masked state (R=1) in GPU memory; same kernel as unmasked honest.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 35.34, 320.73 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "gpu-resident, 4 lanes per line fetch",
+   "stride": 4,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.8236735,
+    "p5": 0.81889095,
+    "p95": 0.82809465,
+    "p1": 0.81798641,
+    "p99": 0.82932959,
+    "mean": 0.8236029400000001,
+    "min": 0.817884,
+    "max": 0.829824,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "74b7f7a01c4a72d9",
+     "answer": "0bd31d704170d56e",
+     "response_ms": 0.82747,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c9e779a682b6d3f1",
+     "answer": "18cf9868e9cc51b1",
+     "response_ms": 0.825802,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "72e1b1ca7c410100",
+     "answer": "285955f3ca2fd68a",
+     "response_ms": 0.821895,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "29cb877714324be3",
+     "answer": "5b21ce7f0573e66b",
+     "response_ms": 0.82406,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f189f3448964697f",
+     "answer": "29bac9806c05dc8f",
+     "response_ms": 0.825312,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4a40dd6110606770",
+     "answer": "be8811b6a97d5215",
+     "response_ms": 0.823747,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "30440ffc8eee2db1",
+     "answer": "40a779d15eef6de5",
+     "response_ms": 0.82596,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "29d063ab98721842",
+     "answer": "de4b67f58d4f1bd1",
+     "response_ms": 0.82313,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "73bd83668a0c6b80",
+     "answer": "a590c3d3788b3cc0",
+     "response_ms": 0.824893,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "075c988db285e1b1",
+     "answer": "c9ff9ca6dec1a232",
+     "response_ms": 0.829824,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c9ec8af6aa3555f4",
+     "answer": "b47b21dde98f8add",
+     "response_ms": 0.822214,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "62b865ba1be1272f",
+     "answer": "00a0a1057b8ba5be",
+     "response_ms": 0.819751,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ca4e53cfb009b873",
+     "answer": "8cd4512d439dc838",
+     "response_ms": 0.823402,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b0ba755d8cd7d6e7",
+     "answer": "d511ff7dd33803a9",
+     "response_ms": 0.823071,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "21d018cb9ec51674",
+     "answer": "dcce6f26cf4ab238",
+     "response_ms": 0.827752,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6b257fa1349321b7",
+     "answer": "96dbe44d375f495d",
+     "response_ms": 0.8236,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bf5931d4adb3fcf1",
+     "answer": "62d5bbf6defdafc4",
+     "response_ms": 0.819359,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "eb40090fd2124c4f",
+     "answer": "a42d4ce8bdebdfab",
+     "response_ms": 0.823196,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "44b0023eeaaef9fc",
+     "answer": "fead15a5dbe0646b",
+     "response_ms": 0.82642,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "049ef9ac68a1ad9b",
+     "answer": "83a9b8b0e4e9259b",
+     "response_ms": 0.817884,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "506e06805b737c68",
+     "answer": "7cc0282996769d4d",
+     "response_ms": 0.825821,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "38a09b75d2ef9c55",
+     "answer": "9da3db8828b522f8",
+     "response_ms": 0.820395,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "03f9b52e163e02bd",
+     "answer": "b15735797cea3809",
+     "response_ms": 0.821111,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "279d2028ab338a8f",
+     "answer": "76dbd738ef0ac6c8",
+     "response_ms": 0.820421,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9981ec0296049e72",
+     "answer": "ded6c48fa65e9c7f",
+     "response_ms": 0.828375,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ccda0307dd7cbe5a",
+     "answer": "b47a0cc0d3f711e6",
+     "response_ms": 0.828815,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ae42c37ad9f80056",
+     "answer": "8652f26d779d2d4d",
+     "response_ms": 0.8196,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0494e8cc2b904f23",
+     "answer": "ba66d3d51b13d082",
+     "response_ms": 0.820973,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b74b2888373cf2e1",
+     "answer": "6e254e2b4f18c414",
+     "response_ms": 0.823271,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "92d8d636811a4bd1",
+     "answer": "aed2ec37d94873a1",
+     "response_ms": 0.824974,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "347c0b30989a69a0",
+     "answer": "4762c5f1a55632d4",
+     "response_ms": 0.818093,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7839ba6b4d62891e",
+     "answer": "e707105f666e9a8b",
+     "response_ms": 0.827587,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ee1714705284318e",
+     "answer": "845d9171efe26431",
+     "response_ms": 0.824665,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0d0c6953e48d4f41",
+     "answer": "a8125fbc5434d063",
+     "response_ms": 0.823989,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e704fd2c80cc1be7",
+     "answer": "fd6dd85dc7bff0f3",
+     "response_ms": 0.825669,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b8e637fb0a841434",
+     "answer": "061a46c2a02fcebc",
+     "response_ms": 0.821311,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d73978c31cc94462",
+     "answer": "6eef7123bfe2450c",
+     "response_ms": 0.821021,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3cf39c7200fcb107",
+     "answer": "80caf5a366a60b8e",
+     "response_ms": 0.82075,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d73f2ab5fcfc8e4a",
+     "answer": "31653f876c72e620",
+     "response_ms": 0.825229,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e0fecc4a9f87cbcb",
+     "answer": "2b6f9303962e17d9",
+     "response_ms": 0.822108,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cd7843547bdaa9a3",
+     "answer": "ddc021e995e79268",
+     "response_ms": 0.824943,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8f8326e82e1b0d47",
+     "answer": "e270ba793f34e169",
+     "response_ms": 0.823952,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "694ba8881daf00bf",
+     "answer": "5fa58a3261d6b470",
+     "response_ms": 0.818508,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6c99890e762ee6e8",
+     "answer": "7f2471533113124b",
+     "response_ms": 0.826946,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "aef19362ae72fe76",
+     "answer": "7a68e7e5cfccdafd",
+     "response_ms": 0.82126,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7d88c3860f3277aa",
+     "answer": "c096270aa6d5df89",
+     "response_ms": 0.821122,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a162b1023b238c45",
+     "answer": "d987839b13886ccf",
+     "response_ms": 0.825238,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0150609a4c84ed44",
+     "answer": "8bb87fbf911fbc2d",
+     "response_ms": 0.824957,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3dbc442c15764f11",
+     "answer": "b86f91e00783e373",
+     "response_ms": 0.82341,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "dcf5a65cc933e42d",
+     "answer": "a4556e00424d567e",
+     "response_ms": 0.826891,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "honest kernel, 4 lanes per line fetch; the honest baseline at each point is the fastest layout",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 35.84, 315.41 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-8-lane-fetch",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.8554200000000001,
+    "p5": 0.85103465,
+    "p95": 0.8605111,
+    "p1": 0.8496063199999999,
+    "p99": 0.8623909399999999,
+    "mean": 0.8555571599999999,
+    "min": 0.848397,
+    "max": 0.862682,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "e4e8ac24ebe01bc4",
+     "answer": "2fb4ca9cc0d9d590",
+     "response_ms": 0.861097,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9398b964d2b5ef62",
+     "answer": "efaac2986d8aaca0",
+     "response_ms": 0.85911,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8c8b42e056ec520b",
+     "answer": "0ef5b8a0617ef8bf",
+     "response_ms": 0.857489,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "20f823a791c4e1f9",
+     "answer": "9dce8a3e043ca9e8",
+     "response_ms": 0.85666,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7d488bdfdc1dafcd",
+     "answer": "6378016190afb626",
+     "response_ms": 0.862088,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6409e57331c9435e",
+     "answer": "47f8489dfaad641f",
+     "response_ms": 0.857598,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3d325efc096eea8a",
+     "answer": "da9ac7aa34484011",
+     "response_ms": 0.857493,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ac689fbcb637e4eb",
+     "answer": "6df1173ee347dc19",
+     "response_ms": 0.854792,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a68b5fbf71ecb445",
+     "answer": "c117c1515771c754",
+     "response_ms": 0.85418,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "676a95d3a968c23f",
+     "answer": "6f718d129312addc",
+     "response_ms": 0.858036,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e78d52ca65b9d140",
+     "answer": "344db0f288c2ff21",
+     "response_ms": 0.855869,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6e70d8bbc281eb0c",
+     "answer": "fcf07958040551f8",
+     "response_ms": 0.856705,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "751a430ce7e3c78f",
+     "answer": "ca375118bc6a49a9",
+     "response_ms": 0.851187,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "663242298c36caa3",
+     "answer": "14b3537a1a670698",
+     "response_ms": 0.854791,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "79c9318d7823ac68",
+     "answer": "ea7dd9aa8c43ef09",
+     "response_ms": 0.856596,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "17fbace2fa522cf2",
+     "answer": "61be3c4df7813277",
+     "response_ms": 0.854342,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5ab53746213cf9f4",
+     "answer": "1fc767bb85750365",
+     "response_ms": 0.856779,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0088ff0c327d06fa",
+     "answer": "2860b3d424aac59e",
+     "response_ms": 0.856717,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0b758230ff01a6f8",
+     "answer": "f7c4ee9f8bff6677",
+     "response_ms": 0.85189,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a34d614b7d7614ad",
+     "answer": "426dc5afc6230825",
+     "response_ms": 0.853888,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1a0c95f270fb27e8",
+     "answer": "178bbbdb5812006c",
+     "response_ms": 0.857015,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "389a0edbb4b26391",
+     "answer": "a06cd0c4cfb18193",
+     "response_ms": 0.854443,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fd1a0e3c00d9de21",
+     "answer": "faf6393677943fe2",
+     "response_ms": 0.85091,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c60934711f4d6be9",
+     "answer": "304f302e2a5afef3",
+     "response_ms": 0.856139,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c71abcaa008a9f43",
+     "answer": "e1e7b3a3eec1bc61",
+     "response_ms": 0.852841,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fc8099f23b4b5e0c",
+     "answer": "4cbc88d85e39502d",
+     "response_ms": 0.854784,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5cacef7eba9f3041",
+     "answer": "689695f620363873",
+     "response_ms": 0.857982,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a1971ffcbacec6da",
+     "answer": "a1091d1726377eae",
+     "response_ms": 0.852845,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5cb2092c81ec6849",
+     "answer": "238b558b1c1b159d",
+     "response_ms": 0.850865,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3084cc8c08cbeab4",
+     "answer": "a592c0f9a4ee3ab1",
+     "response_ms": 0.852777,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6191e1c917334636",
+     "answer": "fce3960995e3633e",
+     "response_ms": 0.85676,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "edf56a0317560f9f",
+     "answer": "fdd01851fcb97410",
+     "response_ms": 0.857609,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f4e4cd398a2860bb",
+     "answer": "2f737a5184622693",
+     "response_ms": 0.854708,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0ce78172498eec55",
+     "answer": "3a55acfdaf44112a",
+     "response_ms": 0.853389,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "87569145ebc0dca4",
+     "answer": "e9dc94ff1ff78264",
+     "response_ms": 0.862682,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5f9574622b18e44f",
+     "answer": "7545d4756f34459e",
+     "response_ms": 0.848397,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c5a3eec6997578a0",
+     "answer": "b16a211eefb199cd",
+     "response_ms": 0.853428,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c73c23002fc85d88",
+     "answer": "ccf55d63d071c37b",
+     "response_ms": 0.853777,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "53a18f1297118a09",
+     "answer": "7f04d3ea6f683c59",
+     "response_ms": 0.853693,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fadc0bc5e486538b",
+     "answer": "6e83e2178e13f7a4",
+     "response_ms": 0.852834,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8c93e84e0d24365a",
+     "answer": "02cb5458f0638182",
+     "response_ms": 0.855628,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3db139049e240f50",
+     "answer": "d1f47dda0b73d6b6",
+     "response_ms": 0.857648,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b5c9999bfb37aa1d",
+     "answer": "d89428131bf2fe37",
+     "response_ms": 0.855212,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4ea635c45e33ac73",
+     "answer": "f7f2b1413e2a4145",
+     "response_ms": 0.859795,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "84eaf266fea176b8",
+     "answer": "1055a24b8846755b",
+     "response_ms": 0.854791,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "db268b4647cf4892",
+     "answer": "9bf5b3caac8bf938",
+     "response_ms": 0.855706,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "26a3eb336e14de0b",
+     "answer": "786b072c476ef917",
+     "response_ms": 0.853472,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fc3b04f4d9b8cd22",
+     "answer": "6222d6b51214a6ad",
+     "response_ms": 0.854962,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b2ff1c1d3dcfd04a",
+     "answer": "de2735faf702d172",
+     "response_ms": 0.856925,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "56ca4578b186bb0b",
+     "answer": "7c1cb8914c4ad09a",
+     "response_ms": 0.858534,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 8-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.19, 328.34 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-16-lane-fetch",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.1421355000000002,
+    "p5": 1.1365322,
+    "p95": 1.1470827000000001,
+    "p1": 1.13579707,
+    "p99": 1.15102797,
+    "mean": 1.1421265,
+    "min": 1.135237,
+    "max": 1.151492,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "0d9595cff464a5bd",
+     "answer": "6cf466b274e9db29",
+     "response_ms": 1.140472,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a42a51e5a3cd3770",
+     "answer": "02309aefa2bdd6de",
+     "response_ms": 1.146003,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5b4346fb38434ba4",
+     "answer": "fe643275c9cd3521",
+     "response_ms": 1.140076,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5622e73693881910",
+     "answer": "8f1542229d831805",
+     "response_ms": 1.136742,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c8e4ff25fe175750",
+     "answer": "8c57e1bc600fefc4",
+     "response_ms": 1.140842,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "40b9520992d060b4",
+     "answer": "f1c64e81cc2a04fa",
+     "response_ms": 1.141302,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3f27100af0d7e199",
+     "answer": "4a3e0aee0606305b",
+     "response_ms": 1.141983,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5dc988bcb81d1913",
+     "answer": "811cebfb54675d0e",
+     "response_ms": 1.145301,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2fe4ebceef6432fb",
+     "answer": "ab88d5ecbb6c85ee",
+     "response_ms": 1.140569,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bfd7ce56c0b0f47f",
+     "answer": "8cfd7b33117c50e2",
+     "response_ms": 1.144546,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6134f617d82be9bb",
+     "answer": "5c45311c0047d58f",
+     "response_ms": 1.151492,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "96a2da0700b94712",
+     "answer": "5e0636eaba3f3a26",
+     "response_ms": 1.144809,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e4a745647a21102e",
+     "answer": "19eccebde626135e",
+     "response_ms": 1.140598,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0a24ee435229d0e4",
+     "answer": "35b9a15858bd237a",
+     "response_ms": 1.147458,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "768aa10ff70cec3b",
+     "answer": "939a660a83bca447",
+     "response_ms": 1.138374,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bdfbd2894b2322cf",
+     "answer": "48ed2a446230619f",
+     "response_ms": 1.135237,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "67b538667cae4d91",
+     "answer": "7e96c734091c2b2e",
+     "response_ms": 1.141501,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "baa679e779e2805d",
+     "answer": "62b2a3fa0c67a880",
+     "response_ms": 1.140124,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "be1fe3540d872856",
+     "answer": "53bda00833261679",
+     "response_ms": 1.141998,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "44de001fb0e2f929",
+     "answer": "60ddb17b072ea5a0",
+     "response_ms": 1.137766,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "381054861899946d",
+     "answer": "796aae1b990e0a4e",
+     "response_ms": 1.144574,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1f59ccb9261effd6",
+     "answer": "db30091e42470cf8",
+     "response_ms": 1.142668,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0249c85a168a011a",
+     "answer": "ced5691a71a180e1",
+     "response_ms": 1.143173,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "35719caf5a9f72a4",
+     "answer": "c2cc571a8769d766",
+     "response_ms": 1.145439,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fdeb8043234376b3",
+     "answer": "1c4bb8b7740d8ea2",
+     "response_ms": 1.139363,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3fd89352a2e3f265",
+     "answer": "4874cfd6996896d1",
+     "response_ms": 1.143073,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "96fa42d1d61bf703",
+     "answer": "0b7e0d08f308784d",
+     "response_ms": 1.145552,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5a9a71e6aba4575e",
+     "answer": "828ff378978ab5b3",
+     "response_ms": 1.14331,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cd9e818808077cc8",
+     "answer": "c3305c40cf86f082",
+     "response_ms": 1.142297,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "73140030aeb69c61",
+     "answer": "36dac821b45e7f1d",
+     "response_ms": 1.136552,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c3c2a7efa9f74daf",
+     "answer": "ad9b2f3e21ad530c",
+     "response_ms": 1.143,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "89f55971d62f732e",
+     "answer": "49df42f42907e6d9",
+     "response_ms": 1.14228,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "96e3bba2d5f26b78",
+     "answer": "c03dabafa284ccff",
+     "response_ms": 1.145192,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bbcadb0c54bfebef",
+     "answer": "e1548f186070f65e",
+     "response_ms": 1.146624,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5507ef9ed3373965",
+     "answer": "d0e98b50a4118001",
+     "response_ms": 1.150545,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7d565b285d7ccc33",
+     "answer": "77c29a60fa067db6",
+     "response_ms": 1.140067,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "faa66ebe2953e899",
+     "answer": "83df3e05dd844190",
+     "response_ms": 1.140323,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c9d084b01f0f86e9",
+     "answer": "e875a92b5787125e",
+     "response_ms": 1.142981,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "182fa0a8f95dcfa4",
+     "answer": "f10950ffd60e276c",
+     "response_ms": 1.142273,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4e72458689ea8993",
+     "answer": "c9d237106838ce3f",
+     "response_ms": 1.139428,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ab414f798e5bc298",
+     "answer": "24314e6f474fe22a",
+     "response_ms": 1.144338,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "045eefad1dccc6c2",
+     "answer": "5a3917c85d65f749",
+     "response_ms": 1.146506,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cb938fcd55448c56",
+     "answer": "2992c2acbb531fd5",
+     "response_ms": 1.140345,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ef0954daaae1806a",
+     "answer": "bd5f5bee4a9536ad",
+     "response_ms": 1.138386,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "53ccb7203e32a290",
+     "answer": "6e3d7a2c0ff42961",
+     "response_ms": 1.142597,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5d4aec5dcbeb2713",
+     "answer": "fe94bc8b77050f37",
+     "response_ms": 1.141251,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fbbe3f557265837c",
+     "answer": "a9090fa00d2c7175",
+     "response_ms": 1.143261,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "22dd925cf21b9335",
+     "answer": "f5f6cce35045b307",
+     "response_ms": 1.136516,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d2b21d4c76812f4c",
+     "answer": "d2a1fdb62e85c924",
+     "response_ms": 1.13638,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c6e82c7f4cbde177",
+     "answer": "9e09956200cf899f",
+     "response_ms": 1.140838,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 16-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.91, 337.47 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-32-lane-fetch",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 2.7594785,
+    "p5": 2.75577305,
+    "p95": 2.7657693,
+    "p1": 2.75524512,
+    "p99": 2.7755482999999996,
+    "mean": 2.7605695800000003,
+    "min": 2.755055,
+    "max": 2.780267,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "4b55282b54e4af5c",
+     "answer": "a8bdc87976562233",
+     "response_ms": 2.770637,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "25aa35220527c514",
+     "answer": "b71a5195ecdd6e08",
+     "response_ms": 2.780267,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e17b9d9df45d9379",
+     "answer": "1d4f0e098a152185",
+     "response_ms": 2.757409,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3f76519fcf340fef",
+     "answer": "cb68eed54f7bdc67",
+     "response_ms": 2.759209,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2cc7ae8ae0c8c6f8",
+     "answer": "bead01202dc20e35",
+     "response_ms": 2.75867,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cf2d523bbd340dda",
+     "answer": "a5882e702c942e15",
+     "response_ms": 2.762043,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e719f6b5f005085b",
+     "answer": "3e795f92eec27ea7",
+     "response_ms": 2.763246,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c83338124859d674",
+     "answer": "87f47e01e23366cc",
+     "response_ms": 2.763346,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "53dad93bbe82fd45",
+     "answer": "cda04626a5264a49",
+     "response_ms": 2.764761,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5cb2d05abb4d0431",
+     "answer": "6643a95a201cf684",
+     "response_ms": 2.761474,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2a8f4bb4fcb075ac",
+     "answer": "6b78f1a9f013d4e1",
+     "response_ms": 2.762793,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "13550a1d31c33edd",
+     "answer": "feac588359105957",
+     "response_ms": 2.760488,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7d9b63c9a5302257",
+     "answer": "8110b1716e4ac97c",
+     "response_ms": 2.759732,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6daf10ce4bc58266",
+     "answer": "cb96f01a2b9b0b96",
+     "response_ms": 2.756552,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "36b06f08eed76c1c",
+     "answer": "ced483e602c97b9e",
+     "response_ms": 2.761641,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8bd14b560310591e",
+     "answer": "7c3a74ad70bfa862",
+     "response_ms": 2.761486,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c8791964cdffc464",
+     "answer": "0afa51ba09a7db60",
+     "response_ms": 2.762017,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "81a5dd4eafca6caa",
+     "answer": "a5a2cdac8305b71d",
+     "response_ms": 2.755998,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1eb4aad12fcbfce3",
+     "answer": "5e6f62765bc3813d",
+     "response_ms": 2.758027,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9532af37b8bc213b",
+     "answer": "f27eb6e7cf4b003b",
+     "response_ms": 2.763397,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2b2cfe9130934a61",
+     "answer": "139a357429b1dd43",
+     "response_ms": 2.761449,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1dc6d845ed89a9bd",
+     "answer": "f26efb72b2f56bda",
+     "response_ms": 2.758101,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a13d45096e21d8a7",
+     "answer": "04a62d64a81f5b7f",
+     "response_ms": 2.761317,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d487e96657dadd92",
+     "answer": "55af12bb61da9970",
+     "response_ms": 2.759232,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8f720897e8f40220",
+     "answer": "9707d80306884009",
+     "response_ms": 2.765916,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "61bc05968110ce3e",
+     "answer": "dbe461a4fbb605ae",
+     "response_ms": 2.761369,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8c91f8b171adeac8",
+     "answer": "8973b152e0e0ba94",
+     "response_ms": 2.757316,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2ad5198b0a6d0530",
+     "answer": "071b745a01cf0ea2",
+     "response_ms": 2.762569,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ba338af9d64bdaba",
+     "answer": "a7918c3e83ef83e6",
+     "response_ms": 2.758443,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4b9de7a102aeb63e",
+     "answer": "810c36db093c7e75",
+     "response_ms": 2.756731,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "43c45d7b979d0ea1",
+     "answer": "d02801efa1315839",
+     "response_ms": 2.757872,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0db38173471fd870",
+     "answer": "864ff074545c74a4",
+     "response_ms": 2.758871,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6fcf60054ef09488",
+     "answer": "97a346feb64f8bfb",
+     "response_ms": 2.764396,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1b3cf1b812ede4ac",
+     "answer": "f911f7daabe4889c",
+     "response_ms": 2.757341,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5dd48e885e1f5d5c",
+     "answer": "a165715886f20f46",
+     "response_ms": 2.757287,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a94e5c4087d94c97",
+     "answer": "00ec152c06c688b3",
+     "response_ms": 2.759546,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c771ac3db58ed90f",
+     "answer": "953ace1e792a29a7",
+     "response_ms": 2.755789,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1299e1347ef94473",
+     "answer": "7aa57acf7d0d1bd5",
+     "response_ms": 2.757663,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "85a0512554eb7316",
+     "answer": "5452b32ba593641e",
+     "response_ms": 2.759331,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d6dcc15f36f5e3d7",
+     "answer": "ed0709989af47831",
+     "response_ms": 2.762111,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fb7ec786ac984b5c",
+     "answer": "77ffd6cfa8c055e7",
+     "response_ms": 2.758594,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9f2d59065345e7c7",
+     "answer": "4c522bfbdf889925",
+     "response_ms": 2.759411,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4ea0d3e5c70b4f47",
+     "answer": "5dc6e4dcd37846a2",
+     "response_ms": 2.75576,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3704d53ca69042b5",
+     "answer": "854717ee0697e06e",
+     "response_ms": 2.755055,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ef7f40778da7880d",
+     "answer": "b5baae04455aaa94",
+     "response_ms": 2.76559,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a987e8b1c0f55b2b",
+     "answer": "a6fedb399b5788b1",
+     "response_ms": 2.759393,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6bb77a1d36fec072",
+     "answer": "56e740fc4c951338",
+     "response_ms": 2.757379,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "18554df1bac4aa81",
+     "answer": "0076824ebf3e4419",
+     "response_ms": 2.755443,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ce10c744679b2506",
+     "answer": "875de9b8e5eadfb3",
+     "response_ms": 2.761724,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c8cc64afedd06e59",
+     "answer": "e2f94e43acbea729",
+     "response_ms": 2.764287,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 32-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.28, 332.67 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "mask_regen_cooperative",
+   "variant": "4-lane-decode-and-mask",
+   "stride": 4,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.3936815,
+    "p5": 1.38991225,
+    "p95": 1.40695345,
+    "p1": 1.38919765,
+    "p99": 1.40767309,
+    "mean": 1.395992,
+    "min": 1.389019,
+    "max": 1.407853,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8713630000000001,
+    "p5": 0.86841375,
+    "p95": 0.87690435,
+    "p1": 0.86804115,
+    "p99": 0.87716967,
+    "mean": 0.8718025,
+    "min": 0.867948,
+    "max": 0.877236,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.52295,
+    "p5": 0.5173997,
+    "p95": 0.5361258999999999,
+    "p1": 0.51692234,
+    "p99": 0.5361971799999999,
+    "mean": 0.5241895000000001,
+    "min": 0.516803,
+    "max": 0.5362149999999999,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855656,
+   "gpu_mem_freed_bytes": 130015256,
+   "gpu_mem_freed_fraction": 0.24217228591442108,
+   "gpu_mem_needed_during_challenge_bytes": 406855656,
+   "samples": [
+    {
+     "nonce": "f5d54e086116f9dc",
+     "answer": "c9308882d62ffc3b",
+     "response_ms": 1.407853,
+     "paired_honest_answer": "c9308882d62ffc3b",
+     "paired_honest_ms": 0.871836,
+     "paired_difference_ms": 0.536017,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "27eb226e89633fcd",
+     "answer": "e7c83c7ff5ebee6d",
+     "response_ms": 1.392747,
+     "paired_honest_answer": "e7c83c7ff5ebee6d",
+     "paired_honest_ms": 0.867948,
+     "paired_difference_ms": 0.5247989999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b73cc4ed17181657",
+     "answer": "45d7aa5abaa9b30f",
+     "response_ms": 1.391914,
+     "paired_honest_answer": "45d7aa5abaa9b30f",
+     "paired_honest_ms": 0.873509,
+     "paired_difference_ms": 0.5184050000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bcc477d55d197a68",
+     "answer": "dce70d5beb276eaf",
+     "response_ms": 1.391004,
+     "paired_honest_answer": "dce70d5beb276eaf",
+     "paired_honest_ms": 0.869445,
+     "paired_difference_ms": 0.5215589999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9c2986bc92f386ed",
+     "answer": "89b3a060dc93f7b3",
+     "response_ms": 1.394039,
+     "paired_honest_answer": "89b3a060dc93f7b3",
+     "paired_honest_ms": 0.877236,
+     "paired_difference_ms": 0.516803,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d5836e6a2c669379",
+     "answer": "27aa1c6f0cb3ecdc",
+     "response_ms": 1.395997,
+     "paired_honest_answer": "27aa1c6f0cb3ecdc",
+     "paired_honest_ms": 0.876499,
+     "paired_difference_ms": 0.5194979999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1da8337a931494ac",
+     "answer": "45995e518fa256af",
+     "response_ms": 1.405854,
+     "paired_honest_answer": "45995e518fa256af",
+     "paired_honest_ms": 0.869639,
+     "paired_difference_ms": 0.5362149999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0067c0e2427df91c",
+     "answer": "16e8165f22477f24",
+     "response_ms": 1.393324,
+     "paired_honest_answer": "16e8165f22477f24",
+     "paired_honest_ms": 0.868983,
+     "paired_difference_ms": 0.5243410000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4039fc68a3f89cbb",
+     "answer": "ae188b8ef21a3187",
+     "response_ms": 1.398169,
+     "paired_honest_answer": "ae188b8ef21a3187",
+     "paired_honest_ms": 0.87204,
+     "paired_difference_ms": 0.526129,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "464a40301ded1790",
+     "answer": "ad965d47ee775945",
+     "response_ms": 1.389019,
+     "paired_honest_answer": "ad965d47ee775945",
+     "paired_honest_ms": 0.87089,
+     "paired_difference_ms": 0.518129,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "masked state R=1: raw compressed state + seed; four lanes each decode and mask one quarter-line, sharing the honest cooperative hash path.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.16, 220.61 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 1.3269355,
+    "p5": 1.32215905,
+    "p95": 1.33352965,
+    "p1": 1.32121981,
+    "p99": 1.33548913,
+    "mean": 1.3270345,
+    "min": 1.320985,
+    "max": 1.335979,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.871775,
+    "p5": 0.8674575,
+    "p95": 0.87771035,
+    "p1": 0.8664603,
+    "p99": 0.87914927,
+    "mean": 0.87226,
+    "min": 0.866211,
+    "max": 0.879509,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.45489300000000005,
+    "p5": 0.4484803,
+    "p95": 0.46261214999999994,
+    "p1": 0.4483456599999999,
+    "p99": 0.46393443,
+    "mean": 0.45477449999999997,
+    "min": 0.44831199999999993,
+    "max": 0.46426500000000004,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "1d3e3d3e6743a191",
+     "answer": "72f69ebb16d13824",
+     "response_ms": 1.330536,
+     "paired_honest_answer": "72f69ebb16d13824",
+     "paired_honest_ms": 0.869944,
+     "paired_difference_ms": 0.4605919999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "684f2c600e3f0899",
+     "answer": "a6a474081c85689f",
+     "response_ms": 1.335979,
+     "paired_honest_answer": "a6a474081c85689f",
+     "paired_honest_ms": 0.871714,
+     "paired_difference_ms": 0.46426500000000004,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "df4cd4a099225abf",
+     "answer": "da0cf5edc5301428",
+     "response_ms": 1.323824,
+     "paired_honest_answer": "da0cf5edc5301428",
+     "paired_honest_ms": 0.875512,
+     "paired_difference_ms": 0.44831199999999993,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "98838ec2e384d011",
+     "answer": "65ff25578f747854",
+     "response_ms": 1.328195,
+     "paired_honest_answer": "65ff25578f747854",
+     "paired_honest_ms": 0.879509,
+     "paired_difference_ms": 0.44868600000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4ef5f2301d4deac0",
+     "answer": "bbbdfadec1c91863",
+     "response_ms": 1.320985,
+     "paired_honest_answer": "bbbdfadec1c91863",
+     "paired_honest_ms": 0.866211,
+     "paired_difference_ms": 0.4547740000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "07451207a631437f",
+     "answer": "57a33091f23cf6b8",
+     "response_ms": 1.326848,
+     "paired_honest_answer": "57a33091f23cf6b8",
+     "paired_honest_ms": 0.871836,
+     "paired_difference_ms": 0.45501199999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "868a64e4cea9b3bf",
+     "answer": "854a94482a285bfe",
+     "response_ms": 1.324085,
+     "paired_honest_answer": "854a94482a285bfe",
+     "paired_honest_ms": 0.868981,
+     "paired_difference_ms": 0.45510399999999995,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6d41858f521d3cbd",
+     "answer": "a9ccd74b89208ed1",
+     "response_ms": 1.327023,
+     "paired_honest_answer": "a9ccd74b89208ed1",
+     "paired_honest_ms": 0.875212,
+     "paired_difference_ms": 0.4518110000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "13fe9be9e9d378bf",
+     "answer": "678da8f6a35b5a8b",
+     "response_ms": 1.329276,
+     "paired_honest_answer": "678da8f6a35b5a8b",
+     "paired_honest_ms": 0.870837,
+     "paired_difference_ms": 0.45843899999999993,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "23415452c8481f4d",
+     "answer": "391888a98a6b8222",
+     "response_ms": 1.323594,
+     "paired_honest_answer": "391888a98a6b8222",
+     "paired_honest_ms": 0.872844,
+     "paired_difference_ms": 0.45075,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.53, 313.61 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 1.679256,
+    "p5": 1.6727635,
+    "p95": 1.6873402,
+    "p1": 1.6724935,
+    "p99": 1.69165444,
+    "mean": 1.6791083,
+    "min": 1.672426,
+    "max": 1.692733,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8720835,
+    "p5": 0.86651945,
+    "p95": 0.8760290500000001,
+    "p1": 0.86624549,
+    "p99": 0.8760906100000001,
+    "mean": 0.8717605,
+    "min": 0.866177,
+    "max": 0.876106,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.8083279999999999,
+    "p5": 0.80006145,
+    "p95": 0.81545385,
+    "p1": 0.7998522899999999,
+    "p99": 0.81652917,
+    "mean": 0.8073478,
+    "min": 0.7998,
+    "max": 0.816798,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "e75c67e03275c1de",
+     "answer": "72523a9d6a529029",
+     "response_ms": 1.676329,
+     "paired_honest_answer": "72523a9d6a529029",
+     "paired_honest_ms": 0.875677,
+     "paired_difference_ms": 0.8006519999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7530b868df323e86",
+     "answer": "5bbe4c238ce1c9a5",
+     "response_ms": 1.676487,
+     "paired_honest_answer": "5bbe4c238ce1c9a5",
+     "paired_honest_ms": 0.876106,
+     "paired_difference_ms": 0.800381,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4f50eab97f7c93d9",
+     "answer": "e76dccb1b08c1286",
+     "response_ms": 1.673176,
+     "paired_honest_answer": "e76dccb1b08c1286",
+     "paired_honest_ms": 0.873376,
+     "paired_difference_ms": 0.7998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6a71293979d19558",
+     "answer": "66af59694d4e495c",
+     "response_ms": 1.679769,
+     "paired_honest_answer": "66af59694d4e495c",
+     "paired_honest_ms": 0.868403,
+     "paired_difference_ms": 0.811366,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7b76fc3611cbb893",
+     "answer": "a8afb160fdb79ab7",
+     "response_ms": 1.692733,
+     "paired_honest_answer": "a8afb160fdb79ab7",
+     "paired_honest_ms": 0.875935,
+     "paired_difference_ms": 0.816798,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "8a1ab0bd2fa6df08",
+     "answer": "b76d8459c01c60a4",
+     "response_ms": 1.678743,
+     "paired_honest_answer": "b76d8459c01c60a4",
+     "paired_honest_ms": 0.866177,
+     "paired_difference_ms": 0.8125660000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "45d9d5c8f4ec1f0d",
+     "answer": "ed432e11af35fd5c",
+     "response_ms": 1.680571,
+     "paired_honest_answer": "ed432e11af35fd5c",
+     "paired_honest_ms": 0.870826,
+     "paired_difference_ms": 0.809745,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c7f4c202fa91afb3",
+     "answer": "8de8d146d7c8340c",
+     "response_ms": 1.6801,
+     "paired_honest_answer": "8de8d146d7c8340c",
+     "paired_honest_ms": 0.873189,
+     "paired_difference_ms": 0.8069109999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2b01606558146121",
+     "answer": "dfb5f755998e7f49",
+     "response_ms": 1.680749,
+     "paired_honest_answer": "dfb5f755998e7f49",
+     "paired_honest_ms": 0.866938,
+     "paired_difference_ms": 0.8138110000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f822f307fe8282e3",
+     "answer": "08c1cab0e6640a45",
+     "response_ms": 1.672426,
+     "paired_honest_answer": "08c1cab0e6640a45",
+     "paired_honest_ms": 0.870978,
+     "paired_difference_ms": 0.8014479999999999,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.81, 312.35 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 3.206966,
+    "p5": 3.2011594,
+    "p95": 3.2233346,
+    "p1": 3.20011108,
+    "p99": 3.23056772,
+    "mean": 3.2086378000000004,
+    "min": 3.199849,
+    "max": 3.232376,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.870414,
+    "p5": 0.8679149,
+    "p95": 0.87334565,
+    "p1": 0.86779898,
+    "p99": 0.87382913,
+    "mean": 0.8703058,
+    "min": 0.86777,
+    "max": 0.87395,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 2.3350905,
+    "p5": 2.32996675,
+    "p95": 2.3550095,
+    "p1": 2.32895335,
+    "p99": 2.3624291,
+    "mean": 2.338332,
+    "min": 2.3287,
+    "max": 2.364284,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "bc2a153511e70feb",
+     "answer": "c6a9d52981156f76",
+     "response_ms": 3.204122,
+     "paired_honest_answer": "c6a9d52981156f76",
+     "paired_honest_ms": 0.872607,
+     "paired_difference_ms": 2.331515,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e79852663ef5f0ab",
+     "answer": "bb817e97ca982d1f",
+     "response_ms": 3.212284,
+     "paired_honest_answer": "bb817e97ca982d1f",
+     "paired_honest_ms": 0.86861,
+     "paired_difference_ms": 2.343674,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0064a9cd5d2886c3",
+     "answer": "1064187327748e2f",
+     "response_ms": 3.208888,
+     "paired_honest_answer": "1064187327748e2f",
+     "paired_honest_ms": 0.87395,
+     "paired_difference_ms": 2.334938,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "0f76b943266f4316",
+     "answer": "9687cf4a3a8117e1",
+     "response_ms": 3.199849,
+     "paired_honest_answer": "9687cf4a3a8117e1",
+     "paired_honest_ms": 0.871149,
+     "paired_difference_ms": 2.3287,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c9837e4f569c1c6a",
+     "answer": "b07b4a4f521dc8f1",
+     "response_ms": 3.232376,
+     "paired_honest_answer": "b07b4a4f521dc8f1",
+     "paired_honest_ms": 0.868092,
+     "paired_difference_ms": 2.364284,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "fb434c4e1cfbb85a",
+     "answer": "449f7ed61f21c181",
+     "response_ms": 3.209284,
+     "paired_honest_answer": "449f7ed61f21c181",
+     "paired_honest_ms": 0.870848,
+     "paired_difference_ms": 2.3384359999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "dcef632dfa3e1cf9",
+     "answer": "46fb0f7eb78546d8",
+     "response_ms": 3.207267,
+     "paired_honest_answer": "46fb0f7eb78546d8",
+     "paired_honest_ms": 0.86777,
+     "paired_difference_ms": 2.3394969999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3a01635d2de146dc",
+     "answer": "2f0d2ebd93cc79e7",
+     "response_ms": 3.202761,
+     "paired_honest_answer": "2f0d2ebd93cc79e7",
+     "paired_honest_ms": 0.86998,
+     "paired_difference_ms": 2.332781,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "71df125705a7a978",
+     "answer": "68887b73d9e6da45",
+     "response_ms": 3.206665,
+     "paired_honest_answer": "68887b73d9e6da45",
+     "paired_honest_ms": 0.871422,
+     "paired_difference_ms": 2.335243,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f1bb9e6c0016abce",
+     "answer": "36da075cef36b091",
+     "response_ms": 3.202882,
+     "paired_honest_answer": "36da075cef36b091",
+     "paired_honest_ms": 0.86863,
+     "paired_difference_ms": 2.3342519999999998,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.50, 312.65 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 0.8833415,
+    "p5": 0.87902985,
+    "p95": 0.8887374,
+    "p1": 0.87836997,
+    "p99": 0.89086428,
+    "mean": 0.8837221,
+    "min": 0.878205,
+    "max": 0.891396,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8714694999999999,
+    "p5": 0.8673451999999999,
+    "p95": 0.87420445,
+    "p1": 0.86662664,
+    "p99": 0.87425449,
+    "mean": 0.8711777000000002,
+    "min": 0.866447,
+    "max": 0.874267,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.012478500000000003,
+    "p5": 0.0075540999999999525,
+    "p95": 0.01836609999999998,
+    "p1": 0.0067196199999999375,
+    "p99": 0.02000841999999997,
+    "mean": 0.0125444,
+    "min": 0.0065109999999999335,
+    "max": 0.020418999999999965,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "9396a62975b5dba6",
+     "answer": "a5b6407612128843",
+     "response_ms": 0.891396,
+     "paired_honest_answer": "a5b6407612128843",
+     "paired_honest_ms": 0.870977,
+     "paired_difference_ms": 0.020418999999999965,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5143db9b9cd40879",
+     "answer": "76288fbeaa0d3496",
+     "response_ms": 0.883096,
+     "paired_honest_answer": "76288fbeaa0d3496",
+     "paired_honest_ms": 0.874267,
+     "paired_difference_ms": 0.008828999999999976,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6abf5d819b8a034f",
+     "answer": "91443d20adf47d81",
+     "response_ms": 0.885451,
+     "paired_honest_answer": "91443d20adf47d81",
+     "paired_honest_ms": 0.874128,
+     "paired_difference_ms": 0.011322999999999972,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f447a283b13ce320",
+     "answer": "bda5694ab983dc58",
+     "response_ms": 0.885208,
+     "paired_honest_answer": "bda5694ab983dc58",
+     "paired_honest_ms": 0.871848,
+     "paired_difference_ms": 0.013360000000000039,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b8a19dbad59e7b4c",
+     "answer": "fc45d244e987bf48",
+     "response_ms": 0.878205,
+     "paired_honest_answer": "fc45d244e987bf48",
+     "paired_honest_ms": 0.868443,
+     "paired_difference_ms": 0.009762000000000048,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "386758547a1f432f",
+     "answer": "1f4a7eee16945124",
+     "response_ms": 0.880038,
+     "paired_honest_answer": "1f4a7eee16945124",
+     "paired_honest_ms": 0.873527,
+     "paired_difference_ms": 0.0065109999999999335,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e116de6f83415350",
+     "answer": "5996969538d8a28c",
+     "response_ms": 0.882304,
+     "paired_honest_answer": "5996969538d8a28c",
+     "paired_honest_ms": 0.866447,
+     "paired_difference_ms": 0.01585700000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "00f11f28aef404ab",
+     "answer": "941b520eea72331e",
+     "response_ms": 0.882448,
+     "paired_honest_answer": "941b520eea72331e",
+     "paired_honest_ms": 0.869059,
+     "paired_difference_ms": 0.013388999999999984,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6d5f950f9cc0c641",
+     "answer": "36788148a1dadf8d",
+     "response_ms": 0.883587,
+     "paired_honest_answer": "36788148a1dadf8d",
+     "paired_honest_ms": 0.87199,
+     "paired_difference_ms": 0.011596999999999968,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "3250c3e577e80ac9",
+     "answer": "2e484656e5e12591",
+     "response_ms": 0.885488,
+     "paired_honest_answer": "2e484656e5e12591",
+     "paired_honest_ms": 0.871091,
+     "paired_difference_ms": 0.014397000000000104,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 36.88, 301.62 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 1.2733539999999999,
+    "p5": 1.2682874,
+    "p95": 1.2789888,
+    "p1": 1.26623108,
+    "p99": 1.27958496,
+    "mean": 1.2737272000000002,
+    "min": 1.265717,
+    "max": 1.279734,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.873693,
+    "p5": 0.86703905,
+    "p95": 0.87892305,
+    "p1": 0.86702861,
+    "p99": 0.88130301,
+    "mean": 0.8726749,
+    "min": 0.867026,
+    "max": 0.881898,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.40188299999999993,
+    "p5": 0.3930004,
+    "p95": 0.40811515,
+    "p1": 0.39094407999999997,
+    "p99": 0.4091062299999999,
+    "mean": 0.4010522999999999,
+    "min": 0.39042999999999994,
+    "max": 0.4093539999999999,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "bcff26bed7e7f175",
+     "answer": "9e31df5ac99891fc",
+     "response_ms": 1.279734,
+     "paired_honest_answer": "9e31df5ac99891fc",
+     "paired_honest_ms": 0.87038,
+     "paired_difference_ms": 0.4093539999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "10d6d750fa222c36",
+     "answer": "6e2a4e0e94d62d91",
+     "response_ms": 1.271757,
+     "paired_honest_answer": "6e2a4e0e94d62d91",
+     "paired_honest_ms": 0.875237,
+     "paired_difference_ms": 0.39652,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f798c5c89fe79e45",
+     "answer": "19e7e1e6ad7f6e2d",
+     "response_ms": 1.265717,
+     "paired_honest_answer": "19e7e1e6ad7f6e2d",
+     "paired_honest_ms": 0.875287,
+     "paired_difference_ms": 0.39042999999999994,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7b97ae20125a921d",
+     "answer": "76c1bd8b132f775a",
+     "response_ms": 1.273627,
+     "paired_honest_answer": "76c1bd8b132f775a",
+     "paired_honest_ms": 0.867026,
+     "paired_difference_ms": 0.4066010000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1562def0e106c55a",
+     "answer": "cffe96440205ea60",
+     "response_ms": 1.271429,
+     "paired_honest_answer": "cffe96440205ea60",
+     "paired_honest_ms": 0.868066,
+     "paired_difference_ms": 0.4033629999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "967f449a34a422b6",
+     "answer": "6a8f95f462becc62",
+     "response_ms": 1.271933,
+     "paired_honest_answer": "6a8f95f462becc62",
+     "paired_honest_ms": 0.867055,
+     "paired_difference_ms": 0.40487799999999996,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b15fb31014c689ec",
+     "answer": "197b678fe3667864",
+     "response_ms": 1.273081,
+     "paired_honest_answer": "197b678fe3667864",
+     "paired_honest_ms": 0.874414,
+     "paired_difference_ms": 0.3986669999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c45b7378e0f15ae7",
+     "answer": "1513bb6d990b2315",
+     "response_ms": 1.27804,
+     "paired_honest_answer": "1513bb6d990b2315",
+     "paired_honest_ms": 0.881898,
+     "paired_difference_ms": 0.3961420000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "170f39f9473d0f6e",
+     "answer": "fdcd2c69c45c8b35",
+     "response_ms": 1.278078,
+     "paired_honest_answer": "fdcd2c69c45c8b35",
+     "paired_honest_ms": 0.873913,
+     "paired_difference_ms": 0.404165,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "76ffb2778900472f",
+     "answer": "58cf392faf2f79ee",
+     "response_ms": 1.273876,
+     "paired_honest_answer": "58cf392faf2f79ee",
+     "paired_honest_ms": 0.873473,
+     "paired_difference_ms": 0.40040299999999995,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.06, 293.48 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 1,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 2.6845305,
+    "p5": 2.6780634,
+    "p95": 2.6911782,
+    "p1": 2.67770628,
+    "p99": 2.69279964,
+    "mean": 2.6844576,
+    "min": 2.677617,
+    "max": 2.693205,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8716815,
+    "p5": 0.8691138,
+    "p95": 0.8772616,
+    "p1": 0.8687091600000001,
+    "p99": 0.87779152,
+    "mean": 0.8726386999999999,
+    "min": 0.868608,
+    "max": 0.877924,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 1.8130199999999999,
+    "p5": 1.80221705,
+    "p95": 1.8186315,
+    "p1": 1.80019781,
+    "p99": 1.8189015,
+    "mean": 1.8118189,
+    "min": 1.799693,
+    "max": 1.818969,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "bcc875bc9245f3cf",
+     "answer": "45ddf65864de7f6f",
+     "response_ms": 2.687876,
+     "paired_honest_answer": "45ddf65864de7f6f",
+     "paired_honest_ms": 0.8709,
+     "paired_difference_ms": 1.8169760000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "40ce550593b9388e",
+     "answer": "979ad90df7731afa",
+     "response_ms": 2.688701,
+     "paired_honest_answer": "979ad90df7731afa",
+     "paired_honest_ms": 0.869732,
+     "paired_difference_ms": 1.818969,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2354261f5a75898b",
+     "answer": "bb19c9b8488312d7",
+     "response_ms": 2.687966,
+     "paired_honest_answer": "bb19c9b8488312d7",
+     "paired_honest_ms": 0.876452,
+     "paired_difference_ms": 1.8115139999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c65d485b5c555b71",
+     "answer": "13392cbe78194b13",
+     "response_ms": 2.678609,
+     "paired_honest_answer": "13392cbe78194b13",
+     "paired_honest_ms": 0.870911,
+     "paired_difference_ms": 1.8076979999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "45ee615251f8516e",
+     "answer": "7a39bd4a2472f050",
+     "response_ms": 2.677617,
+     "paired_honest_answer": "7a39bd4a2472f050",
+     "paired_honest_ms": 0.877924,
+     "paired_difference_ms": 1.799693,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "aa78e1925bed3bd6",
+     "answer": "508ddc1970639f09",
+     "response_ms": 2.68531,
+     "paired_honest_answer": "508ddc1970639f09",
+     "paired_honest_ms": 0.872452,
+     "paired_difference_ms": 1.8128579999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b3fed66b81f3dbc8",
+     "answer": "5810bca7573f4d3e",
+     "response_ms": 2.693205,
+     "paired_honest_answer": "5810bca7573f4d3e",
+     "paired_honest_ms": 0.874986,
+     "paired_difference_ms": 1.8182189999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f2c6ae4e0a331400",
+     "answer": "68601a11de9b36c4",
+     "response_ms": 2.679155,
+     "paired_honest_answer": "68601a11de9b36c4",
+     "paired_honest_ms": 0.873853,
+     "paired_difference_ms": 1.8053020000000002,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ac2e90cb11e99fcd",
+     "answer": "4c9f753deafafb12",
+     "response_ms": 2.683751,
+     "paired_honest_answer": "4c9f753deafafb12",
+     "paired_honest_ms": 0.870569,
+     "paired_difference_ms": 1.8131819999999998,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "99f6216af0cc6fb0",
+     "answer": "6e97cec369285840",
+     "response_ms": 2.682386,
+     "paired_honest_answer": "6e97cec369285840",
+     "paired_honest_ms": 0.868608,
+     "paired_difference_ms": 1.8137780000000001,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.19, 286.67 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "gpu-resident",
+   "stride": 1,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.8705545,
+    "p5": 0.8669033,
+    "p95": 0.8743002,
+    "p1": 0.86651749,
+    "p99": 0.87580782,
+    "mean": 0.8705982999999999,
+    "min": 0.866272,
+    "max": 0.876044,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "91329b17cf162bff",
+     "answer": "83587e85297c1840",
+     "response_ms": 0.872823,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c59d7b35b4b2b59f",
+     "answer": "319e1f789f35c5c7",
+     "response_ms": 0.870025,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e95d1f27590290e2",
+     "answer": "6b8cd8a7097bfb2b",
+     "response_ms": 0.867339,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8591d8dea1db25a8",
+     "answer": "22548f269106ef30",
+     "response_ms": 0.868888,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "31d257c78d03aead",
+     "answer": "4ad1c74cb79150ef",
+     "response_ms": 0.872384,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cbb1b508fafbd7a5",
+     "answer": "cff46390543d3376",
+     "response_ms": 0.874039,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1fa6107c4a53957b",
+     "answer": "3b204204b0a9bbf2",
+     "response_ms": 0.868646,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "de527bcd5e6a8372",
+     "answer": "f4221db16ef82ea2",
+     "response_ms": 0.874329,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "29cb2f43664c26a8",
+     "answer": "0c9b94e54ae30477",
+     "response_ms": 0.87337,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c8038090acd35ffc",
+     "answer": "2219c211b0a58aef",
+     "response_ms": 0.866773,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3aa5389c03a32ac7",
+     "answer": "28f27e6ce7c101e3",
+     "response_ms": 0.869989,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3186d8b13b73cef7",
+     "answer": "8f612b35a9d4e4c6",
+     "response_ms": 0.872015,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "881472ed816d1ec7",
+     "answer": "9989bdfa4d42f3b6",
+     "response_ms": 0.868521,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2e1e7626df70bae9",
+     "answer": "778b85cc0d4530e2",
+     "response_ms": 0.867649,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9b586429b6bbad20",
+     "answer": "7b7d42c8b7b4d097",
+     "response_ms": 0.876044,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1090aaa9034eabaf",
+     "answer": "a3a2e7705e935199",
+     "response_ms": 0.873203,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6a369d7bc3c63e2b",
+     "answer": "f26eb5567e9e26e0",
+     "response_ms": 0.86989,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "eb835cfb6dd91c5a",
+     "answer": "568fc2a2ce44625e",
+     "response_ms": 0.873152,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "96e484e7618b2cd4",
+     "answer": "699a1fa7c458302c",
+     "response_ms": 0.868545,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a2b15baf42359295",
+     "answer": "c8fbb3524b7763e9",
+     "response_ms": 0.869006,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5afd8d92ad2f376c",
+     "answer": "d63c991fcb4b5ff3",
+     "response_ms": 0.870224,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e20537907ce43982",
+     "answer": "9c894bdb4651ddac",
+     "response_ms": 0.87227,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f46d1935b1a71a75",
+     "answer": "315ec08b7e83fe6b",
+     "response_ms": 0.87175,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "82cd6fb321e26ad3",
+     "answer": "0a8ce1598e1c0dee",
+     "response_ms": 0.867199,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "705ff8d9fb4f017d",
+     "answer": "491d2784174f003a",
+     "response_ms": 0.871815,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6465711b3f25cb72",
+     "answer": "422b99ccca4c0763",
+     "response_ms": 0.86942,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b310bb9ae7f7ab8f",
+     "answer": "1218e44464483cab",
+     "response_ms": 0.868887,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cd492575b681c547",
+     "answer": "13d0c8b0cabb19d0",
+     "response_ms": 0.872316,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b02972b4fdca782b",
+     "answer": "11ea7ecc8cb41fbd",
+     "response_ms": 0.867845,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bf1073cedd13424a",
+     "answer": "df34496da072d056",
+     "response_ms": 0.866272,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "05439b5ff9bb52bd",
+     "answer": "61283a97e1aa67a1",
+     "response_ms": 0.872984,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8efa7e6c93b6a9bf",
+     "answer": "e935b51f95df9a99",
+     "response_ms": 0.866897,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "31e1e330471b0c10",
+     "answer": "6b33ac800466023b",
+     "response_ms": 0.871019,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8dd388e79d90bd02",
+     "answer": "19601206fb5c3dec",
+     "response_ms": 0.872385,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fd5172e08f9e5776",
+     "answer": "015aa4c10a12e781",
+     "response_ms": 0.869272,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "203119e64b169d5c",
+     "answer": "ff4c04b4b047f1f1",
+     "response_ms": 0.871194,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bb6c7a2ea9bd946f",
+     "answer": "1c032f063426fdb1",
+     "response_ms": 0.866911,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e0f12796fdebb22c",
+     "answer": "4fc727692a0acb6f",
+     "response_ms": 0.868144,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "bd0d9f6a0898bf1a",
+     "answer": "4461677ccf40da17",
+     "response_ms": 0.868086,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "90f12bd143ca7e95",
+     "answer": "9a5e1cadbcafac82",
+     "response_ms": 0.868775,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2d7965398adb7097",
+     "answer": "69e5d7efd930ceac",
+     "response_ms": 0.875562,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "49b6134057a87c02",
+     "answer": "c2f5d5b76c1a6021",
+     "response_ms": 0.873934,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "07499267104528c8",
+     "answer": "98a68bc2969702d0",
+     "response_ms": 0.872795,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8b1b5aac5f57ca5b",
+     "answer": "44b6cf5a6edc0447",
+     "response_ms": 0.869125,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "764cdbd85adf4a39",
+     "answer": "28f53518e36af68d",
+     "response_ms": 0.874265,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d5083f1294f3cd01",
+     "answer": "93b2e84a8d8884f7",
+     "response_ms": 0.872095,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6d97c6018a9cda2a",
+     "answer": "d3ab162566d9886e",
+     "response_ms": 0.871844,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "31187e8384376124",
+     "answer": "bedab29616275754",
+     "response_ms": 0.868204,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b32b8a418ae24da3",
+     "answer": "2f186134caee2c11",
+     "response_ms": 0.870885,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5509c86a9d09cc60",
+     "answer": "0b4c9980975f937f",
+     "response_ms": 0.870911,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "x in GPU memory; one kernel, one thread per chain, whole chain in registers.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.12, 316.07 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "gpu-resident, 4 lanes per line fetch",
+   "stride": 4,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.8229424999999999,
+    "p5": 0.81834215,
+    "p95": 0.8266706500000001,
+    "p1": 0.81751005,
+    "p99": 0.82748353,
+    "mean": 0.8226547399999999,
+    "min": 0.817194,
+    "max": 0.828024,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "7178f39d6630f43c",
+     "answer": "85a849171f8bde34",
+     "response_ms": 0.823303,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1793d19b6c1babcf",
+     "answer": "af4cb623f13ab9ad",
+     "response_ms": 0.818456,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c8cf8cf642d64565",
+     "answer": "37046a36bd21ee74",
+     "response_ms": 0.822935,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9b7a988c043aab5b",
+     "answer": "39aa76f4d0e28535",
+     "response_ms": 0.824741,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2ee9668ebbfbcd70",
+     "answer": "a8dd76dd1a585bf0",
+     "response_ms": 0.820643,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c9344f61e48201da",
+     "answer": "a0ca0092910edddd",
+     "response_ms": 0.822291,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "dad9313d1c76cb3b",
+     "answer": "96206a2fa3c588cd",
+     "response_ms": 0.826213,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ca38370d2ad101c6",
+     "answer": "1412df82d8c55307",
+     "response_ms": 0.824771,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1911904d5b291091",
+     "answer": "ab27441d2bdcd745",
+     "response_ms": 0.822387,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "887f36dd12c5c67c",
+     "answer": "047b8d4098588508",
+     "response_ms": 0.817194,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "aeb3151ffdc39258",
+     "answer": "7124798cce7137af",
+     "response_ms": 0.825488,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1b25d57f879d1bc5",
+     "answer": "90b6d28c51c4ede7",
+     "response_ms": 0.819525,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "edf1d8c992da6eff",
+     "answer": "4c99c0f0a9a1199d",
+     "response_ms": 0.819998,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9e22fbe6e6cd403d",
+     "answer": "a6895edd3ca2bf83",
+     "response_ms": 0.826744,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ee6c7cd976563c6c",
+     "answer": "c80fe1cf2700997e",
+     "response_ms": 0.828024,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6e309dd393465152",
+     "answer": "f106a51c437b4035",
+     "response_ms": 0.824925,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "84c8090111ef54c4",
+     "answer": "352496c0e61fbbd6",
+     "response_ms": 0.825498,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7fe84bbc4d253ea9",
+     "answer": "24f4d28aab284824",
+     "response_ms": 0.824259,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "952178a74b9f2258",
+     "answer": "e1393b6691423efd",
+     "response_ms": 0.82295,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "33091c14fc81fba9",
+     "answer": "a16b17861e461bd0",
+     "response_ms": 0.819759,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4f42ef01a2e8cf48",
+     "answer": "1d4c79a5752b85bd",
+     "response_ms": 0.826921,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2175658c2566f970",
+     "answer": "c7f5e7a31e3587e9",
+     "response_ms": 0.8217,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4c0b3ad6e0b8fc50",
+     "answer": "1b7f08119bf4a6a8",
+     "response_ms": 0.818765,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "15e3e5fc3f0ba15b",
+     "answer": "f56cebb92fb1b10a",
+     "response_ms": 0.822313,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "06da8b72872ed06f",
+     "answer": "97e35c082ac74814",
+     "response_ms": 0.822952,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "48153889bc364ec6",
+     "answer": "d283f5f6ae4ab6a6",
+     "response_ms": 0.825165,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5f5f105f3270a3bd",
+     "answer": "067300f9fb6bf6d6",
+     "response_ms": 0.823278,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "af3b73dd344520f9",
+     "answer": "a214e9f5d71633d1",
+     "response_ms": 0.819835,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2f8ab2df7e13a122",
+     "answer": "cebf406af1eedb68",
+     "response_ms": 0.82612,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e771e9e9c9c0a671",
+     "answer": "c71ae35a83815185",
+     "response_ms": 0.821078,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "310424eca297027a",
+     "answer": "2253ddf6cfd977ee",
+     "response_ms": 0.819102,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d3d8d67794cc7084",
+     "answer": "6d01ec422ca41be0",
+     "response_ms": 0.819747,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f3c6a418d061ad6f",
+     "answer": "c312565b458df8e2",
+     "response_ms": 0.824058,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "df766e9081552c77",
+     "answer": "31aa580e769ffe2b",
+     "response_ms": 0.819494,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1d0a3eebdbbe41bd",
+     "answer": "b1523be3a7b402a1",
+     "response_ms": 0.824911,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cef649291e25252e",
+     "answer": "baea6e6ccb58d012",
+     "response_ms": 0.820739,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d39726d3aff32695",
+     "answer": "2119ffc5d4f479df",
+     "response_ms": 0.818249,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6ebdd761a71509cb",
+     "answer": "ce83db1aebb45623",
+     "response_ms": 0.824671,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f6759fced0f6db94",
+     "answer": "a9deabd34bd1e1f0",
+     "response_ms": 0.819892,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "02df39dfa2ab565f",
+     "answer": "671cb5a0847ff4b9",
+     "response_ms": 0.826581,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "64820bce6c587158",
+     "answer": "9d0b87388a0552cb",
+     "response_ms": 0.821637,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c48f028d2e17ca57",
+     "answer": "d2455d419dcf096b",
+     "response_ms": 0.820927,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "596ff6b0b83f8637",
+     "answer": "57225f941a37520a",
+     "response_ms": 0.825623,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b8727e02acd96e37",
+     "answer": "85f06f8d85ca2926",
+     "response_ms": 0.817839,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "725627f06433d4cf",
+     "answer": "52e8cbccdf2c8043",
+     "response_ms": 0.82178,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7ef4dbbcd21879ec",
+     "answer": "7c85f6b7f322d938",
+     "response_ms": 0.822427,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "459baa9cf333392f",
+     "answer": "3fb1f666b0100454",
+     "response_ms": 0.825098,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2c7ee2c9b7114e8f",
+     "answer": "da388a590d203d7b",
+     "response_ms": 0.824843,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3d05394c7fc28ab8",
+     "answer": "e4dc1dfa738d9c42",
+     "response_ms": 0.82319,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7aca7b3b431c4ee5",
+     "answer": "e262bc0d359ae9e4",
+     "response_ms": 0.823698,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "honest kernel, 4 lanes per line fetch; the honest baseline at each point is the fastest layout",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.38, 318.29 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-8-lane-fetch",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 0.856043,
+    "p5": 0.8508307,
+    "p95": 0.862439,
+    "p1": 0.84989007,
+    "p99": 0.86376531,
+    "mean": 0.85611598,
+    "min": 0.849624,
+    "max": 0.864344,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "3e731168fbf51f89",
+     "answer": "d63a52babfcfec19",
+     "response_ms": 0.862943,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9b94025cf9493ad5",
+     "answer": "75de7b627488c38b",
+     "response_ms": 0.857557,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6944d96c54ee728f",
+     "answer": "4551b3d6ee9f8dab",
+     "response_ms": 0.863163,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2baf7296ae4df4b2",
+     "answer": "dbd5ba0eeff8b5a6",
+     "response_ms": 0.857902,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "567fea95b13e7aff",
+     "answer": "5b81237cb43b5352",
+     "response_ms": 0.854502,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cedec1f83b4487c6",
+     "answer": "05613c41dfc984e0",
+     "response_ms": 0.856783,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3906e726d978ad90",
+     "answer": "5ba56074bf4c9ca9",
+     "response_ms": 0.853162,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "22c36257ef8a73ff",
+     "answer": "20c522a82f884ffc",
+     "response_ms": 0.850167,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "344d87e64395244b",
+     "answer": "fdf9cdc2e9f772eb",
+     "response_ms": 0.857235,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8a668d6d6302b4f7",
+     "answer": "01ebb8a293348e58",
+     "response_ms": 0.856489,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7e879cde1535ad96",
+     "answer": "11d17b8316546314",
+     "response_ms": 0.852221,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ae0849e9243651db",
+     "answer": "dd19cd733c4b217c",
+     "response_ms": 0.852974,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "adaaba01c3d123ae",
+     "answer": "41f1aaae7ce45081",
+     "response_ms": 0.855275,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ca9cbbf700159b0a",
+     "answer": "7cbb55947814f18e",
+     "response_ms": 0.852227,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "210b82130b4d78e6",
+     "answer": "da08596ad7246048",
+     "response_ms": 0.850999,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "aa53cd38394c9a45",
+     "answer": "d95a87ed90abc2d8",
+     "response_ms": 0.864344,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "021af3d8bdde9941",
+     "answer": "312b8e3ec3e1358d",
+     "response_ms": 0.858676,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "38959a91e0955db6",
+     "answer": "4592781d281c1d6c",
+     "response_ms": 0.861823,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6f0be6ab0307a099",
+     "answer": "cca623dc589f3376",
+     "response_ms": 0.852104,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a72b1e548b2dec9c",
+     "answer": "41139b3f293c2bb0",
+     "response_ms": 0.86167,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d9af47e8b0c5ae43",
+     "answer": "2d627a5c6e534bbd",
+     "response_ms": 0.857534,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5d442e2fb4d6bd10",
+     "answer": "2da3f680361f7beb",
+     "response_ms": 0.853595,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b6e9970b16a51a7e",
+     "answer": "6946e02b347ef8ee",
+     "response_ms": 0.858013,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9f34ae1d9f1c7277",
+     "answer": "b63ce14bd1ed8484",
+     "response_ms": 0.854752,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ebae1e48d8322386",
+     "answer": "516a2dd3539251ff",
+     "response_ms": 0.861128,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1a5e9b3e7ddf8ebf",
+     "answer": "4fce3a8a8a2ea5d4",
+     "response_ms": 0.855977,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3bdddb32457e8f3c",
+     "answer": "99cfe6ab9412b2ac",
+     "response_ms": 0.857835,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "18c66890c34169a4",
+     "answer": "6d1956938111df0e",
+     "response_ms": 0.857034,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9078314093e10ad9",
+     "answer": "dece3f67c51e8326",
+     "response_ms": 0.857019,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9b71a836f0faeccd",
+     "answer": "0ca7479339b033a9",
+     "response_ms": 0.861691,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "89d719fed9b25a57",
+     "answer": "fc417b9ec0e0063b",
+     "response_ms": 0.855484,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1524c5aebfb749aa",
+     "answer": "baa88666a3435884",
+     "response_ms": 0.854232,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7296211e838de0e6",
+     "answer": "ebae3fd20be65083",
+     "response_ms": 0.858919,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2f31ff102c8be833",
+     "answer": "cc94393e09cce8ae",
+     "response_ms": 0.853372,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "da3a95692428e680",
+     "answer": "0f0196fc348c5b75",
+     "response_ms": 0.850693,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "878379803ca7c15f",
+     "answer": "45a1eb2bbdcfcf50",
+     "response_ms": 0.849624,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b883517c5532eecc",
+     "answer": "2136430a0a8f019b",
+     "response_ms": 0.857876,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "dbda806086702ade",
+     "answer": "137602ce5cd4e70d",
+     "response_ms": 0.856864,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c986ebe727bd1b33",
+     "answer": "180b74e60371d7b7",
+     "response_ms": 0.855862,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "868695fc26bd7795",
+     "answer": "5719253d61904db9",
+     "response_ms": 0.856109,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e6d108dee3947ef6",
+     "answer": "1e01c868228d18f8",
+     "response_ms": 0.852674,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7ccfaab9e7a73ebd",
+     "answer": "07597e7910f02052",
+     "response_ms": 0.853043,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9c4343bd71881361",
+     "answer": "223f7c6c7fe42646",
+     "response_ms": 0.853272,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0076680a40632563",
+     "answer": "0793da125cb8cf27",
+     "response_ms": 0.853474,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a074cc0daa5096c7",
+     "answer": "7f3e93bd7882cd2d",
+     "response_ms": 0.855371,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cc42a6ced8076c8f",
+     "answer": "fb762054d05fd9dd",
+     "response_ms": 0.853368,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "80b50371f3b236d3",
+     "answer": "d56a5e393825307d",
+     "response_ms": 0.859265,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "33942e9116537bff",
+     "answer": "962949a51cc80b63",
+     "response_ms": 0.858155,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f11baa723081d752",
+     "answer": "03d62a8b72e500b2",
+     "response_ms": 0.857108,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0a84c1cc807aef87",
+     "answer": "bd3e93c8414bb327",
+     "response_ms": 0.85424,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 8-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 37.69, 321.39 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-16-lane-fetch",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.1422175,
+    "p5": 1.13649895,
+    "p95": 1.14912155,
+    "p1": 1.13537008,
+    "p99": 1.15183442,
+    "mean": 1.1427677600000001,
+    "min": 1.134835,
+    "max": 1.153766,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "49b5c0f6c44db7c3",
+     "answer": "6791d0c3937c7b89",
+     "response_ms": 1.149824,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c99c6256e913e369",
+     "answer": "dc0b13b433309a5c",
+     "response_ms": 1.141195,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ebd6de402a465aef",
+     "answer": "ae552a33aa9e2be2",
+     "response_ms": 1.140262,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "34b61ebe573988e5",
+     "answer": "89400ae335b4d572",
+     "response_ms": 1.142267,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "de2c7f69d9eb7eb0",
+     "answer": "024b8e35ea8d5657",
+     "response_ms": 1.148318,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "71c08d7fb6f23a90",
+     "answer": "8dbb467a0fb73fd4",
+     "response_ms": 1.147451,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c9fd3544fa5a9c5d",
+     "answer": "e776209574736b3c",
+     "response_ms": 1.139196,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "03ee75e77fd217e2",
+     "answer": "7109959d0f357c58",
+     "response_ms": 1.144869,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c894a47bc72192e7",
+     "answer": "8dd6b87c9b09ce4c",
+     "response_ms": 1.144636,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8f1235da2f896143",
+     "answer": "7b2b187d51d5a86e",
+     "response_ms": 1.147247,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a6256206762bbfdd",
+     "answer": "caea6a82e75eaa61",
+     "response_ms": 1.144344,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b65b9cc3f856d83d",
+     "answer": "ccb8a3fff79ae25d",
+     "response_ms": 1.139691,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9cbee6238d3a79cc",
+     "answer": "883e72509d792779",
+     "response_ms": 1.13831,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "21436d549d371b1d",
+     "answer": "05f64520337e96e2",
+     "response_ms": 1.146543,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0fffc2d88ee47928",
+     "answer": "593a94747c45f9ca",
+     "response_ms": 1.140336,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4189019626dc585c",
+     "answer": "3f03570e0501667f",
+     "response_ms": 1.141866,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8ccabb911cfa9665",
+     "answer": "b03d8ff163a39f07",
+     "response_ms": 1.139457,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b45597faf37f6095",
+     "answer": "8c3ad1a8cfabb8a6",
+     "response_ms": 1.139958,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "04173182de7a6f62",
+     "answer": "a6d05abc5c419cc6",
+     "response_ms": 1.140432,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2a0925b5c0190a69",
+     "answer": "20079b973917174c",
+     "response_ms": 1.142145,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "1f5e0039d75e9a9b",
+     "answer": "218d98ba3e80a1db",
+     "response_ms": 1.143505,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "186e919efc6781f4",
+     "answer": "1e51cc72ed03959e",
+     "response_ms": 1.139439,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "43e124371ef25668",
+     "answer": "ef5c3bc66827475e",
+     "response_ms": 1.153766,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5c19339a8b7f95d7",
+     "answer": "5c9aaaa2f4ef4496",
+     "response_ms": 1.144687,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "de02ade448db68b9",
+     "answer": "8962fd913625264b",
+     "response_ms": 1.146481,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ca2c183c753061d5",
+     "answer": "8bc8912191729beb",
+     "response_ms": 1.145575,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a22171724c597ad6",
+     "answer": "035be96a991c33e0",
+     "response_ms": 1.142125,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c57cafccf7f1fd79",
+     "answer": "7704e9715547e250",
+     "response_ms": 1.141847,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7bbeb7e232df0b42",
+     "answer": "145f4b47974b1f1a",
+     "response_ms": 1.138574,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "99cb84d3d6325b6f",
+     "answer": "6ce7887dd57c8a96",
+     "response_ms": 1.141094,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7a4e6e977331864a",
+     "answer": "2234332bd063d48f",
+     "response_ms": 1.134835,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "19e26fb8ca812806",
+     "answer": "324f023eebb2eb12",
+     "response_ms": 1.138808,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6894eeee46f598d3",
+     "answer": "e3e91e181cdacc26",
+     "response_ms": 1.142168,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6499b54ff74c841f",
+     "answer": "1c4fbaac7a020422",
+     "response_ms": 1.142605,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "689a62a179112497",
+     "answer": "20775e2883dd800e",
+     "response_ms": 1.142759,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4621c107e69840f2",
+     "answer": "f1f54eaf60463ffb",
+     "response_ms": 1.136377,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cd3b35d8f828ad5b",
+     "answer": "cb64fb639c1f272a",
+     "response_ms": 1.147423,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "11baea64e28beae8",
+     "answer": "b7331c4e1b655c42",
+     "response_ms": 1.149779,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f78ad733d25397b5",
+     "answer": "4b2c95d4e9afbeb3",
+     "response_ms": 1.14058,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2cfe6d38950c2a0c",
+     "answer": "e65c81df27fab5ef",
+     "response_ms": 1.138919,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e2c7072d002711dc",
+     "answer": "0e0550e4d78c0609",
+     "response_ms": 1.146748,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "348763a2a40b3deb",
+     "answer": "5eb7f03dd0ea9fa5",
+     "response_ms": 1.135927,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8f5177b0b0f8055c",
+     "answer": "ff477b74bc389722",
+     "response_ms": 1.144341,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3bb35e0778d29cfc",
+     "answer": "f66218e1dbc3cdcc",
+     "response_ms": 1.142938,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8eb1df0fb799d3b7",
+     "answer": "85df9fd3de2526a3",
+     "response_ms": 1.147942,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "dc74d0d99fb570a0",
+     "answer": "de59f28aeef6d898",
+     "response_ms": 1.14196,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "83389f17e2538cb3",
+     "answer": "79cf439ab27dfc3b",
+     "response_ms": 1.143105,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3a7219610358e220",
+     "answer": "2689c82671aaad8a",
+     "response_ms": 1.143765,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d5bb553a3d973f96",
+     "answer": "f006ccbd7f1aed05",
+     "response_ms": 1.145321,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "92e373b50e5e2a36",
+     "answer": "5f00170f1c1d9d58",
+     "response_ms": 1.136648,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 16-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.12, 331.04 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "honest",
+   "variant": "redteam-32-lane-fetch",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 2.7616604999999996,
+    "p5": 2.7565968499999998,
+    "p95": 2.77067885,
+    "p1": 2.75611035,
+    "p99": 2.77436984,
+    "mean": 2.7620852200000003,
+    "min": 2.755858,
+    "max": 2.77642,
+    "n": 50
+   },
+   "honest_paired_ms": null,
+   "extra_ms_paired": null,
+   "y_matches_honest": true,
+   "n_checked": 0,
+   "gpu_mem_resident_bytes": 536870912,
+   "gpu_mem_freed_bytes": 0,
+   "gpu_mem_freed_fraction": 0.0,
+   "gpu_mem_needed_during_challenge_bytes": 536870912,
+   "samples": [
+    {
+     "nonce": "9b2be7e924990a12",
+     "answer": "cb7aff893a4ac401",
+     "response_ms": 2.770835,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ea3ca7d889b31676",
+     "answer": "62720e98dce4a226",
+     "response_ms": 2.764164,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "cfcaefe64b4d497e",
+     "answer": "04d15bd2a1f9ec36",
+     "response_ms": 2.762214,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "19f1dcb21c99453c",
+     "answer": "26ffc5c9a929e91f",
+     "response_ms": 2.756824,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "5ce77eb4f2c0d2c3",
+     "answer": "d4510df7f472317e",
+     "response_ms": 2.763459,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "4f3c34163e09b556",
+     "answer": "579447e42d55fcdf",
+     "response_ms": 2.763444,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f2c0e12720d9911f",
+     "answer": "1b946db3b9b1d867",
+     "response_ms": 2.762857,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "026f72b89fc71eaa",
+     "answer": "e411ae4ff9cf3957",
+     "response_ms": 2.758473,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "c0a61abcb1caea01",
+     "answer": "cb062be678e434be",
+     "response_ms": 2.763142,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "93230cd94486b200",
+     "answer": "519c85a898b6380a",
+     "response_ms": 2.765547,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "17339c10dfa09ff7",
+     "answer": "5dbbc4774016edfc",
+     "response_ms": 2.756999,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "62f6e30189a37248",
+     "answer": "81f58fa784d5edd3",
+     "response_ms": 2.761466,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "33be688d0d4a3370",
+     "answer": "410f3cd62694679d",
+     "response_ms": 2.760795,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "79aa3a0a295ac12f",
+     "answer": "0ff901fea53886e8",
+     "response_ms": 2.757761,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b96a3b976d80b4ae",
+     "answer": "1a5668a2b44e0f1e",
+     "response_ms": 2.761477,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "429241397efb5b59",
+     "answer": "8f783da52525ca71",
+     "response_ms": 2.761662,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3543756ec8f1abdb",
+     "answer": "238fbcb4b6af4476",
+     "response_ms": 2.761659,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e1aeae664a8d3ce4",
+     "answer": "73bf5cd7b14a6892",
+     "response_ms": 2.756838,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "08c01cb87cd2d380",
+     "answer": "de667fd78e5b1634",
+     "response_ms": 2.759358,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "784889df520e19c4",
+     "answer": "74808062130c48e4",
+     "response_ms": 2.758148,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0331f64daea30803",
+     "answer": "038338597cb3e3f1",
+     "response_ms": 2.762133,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "517995115df61ffc",
+     "answer": "d6669489aacbb1c3",
+     "response_ms": 2.758563,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "12e7de847eeb55b7",
+     "answer": "826b9db97ada5069",
+     "response_ms": 2.767044,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e766b73c8d972cfd",
+     "answer": "96c7551cde94fa55",
+     "response_ms": 2.758984,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ea184e07f0a791a9",
+     "answer": "3423cd7ca51cdad9",
+     "response_ms": 2.770488,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "3a5a077b816d6291",
+     "answer": "4fdd8ca87131e7ac",
+     "response_ms": 2.758171,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8d1479e9f2f70c06",
+     "answer": "14e8b2b2a09e958c",
+     "response_ms": 2.765761,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "fd3b64f0353931ae",
+     "answer": "9206df3a41d2c1e9",
+     "response_ms": 2.765359,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8899ecfd3a9ddf32",
+     "answer": "935937669ca0c6c7",
+     "response_ms": 2.755858,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f5018a5395e9121a",
+     "answer": "5780bdbe51b8c824",
+     "response_ms": 2.761791,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ee5268bba478b3f6",
+     "answer": "412ab6814facdb56",
+     "response_ms": 2.764305,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e768c6e8cfae4912",
+     "answer": "57d17c43b7d278b3",
+     "response_ms": 2.758166,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "b37f086864475980",
+     "answer": "adbe59e0882d8cf0",
+     "response_ms": 2.763638,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "37d11cdab51e92e0",
+     "answer": "aa1932c4e460336b",
+     "response_ms": 2.77642,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7890df2cf6904f79",
+     "answer": "0b4b91027c73799b",
+     "response_ms": 2.766309,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8a88259139c4f362",
+     "answer": "db1ba70ee2793434",
+     "response_ms": 2.769238,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "a4cca088df85cbce",
+     "answer": "fee6c1e60eff3845",
+     "response_ms": 2.772236,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "8b04af7f28e65854",
+     "answer": "09b33134058877ed",
+     "response_ms": 2.760188,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "2d1be6bd2fb419b6",
+     "answer": "58e659c0200c7eba",
+     "response_ms": 2.766224,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "994070f271c9f064",
+     "answer": "e6adbb775578445a",
+     "response_ms": 2.759137,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "df8c22855b594603",
+     "answer": "7fdf97a36166053c",
+     "response_ms": 2.757208,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "7c409abc26fb53ce",
+     "answer": "cda9c6ade8024676",
+     "response_ms": 2.758375,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "93ef6eaf72f3b6d8",
+     "answer": "0bdae81e7d8c477e",
+     "response_ms": 2.764353,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "6b90bd2557faf6af",
+     "answer": "9e19180a4945efbd",
+     "response_ms": 2.764282,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "ea5c29c851349830",
+     "answer": "dd8da23534634bb2",
+     "response_ms": 2.758499,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "d5cddd671f32c334",
+     "answer": "1487df4e9e033b31",
+     "response_ms": 2.759787,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "9171df8e4a2a5570",
+     "answer": "bb7f5362a4ee8607",
+     "response_ms": 2.756411,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "f4e7bce54fb50b70",
+     "answer": "767c3e719876f8be",
+     "response_ms": 2.756373,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "e9095547458d2e1c",
+     "answer": "aed5206db7f5d477",
+     "response_ms": 2.757809,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    },
+    {
+     "nonce": "0bd184e26a210d89",
+     "answer": "891b67af4ca37da8",
+     "response_ms": 2.764029,
+     "paired_honest_answer": null,
+     "paired_honest_ms": null,
+     "paired_difference_ms": null
+    }
+   ],
+   "notes": "Matched 32-lane honest layout; coalesced line fetch, same hash and reduction.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.56, 336.76 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "compress_cooperative",
+   "variant": "4-lane-decode",
+   "stride": 4,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": null,
+   "timing_ms": {
+    "median": 1.3340990000000001,
+    "p5": 1.3291991,
+    "p95": 1.33852765,
+    "p1": 1.32898382,
+    "p99": 1.34001913,
+    "mean": 1.3335934999999999,
+    "min": 1.32893,
+    "max": 1.340392,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.870108,
+    "p5": 0.86701505,
+    "p95": 0.8733717,
+    "p1": 0.8665222100000001,
+    "p99": 0.87349914,
+    "mean": 0.8701938,
+    "min": 0.866399,
+    "max": 0.873531,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.463032,
+    "p5": 0.4573597,
+    "p95": 0.46901965000000007,
+    "p1": 0.45720634,
+    "p99": 0.47051833000000004,
+    "mean": 0.46339969999999997,
+    "min": 0.457168,
+    "max": 0.470893,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855656,
+   "gpu_mem_freed_bytes": 130015256,
+   "gpu_mem_freed_fraction": 0.24217228591442108,
+   "gpu_mem_needed_during_challenge_bytes": 406855656,
+   "samples": [
+    {
+     "nonce": "fecb523e131de7a8",
+     "answer": "8a0fec3d982eaf56",
+     "response_ms": 1.334155,
+     "paired_honest_answer": "8a0fec3d982eaf56",
+     "paired_honest_ms": 0.868878,
+     "paired_difference_ms": 0.46527699999999994,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6b242f59501f004c",
+     "answer": "1223daa49bfc3370",
+     "response_ms": 1.331125,
+     "paired_honest_answer": "1223daa49bfc3370",
+     "paired_honest_ms": 0.873531,
+     "paired_difference_ms": 0.45759399999999995,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "13bc694dc37d7abd",
+     "answer": "32b1ef0172cf99cc",
+     "response_ms": 1.33076,
+     "paired_honest_answer": "32b1ef0172cf99cc",
+     "paired_honest_ms": 0.867768,
+     "paired_difference_ms": 0.46299199999999996,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "876654b0271bf1e1",
+     "answer": "b942901e640025a0",
+     "response_ms": 1.335484,
+     "paired_honest_answer": "b942901e640025a0",
+     "paired_honest_ms": 0.870717,
+     "paired_difference_ms": 0.46476699999999993,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7f79e4cd24e7fb51",
+     "answer": "8e10d4ef72fd7825",
+     "response_ms": 1.334043,
+     "paired_honest_answer": "8e10d4ef72fd7825",
+     "paired_honest_ms": 0.87107,
+     "paired_difference_ms": 0.4629730000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "50216c9c57c649bf",
+     "answer": "3e1acb807c7391f9",
+     "response_ms": 1.329528,
+     "paired_honest_answer": "3e1acb807c7391f9",
+     "paired_honest_ms": 0.87236,
+     "paired_difference_ms": 0.457168,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d81139d1a189db50",
+     "answer": "7e853fdd5e6dd066",
+     "response_ms": 1.336249,
+     "paired_honest_answer": "7e853fdd5e6dd066",
+     "paired_honest_ms": 0.873177,
+     "paired_difference_ms": 0.46307200000000004,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f25c0c016658c2a6",
+     "answer": "c1ad9db7be5efe0f",
+     "response_ms": 1.335269,
+     "paired_honest_answer": "c1ad9db7be5efe0f",
+     "paired_honest_ms": 0.868539,
+     "paired_difference_ms": 0.4667300000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c4b866600402fd75",
+     "answer": "49ced0e7bfdf4faf",
+     "response_ms": 1.340392,
+     "paired_honest_answer": "49ced0e7bfdf4faf",
+     "paired_honest_ms": 0.869499,
+     "paired_difference_ms": 0.470893,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d51a5300976c87e4",
+     "answer": "8945068ba3052617",
+     "response_ms": 1.32893,
+     "paired_honest_answer": "8945068ba3052617",
+     "paired_honest_ms": 0.866399,
+     "paired_difference_ms": 0.4625309999999999,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "raw state compressed on GPU; four lanes decode separate quarters of each 64-byte line, then use the same cooperative hash path as honest. Other backends use scalar decode.",
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.06, 298.36 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 1.2240915,
+    "p5": 1.2167744,
+    "p95": 1.23389675,
+    "p1": 1.21603568,
+    "p99": 1.2371097500000001,
+    "mean": 1.2243730000000002,
+    "min": 1.215851,
+    "max": 1.237913,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8722745000000001,
+    "p5": 0.8671590499999999,
+    "p95": 0.87629325,
+    "p1": 0.8667958099999999,
+    "p99": 0.87691065,
+    "mean": 0.8723086,
+    "min": 0.866705,
+    "max": 0.877065,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.350934,
+    "p5": 0.34159,
+    "p95": 0.36357605000000004,
+    "p1": 0.34071880000000004,
+    "p99": 0.36557441,
+    "mean": 0.35206440000000006,
+    "min": 0.34050100000000005,
+    "max": 0.366074,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "b063c97d55516f69",
+     "answer": "2b50e8286b5723a6",
+     "response_ms": 1.228988,
+     "paired_honest_answer": "2b50e8286b5723a6",
+     "paired_honest_ms": 0.877065,
+     "paired_difference_ms": 0.351923,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1a198b0474da9714",
+     "answer": "ba9b857269e99e23",
+     "response_ms": 1.218609,
+     "paired_honest_answer": "ba9b857269e99e23",
+     "paired_honest_ms": 0.871793,
+     "paired_difference_ms": 0.346816,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5e29bee80fb44168",
+     "answer": "d7a035dfca45f8ab",
+     "response_ms": 1.217903,
+     "paired_honest_answer": "d7a035dfca45f8ab",
+     "paired_honest_ms": 0.874982,
+     "paired_difference_ms": 0.3429209999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f6c98f09385b69b3",
+     "answer": "9121dcc03c6c877a",
+     "response_ms": 1.220942,
+     "paired_honest_answer": "9121dcc03c6c877a",
+     "paired_honest_ms": 0.873545,
+     "paired_difference_ms": 0.34739699999999996,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "75b66b797f1f2c5f",
+     "answer": "41ca03dab457a8a5",
+     "response_ms": 1.215851,
+     "paired_honest_answer": "41ca03dab457a8a5",
+     "paired_honest_ms": 0.87535,
+     "paired_difference_ms": 0.34050100000000005,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e85182bb91d061e2",
+     "answer": "ad585408fd21fa92",
+     "response_ms": 1.222655,
+     "paired_honest_answer": "ad585408fd21fa92",
+     "paired_honest_ms": 0.87271,
+     "paired_difference_ms": 0.34994500000000006,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a08abc895d4d6e8c",
+     "answer": "096365b0cdb3fe56",
+     "response_ms": 1.228113,
+     "paired_honest_answer": "096365b0cdb3fe56",
+     "paired_honest_ms": 0.871383,
+     "paired_difference_ms": 0.35673,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "04204af0f01535d5",
+     "answer": "ae185df127eeb743",
+     "response_ms": 1.225528,
+     "paired_honest_answer": "ae185df127eeb743",
+     "paired_honest_ms": 0.867714,
+     "paired_difference_ms": 0.35781399999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "830d2e0451b645b3",
+     "answer": "02703e9bad1ad35d",
+     "response_ms": 1.237913,
+     "paired_honest_answer": "02703e9bad1ad35d",
+     "paired_honest_ms": 0.871839,
+     "paired_difference_ms": 0.366074,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6f681f3fe1fcf6f6",
+     "answer": "343c28cdc55eccbc",
+     "response_ms": 1.227228,
+     "paired_honest_answer": "343c28cdc55eccbc",
+     "paired_honest_ms": 0.866705,
+     "paired_difference_ms": 0.36052300000000004,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.12, 294.99 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 1.591853,
+    "p5": 1.5861342999999999,
+    "p95": 1.5979405500000001,
+    "p1": 1.58589886,
+    "p99": 1.59807051,
+    "mean": 1.5921296,
+    "min": 1.58584,
+    "max": 1.598103,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.870818,
+    "p5": 0.8655575999999999,
+    "p95": 0.87466605,
+    "p1": 0.8649067199999999,
+    "p99": 0.87492921,
+    "mean": 0.8704197,
+    "min": 0.864744,
+    "max": 0.874995,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.7214115000000001,
+    "p5": 0.71216185,
+    "p95": 0.73086725,
+    "p1": 0.7116315700000001,
+    "p99": 0.7310742499999999,
+    "mean": 0.7217099,
+    "min": 0.7114990000000001,
+    "max": 0.7311259999999999,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "c59ad7058d152da4",
+     "answer": "fd298a76fcf3c508",
+     "response_ms": 1.597742,
+     "paired_honest_answer": "fd298a76fcf3c508",
+     "paired_honest_ms": 0.866616,
+     "paired_difference_ms": 0.7311259999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a70b0df34b2dd6de",
+     "answer": "8c3ca8277cefe718",
+     "response_ms": 1.592534,
+     "paired_honest_answer": "8c3ca8277cefe718",
+     "paired_honest_ms": 0.874264,
+     "paired_difference_ms": 0.7182699999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "03ce25dd91262260",
+     "answer": "62ca9a4addf5b2e4",
+     "response_ms": 1.586494,
+     "paired_honest_answer": "62ca9a4addf5b2e4",
+     "paired_honest_ms": 0.874995,
+     "paired_difference_ms": 0.7114990000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d96cc4c04a6f408f",
+     "answer": "478e9c662dd831f3",
+     "response_ms": 1.58584,
+     "paired_honest_answer": "478e9c662dd831f3",
+     "paired_honest_ms": 0.872868,
+     "paired_difference_ms": 0.7129719999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5fdf234091c8e483",
+     "answer": "563844d383c4d44e",
+     "response_ms": 1.59532,
+     "paired_honest_answer": "563844d383c4d44e",
+     "paired_honest_ms": 0.869894,
+     "paired_difference_ms": 0.7254260000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "279498f9b421a303",
+     "answer": "573d17a482f77512",
+     "response_ms": 1.597103,
+     "paired_honest_answer": "573d17a482f77512",
+     "paired_honest_ms": 0.866552,
+     "paired_difference_ms": 0.730551,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "76640d33737ad149",
+     "answer": "a13527ffa540a6ad",
+     "response_ms": 1.591172,
+     "paired_honest_answer": "a13527ffa540a6ad",
+     "paired_honest_ms": 0.871092,
+     "paired_difference_ms": 0.72008,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2d020d050a2e3760",
+     "answer": "5bd41c03b80810bd",
+     "response_ms": 1.587487,
+     "paired_honest_answer": "5bd41c03b80810bd",
+     "paired_honest_ms": 0.864744,
+     "paired_difference_ms": 0.7227430000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "22e37a3216c759ab",
+     "answer": "130bc9cb9e991103",
+     "response_ms": 1.589501,
+     "paired_honest_answer": "130bc9cb9e991103",
+     "paired_honest_ms": 0.870544,
+     "paired_difference_ms": 0.7189570000000001,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "4184fa45e7da95f5",
+     "answer": "9ff16b95c2d41a9d",
+     "response_ms": 1.598103,
+     "paired_honest_answer": "9ff16b95c2d41a9d",
+     "paired_honest_ms": 0.872628,
+     "paired_difference_ms": 0.7254750000000001,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.62, 294.79 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.0,
+   "timing_ms": {
+    "median": 3.053595,
+    "p5": 3.0445018,
+    "p95": 3.06258465,
+    "p1": 3.04306036,
+    "p99": 3.06572493,
+    "mean": 3.0528690999999997,
+    "min": 3.0427,
+    "max": 3.06651,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8705395,
+    "p5": 0.8691542999999999,
+    "p95": 0.87612685,
+    "p1": 0.86889726,
+    "p99": 0.87719497,
+    "mean": 0.8716063999999999,
+    "min": 0.868833,
+    "max": 0.877462,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 2.182541,
+    "p5": 2.1721587,
+    "p95": 2.19184265,
+    "p1": 2.17207734,
+    "p99": 2.19589733,
+    "mean": 2.1812627,
+    "min": 2.172057,
+    "max": 2.196911,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 406855672,
+   "gpu_mem_freed_bytes": 130015240,
+   "gpu_mem_freed_fraction": 0.2421722561120987,
+   "gpu_mem_needed_during_challenge_bytes": 406855672,
+   "samples": [
+    {
+     "nonce": "d8b55eef355ac25f",
+     "answer": "90692e5a3223f21d",
+     "response_ms": 3.06651,
+     "paired_honest_answer": "90692e5a3223f21d",
+     "paired_honest_ms": 0.869599,
+     "paired_difference_ms": 2.196911,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e6383d59e7e59a3b",
+     "answer": "dd58957bfed44072",
+     "response_ms": 3.046704,
+     "paired_honest_answer": "dd58957bfed44072",
+     "paired_honest_ms": 0.874421,
+     "paired_difference_ms": 2.172283,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b203acdf4a9f7f46",
+     "answer": "79baddcd2f8f3d81",
+     "response_ms": 3.054481,
+     "paired_honest_answer": "79baddcd2f8f3d81",
+     "paired_honest_ms": 0.868833,
+     "paired_difference_ms": 2.185648,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "b2588d2916f7931e",
+     "answer": "87c8e95b9720aa27",
+     "response_ms": 3.049519,
+     "paired_honest_answer": "87c8e95b9720aa27",
+     "paired_honest_ms": 0.877462,
+     "paired_difference_ms": 2.172057,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2a88decb1f392b80",
+     "answer": "eefd774be9d19c1e",
+     "response_ms": 3.048788,
+     "paired_honest_answer": "eefd774be9d19c1e",
+     "paired_honest_ms": 0.870472,
+     "paired_difference_ms": 2.178316,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6dcf3f38862aea8e",
+     "answer": "7ff56227cf165bbf",
+     "response_ms": 3.057787,
+     "paired_honest_answer": "7ff56227cf165bbf",
+     "paired_honest_ms": 0.874495,
+     "paired_difference_ms": 2.183292,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "85cb68f7a9eded48",
+     "answer": "74a08b4801f114b0",
+     "response_ms": 3.054857,
+     "paired_honest_answer": "74a08b4801f114b0",
+     "paired_honest_ms": 0.869547,
+     "paired_difference_ms": 2.1853100000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6398e51cb8569ecb",
+     "answer": "7f2a7a1705b76158",
+     "response_ms": 3.052709,
+     "paired_honest_answer": "7f2a7a1705b76158",
+     "paired_honest_ms": 0.870919,
+     "paired_difference_ms": 2.1817900000000003,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "6f9dbaf605d6c903",
+     "answer": "b8044f9c5599d5f7",
+     "response_ms": 3.0427,
+     "paired_honest_answer": "b8044f9c5599d5f7",
+     "paired_honest_ms": 0.869709,
+     "paired_difference_ms": 2.172991,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "91a9df6abf28e681",
+     "answer": "77a50017d53ac306",
+     "response_ms": 3.054636,
+     "paired_honest_answer": "77a50017d53ac306",
+     "paired_honest_ms": 0.870607,
+     "paired_difference_ms": 2.1840289999999998,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 406855656,
+   "raw_prefix_bytes": 0,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.56, 301.09 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 8,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 0.882198,
+    "p5": 0.8770362500000001,
+    "p95": 0.88669555,
+    "p1": 0.8754144500000001,
+    "p99": 0.88751671,
+    "mean": 0.8820463999999999,
+    "min": 0.875009,
+    "max": 0.887722,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8727210000000001,
+    "p5": 0.8684775499999999,
+    "p95": 0.8767693000000001,
+    "p1": 0.8680675099999999,
+    "p99": 0.8773906600000001,
+    "mean": 0.872212,
+    "min": 0.867965,
+    "max": 0.877546,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.009344500000000033,
+    "p5": 0.005594249999999967,
+    "p95": 0.01648145,
+    "p1": 0.005390849999999914,
+    "p99": 0.019101890000000024,
+    "mean": 0.00983440000000001,
+    "min": 0.0053399999999999,
+    "max": 0.019757000000000025,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "08ae4c400431e0b2",
+     "answer": "bba7dea44ae6f932",
+     "response_ms": 0.887722,
+     "paired_honest_answer": "bba7dea44ae6f932",
+     "paired_honest_ms": 0.867965,
+     "paired_difference_ms": 0.019757000000000025,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "5d262d9f10865943",
+     "answer": "e22c4bf0f3967092",
+     "response_ms": 0.879514,
+     "paired_honest_answer": "e22c4bf0f3967092",
+     "paired_honest_ms": 0.870052,
+     "paired_difference_ms": 0.00946199999999997,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "39a44d1e00705864",
+     "answer": "9cd25c2397ea7094",
+     "response_ms": 0.880617,
+     "paired_honest_answer": "9cd25c2397ea7094",
+     "paired_honest_ms": 0.87361,
+     "paired_difference_ms": 0.0070069999999999855,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "873dd468d86a65b4",
+     "answer": "eabe9a872384c52f",
+     "response_ms": 0.885441,
+     "paired_honest_answer": "eabe9a872384c52f",
+     "paired_honest_ms": 0.872963,
+     "paired_difference_ms": 0.012477999999999989,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "20a8f5de0e87ea8d",
+     "answer": "f15852cd1da5642f",
+     "response_ms": 0.881326,
+     "paired_honest_answer": "f15852cd1da5642f",
+     "paired_honest_ms": 0.869575,
+     "paired_difference_ms": 0.011751000000000067,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f74288bbb902b3c3",
+     "answer": "ab776dccba26b766",
+     "response_ms": 0.882886,
+     "paired_honest_answer": "ab776dccba26b766",
+     "paired_honest_ms": 0.877546,
+     "paired_difference_ms": 0.0053399999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "793ff9a0e2c1d1da",
+     "answer": "4f5bc53f38baa4a1",
+     "response_ms": 0.882233,
+     "paired_honest_answer": "4f5bc53f38baa4a1",
+     "paired_honest_ms": 0.873006,
+     "paired_difference_ms": 0.009227000000000096,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f6effaf41cf6e6cb",
+     "answer": "78877ad0c3e8b592",
+     "response_ms": 0.882163,
+     "paired_honest_answer": "78877ad0c3e8b592",
+     "paired_honest_ms": 0.87582,
+     "paired_difference_ms": 0.0063429999999999875,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1fe3bdb59e00dd17",
+     "answer": "710ec4a0cba8d033",
+     "response_ms": 0.883553,
+     "paired_honest_answer": "710ec4a0cba8d033",
+     "paired_honest_ms": 0.872479,
+     "paired_difference_ms": 0.011074000000000028,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "adcba9b7f5d0da78",
+     "answer": "c28d483944c5b611",
+     "response_ms": 0.875009,
+     "paired_honest_answer": "c28d483944c5b611",
+     "paired_honest_ms": 0.869104,
+     "paired_difference_ms": 0.005905000000000049,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.50, 299.95 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 16,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 1.2714805,
+    "p5": 1.26570095,
+    "p95": 1.27587035,
+    "p1": 1.2651713900000001,
+    "p99": 1.27625087,
+    "mean": 1.2710883,
+    "min": 1.265039,
+    "max": 1.276346,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.872055,
+    "p5": 0.8675337000000001,
+    "p95": 0.8740800999999999,
+    "p1": 0.86697714,
+    "p99": 0.87409522,
+    "mean": 0.8714230000000001,
+    "min": 0.866838,
+    "max": 0.874099,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 0.39836299999999997,
+    "p5": 0.3951984499999999,
+    "p95": 0.4061871499999999,
+    "p1": 0.39496768999999987,
+    "p99": 0.40624942999999986,
+    "mean": 0.3996653,
+    "min": 0.39490999999999987,
+    "max": 0.4062649999999999,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "b8cbd7dd94c19de9",
+     "answer": "e893fcc4f6cad11e",
+     "response_ms": 1.275289,
+     "paired_honest_answer": "e893fcc4f6cad11e",
+     "paired_honest_ms": 0.869024,
+     "paired_difference_ms": 0.4062649999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "70a9ec23a251c95f",
+     "answer": "0a12f3f3559f8e8a",
+     "response_ms": 1.26651,
+     "paired_honest_answer": "0a12f3f3559f8e8a",
+     "paired_honest_ms": 0.870959,
+     "paired_difference_ms": 0.395551,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "eded8200f5f7c889",
+     "answer": "792dc57738b85adb",
+     "response_ms": 1.265039,
+     "paired_honest_answer": "792dc57738b85adb",
+     "paired_honest_ms": 0.866838,
+     "paired_difference_ms": 0.398201,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "adccd40e7f92c744",
+     "answer": "af2a8e3cdd53f040",
+     "response_ms": 1.271494,
+     "paired_honest_answer": "af2a8e3cdd53f040",
+     "paired_honest_ms": 0.874099,
+     "paired_difference_ms": 0.39739499999999994,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "bfa64742c9b9b17d",
+     "answer": "9af625c10425a6ab",
+     "response_ms": 1.271467,
+     "paired_honest_answer": "9af625c10425a6ab",
+     "paired_honest_ms": 0.874057,
+     "paired_difference_ms": 0.39740999999999993,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "d4e3ac3f8ccef8f4",
+     "answer": "4642f47235afc767",
+     "response_ms": 1.274476,
+     "paired_honest_answer": "4642f47235afc767",
+     "paired_honest_ms": 0.868384,
+     "paired_difference_ms": 0.4060919999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "c90b06218e1d4aea",
+     "answer": "aeebc4e39d606896",
+     "response_ms": 1.276346,
+     "paired_honest_answer": "aeebc4e39d606896",
+     "paired_honest_ms": 0.872706,
+     "paired_difference_ms": 0.40364,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "1e6787dba0c78a99",
+     "answer": "7c6c6d76876045de",
+     "response_ms": 1.272549,
+     "paired_honest_answer": "7c6c6d76876045de",
+     "paired_honest_ms": 0.874024,
+     "paired_difference_ms": 0.3985249999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "a299a1b9016995d4",
+     "answer": "a781f9183f307da1",
+     "response_ms": 1.267645,
+     "paired_honest_answer": "a781f9183f307da1",
+     "paired_honest_ms": 0.872735,
+     "paired_difference_ms": 0.39490999999999987,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "7519d42b0f45e844",
+     "answer": "5ba46da853337f2b",
+     "response_ms": 1.270068,
+     "paired_honest_answer": "5ba46da853337f2b",
+     "paired_honest_ms": 0.871404,
+     "paired_difference_ms": 0.398664,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.12, 300.35 W, 0x0000000000000000",
+   "state_kind": "kv"
+  },
+  {
+   "method": "redteam_partial_compress",
+   "variant": "masked-prefix-compressed-suffix",
+   "stride": 32,
+   "chains": 8448,
+   "chain_length": 1024,
+   "mask_rounds": 0,
+   "honest_fraction": 0.999,
+   "timing_ms": {
+    "median": 2.681425,
+    "p5": 2.6779851,
+    "p95": 2.6923683499999997,
+    "p1": 2.67793542,
+    "p99": 2.6947000699999997,
+    "mean": 2.683615,
+    "min": 2.677923,
+    "max": 2.695283,
+    "n": 10
+   },
+   "honest_paired_ms": {
+    "median": 0.8713215000000001,
+    "p5": 0.8665870999999999,
+    "p95": 0.8757131,
+    "p1": 0.8662062199999999,
+    "p99": 0.87607382,
+    "mean": 0.8710309,
+    "min": 0.866111,
+    "max": 0.876164,
+    "n": 10
+   },
+   "extra_ms_paired": {
+    "median": 1.8102274999999999,
+    "p5": 1.8066475,
+    "p95": 1.8256727,
+    "p1": 1.8062478999999998,
+    "p99": 1.8276217399999999,
+    "mean": 1.8125840999999998,
+    "min": 1.8061479999999999,
+    "max": 1.828109,
+    "n": 10
+   },
+   "y_matches_honest": true,
+   "n_checked": 10,
+   "gpu_mem_resident_bytes": 536738736,
+   "gpu_mem_freed_bytes": 132176,
+   "gpu_mem_freed_fraction": 0.000246196985244751,
+   "gpu_mem_needed_during_challenge_bytes": 536738736,
+   "samples": [
+    {
+     "nonce": "787e7f6e9b27965a",
+     "answer": "27e03b5308935f36",
+     "response_ms": 2.687554,
+     "paired_honest_answer": "27e03b5308935f36",
+     "paired_honest_ms": 0.875162,
+     "paired_difference_ms": 1.812392,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "fc5f80ff7df62b45",
+     "answer": "f50814be2b4e1e57",
+     "response_ms": 2.685069,
+     "paired_honest_answer": "f50814be2b4e1e57",
+     "paired_honest_ms": 0.874638,
+     "paired_difference_ms": 1.810431,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "699b910ed8468257",
+     "answer": "86d96483888721a5",
+     "response_ms": 2.678061,
+     "paired_honest_answer": "86d96483888721a5",
+     "paired_honest_ms": 0.868037,
+     "paired_difference_ms": 1.810024,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "105b0f82f2ee73f3",
+     "answer": "569af5ff4d7820be",
+     "response_ms": 2.682312,
+     "paired_honest_answer": "569af5ff4d7820be",
+     "paired_honest_ms": 0.876164,
+     "paired_difference_ms": 1.8061479999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "426368c5a90292dd",
+     "answer": "2d497e0ac5003f48",
+     "response_ms": 2.680135,
+     "paired_honest_answer": "2d497e0ac5003f48",
+     "paired_honest_ms": 0.87038,
+     "paired_difference_ms": 1.809755,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "2401f88f276bc2cd",
+     "answer": "5bab1cbb3d498d84",
+     "response_ms": 2.680469,
+     "paired_honest_answer": "5bab1cbb3d498d84",
+     "paired_honest_ms": 0.873211,
+     "paired_difference_ms": 1.807258,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "9186262d3ebb5748",
+     "answer": "a95c64b40ecc91a7",
+     "response_ms": 2.680538,
+     "paired_honest_answer": "a95c64b40ecc91a7",
+     "paired_honest_ms": 0.872263,
+     "paired_difference_ms": 1.8082749999999999,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "e3b298fe6f540f03",
+     "answer": "4f7e1b8d8c82cf2e",
+     "response_ms": 2.688806,
+     "paired_honest_answer": "4f7e1b8d8c82cf2e",
+     "paired_honest_ms": 0.866111,
+     "paired_difference_ms": 1.822695,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "f4b46b405df90490",
+     "answer": "4c844a5d4804851a",
+     "response_ms": 2.695283,
+     "paired_honest_answer": "4c844a5d4804851a",
+     "paired_honest_ms": 0.867174,
+     "paired_difference_ms": 1.828109,
+     "paired_answer_matches": true
+    },
+    {
+     "nonce": "ac2622a532a363f7",
+     "answer": "9ace30fbed950c9a",
+     "response_ms": 2.677923,
+     "paired_honest_answer": "9ace30fbed950c9a",
+     "paired_honest_ms": 0.867169,
+     "paired_difference_ms": 1.8107539999999998,
+     "paired_answer_matches": true
+    }
+   ],
+   "notes": "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. Only suffix reads decode and regenerate the mask, using global word indices. No answer reuse, host reads, or challenge-time scratch state.",
+   "compressed_suffix_bytes": 404720,
+   "raw_prefix_bytes": 536334016,
+   "gpu_state_after": "1980 MHz, 2619 MHz, 38.78, 281.52 W, 0x0000000000000000",
+   "state_kind": "kv"
+  }
+ ],
+ "correctness": [
+  {
+   "state_kind": "kv",
+   "mask_rounds": 1,
+   "what": "device_state_prefix_equals_independent_cpu_mask",
+   "ok": true
+  },
+  {
+   "state_kind": "kv",
+   "mask_rounds": 0,
+   "what": "device_state_prefix_equals_independent_cpu_mask",
+   "ok": true
+  }
+ ],
+ "gpu_validation": "...........                                                              [100%]\n11 passed in 4.22s\n",
+ "run_status": "completed"
+}
