@@ -14,6 +14,7 @@ from neumann.game import discover
 
 MARKERS = ("<!-- KEY:FINDINGS -->", "<!-- /KEY:FINDINGS -->")
 REPLICATES = Path("results/analysis/20261205_masked-partial-replicates.json")
+PEER = Path("results/analysis/20261205_peer-partial.json")
 GENERAL_CODECS = ("zlib-6", "lzma-6", "zstd-3", "zstd-19", "lz4", "bf16_bytesplit_zstd-3")
 
 
@@ -86,6 +87,55 @@ def replicate_lines():
     return out, len(repeats), spread
 
 
+def peer_lines():
+    """Hideable share on a second GPU over NVLink, strongest tested cheater per (GPU model, regime, mode)."""
+    from neumann.peer_partial_report import range_text, share_value
+
+    if not PEER.exists():
+        return []
+    rows = json.loads(PEER.read_text())["containers"]
+    models = [model for model in ("H100", "H200", "B200") if any(row["gpu_model"] == model for row in rows)]
+
+    def best(model, regime, mode, key, slack):
+        by_warm = {}
+        for row in rows:
+            if row["gpu_model"] == model and row["regime"] == regime and mode in row["modes"]:
+                by_warm.setdefault(row["warm"], []).append(row["modes"][mode][key][slack]["share"])
+        if not by_warm:
+            return None
+        return max(by_warm.values(), key=lambda items: max(share_value(item) for item in items))
+
+    def per_model(regime, mode, key, slack):
+        parts = []
+        for model in models:
+            items = best(model, regime, mode, key, slack)
+            if items:
+                parts.append(f"{model} {range_text(items)}")
+        return ", ".join(parts)
+
+    pairs = ", ".join(f"{model} {len({tuple(row['gpu_uuids']) for row in rows if row['gpu_model'] == model})}"
+                      for model in models)
+    whole = all(row["modes"][mode]["crossings"]["0.5"]["share"]["status"] == "above_grid"
+                and row["modes"][mode]["crossings"]["0.5"]["share"]["last_pass"] == 1.0
+                for row in rows if row["regime"] == "latency" for mode in row["modes"])
+    ratios = [row["modes"]["idle"]["best_median_ratio"] for row in rows
+              if row["regime"] == "bandwidth" and "best_median_ratio" in row["modes"].get("idle", {})]
+    return [f"GPU pairs measured: {pairs}",
+            "Latency regime, D + 0.05 ms: " + per_model("latency", "idle", "crossings", "0.05")
+            + " with the lender idle; " + per_model("latency", "busy", "crossings", "0.05")
+            + " with both GPUs challenged at once"
+            + ("; at D + 0.5 ms the whole state can sit on the peer" if whole else ""),
+            "Bandwidth regime, D + 0.05 ms, lender idle: " + per_model("bandwidth", "idle", "crossings", "0.05")
+            + " against the standalone honest deadline D; "
+            + per_model("bandwidth", "idle", "crossings_interleaved", "0.05")
+            + " against D_int, the p99 of honest runs interleaved with the cheats"
+            + (f". The peer adds read bandwidth: the cheat's median falls to {min(ratios):.2f}x the honest median"
+               if ratios and min(ratios) < 1 else ""),
+            "Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: "
+            + per_model("bandwidth", "busy", "crossings_interleaved", "0.05")
+            + " (the lending GPU must also meet its own deadline)"]
+
+
 def build():
     found = sweeps()
     lines = []
@@ -109,12 +159,23 @@ def build():
     if repeat_count:
         lines.append(f"   - Measured twice on the same GPU ({repeat_count} GPUs), the crossing moved by at most "
                      f"{100 * spread:.2f} percentage points.")
+    peer = peer_lines()
+    number = 4
+    if peer:
+        lines.append(f"{number}. **A second GPU over NVLink is a bigger hole than host RAM.** Largest share of GPU 0's "
+                     "state that can sit in a second GPU's memory, read over NVLink, while GPU 0's p95 still meets the "
+                     "deadline; strongest tested cheater per case, usually the one that keeps its NVLink path warm "
+                     f"([report](docs/peer-partial-report.md)):")
+        lines += [f"   - {item}." for item in peer]
+        number += 1
     spot = game_line("Above that, chain spot checks")
     if spot:
-        lines.append("4. **Above that slice, spot checks give proof.** " + spot.replace("Above that, chain", "Chain", 1))
-    lines.append("5. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms "
-                 "moves the hideable share by several times (item 3), so the deadline and the verifier's position "
-                 "matter more than any economic input (see the design rule below).")
+        lines.append(f"{number}. **Above that slice, spot checks give proof.** "
+                     + spot.replace("Above that, chain", "Chain", 1))
+        number += 1
+    lines.append(f"{number}. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and "
+                 "D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the "
+                 "verifier's position matter more than any economic input (see the design rule below).")
     return "\n".join(lines)
 
 

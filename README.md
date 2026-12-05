@@ -44,9 +44,13 @@ only for the attacks we tested, under the stated assumptions.
 - **The challenge works against wholesale cheating.** Offloading or compressing the whole state cannot meet a deadline
   set just above the honest prover's tail.
 - **Masking closes the compression route.** Masked state does not compress, and the honest prover can afford the mask.
-- **What remains is a small partial offload.** Its size is set by the machine's host-to-GPU read path and by how much
-  slack the deadline allows, so a deadline must be set per GPU model with the upper end of the measured range, and the
-  verifier must time answers precisely (same datacentre or closer).
+- **What remains is a small partial offload to host RAM.** Its size is set by the machine's host-to-GPU read path and
+  by how much slack the deadline allows, so a deadline must be set per GPU model with the upper end of the measured
+  range, and the verifier must time answers precisely (same datacentre or closer).
+- **A nearby GPU lends more than host RAM.** Over NVLink a second GPU adds read bandwidth, so a cheater that keeps its
+  NVLink path warm can hide a larger slice there (item 4). Challenging every GPU at the same moment helps only where
+  the lending GPU's own answer slows down. On NVLink-connected servers, assume the NVLink share, not the host-RAM
+  share.
 - **Longer challenges and spot checks are the levers.** Above the hideable share, opening committed chains gives
   proof rather than statistics; see the design rule below.
 
@@ -55,6 +59,7 @@ only for the attacks we tested, under the stated assumptions.
 | Question | Document |
 |---|---|
 | How much state can hide in host RAM, across machines? | [Masked partial offload](docs/masked-partial-report.md) ("Read this first") |
+| Can a second GPU lend memory over NVLink? | [Peer-GPU partial offload](docs/peer-partial-report.md) |
 | Full H100 tables | [H100 results](docs/H100.md) |
 | Stronger, adversarial attacks | [Red team](docs/REDTEAM.md), [full-size results](docs/REDTEAM_RESULTS.md) |
 | Can a cryptographic mask (ChaCha) keep up with memory? | [Crypto mask](docs/crypto-mask-report.md) |
@@ -771,8 +776,9 @@ under the stated assumptions.
   their eviction cost is not timed. Host RAM and CPU work are free resources in this threat model.
 - **Isolated challenges, not live-workload service levels.** Concurrent inference, secret-work eviction
   and workload-switching interference are not measured.
-- **Undeclared GPUs.** The challenge checks the GPUs a prover declares. It says nothing about GPUs it never
-  declares.
+- **Undeclared GPUs.** The challenge checks the GPUs a prover declares. An undeclared GPU in the same server can
+  lend memory over NVLink (the idle-lender case of the [peer-GPU test](docs/peer-partial-report.md)); a timing
+  challenge cannot see it.
 - **Faster-than-declared chips.** A faster chip answers faster, and the verifier cannot tell. Its slack becomes
   hidden capacity. Every hideable share assumes the declared GPU model.
 - **Confidentiality of openings.** Spot checks reveal L lines of state per opening. For masked state this is
@@ -789,9 +795,13 @@ under the stated assumptions.
   scattered host memory at different speeds, so their crossings differ (see the
   [cross-GPU study](docs/masked-partial-report.md)). The container hides NUMA and host topology, so we cannot say
   which host property decides it.
-- **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, multi-GPU, matrix
-  multiplications inside *f*, per-chip mask keys and the "twin GPU" cheat (replicated weights read from a peer
-  GPU), detecting faster-than-assumed hardware, and hardware trust between jurisdictions.
+- **Two GPUs, one direction.** The [peer-GPU test](docs/peer-partial-report.md) lends memory from one GPU to
+  one other inside a 2-GPU container. A cheater with more lending GPUs, or two GPUs lending to each other (the
+  "twin GPU" cheat with replicated weights), was not measured; in the symmetric case both GPUs carry both loads,
+  so we expect it to hide less than the one-way busy case, but that is not measured.
+- **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, matrix multiplications
+  inside *f*, per-chip mask keys, detecting faster-than-assumed hardware, and hardware trust between
+  jurisdictions.
 - The mask word index wraps at 2³² words, so the mask repeats every 16 GiB of state. Our largest state is below
   that.
 
@@ -818,6 +828,14 @@ modal run --detach modal_app.py::masked_partial_replicates --gpu H100 --replicat
 modal volume get neumann-results /<group> results/masked-partial-replicates/
 python -m neumann.masked_partial_replicates results/masked-partial-replicates/*/*/*.json \
     --out results/analysis/20261205_masked-partial-replicates.json
+```
+
+Partial offload to a second GPU over NVLink (2-GPU containers; idle and simultaneously challenged peer):
+
+```bash
+modal run --detach modal_app.py::peer_partial --gpus "H100!:2,H200:2,B200:2" --replicates 2
+python -m neumann.peer_partial_report results/peer-partial --out docs/peer-partial-report.md \
+    --json results/analysis/20261205_peer-partial.json
 ```
 
 Colab: open [colab.ipynb](colab.ipynb) on a T4 runtime.
@@ -856,6 +874,7 @@ neumann/report.py       window analysis, mask window, plots, README tables
 neumann/game.py         u* and hideable share per point; neumann/rule.py turns them into the design rule
 neumann/redteam.py      stronger masked attacks (docs/REDTEAM.md)
 neumann/masked_partial*.py  partial offload at small shares, crossing estimates, cross-GPU replicate analysis
+neumann/peer_partial*.py    partial offload to a second GPU over NVLink, and its report
 modal_app.py            Modal runners (T4 / H100 / H200 / B200); colab.ipynb: Colab runner
 experiments/            ChaCha mask throughput, codec-lines experiment
 scripts/                report generators, key findings, drift review, agent tooling
