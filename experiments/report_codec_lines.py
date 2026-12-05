@@ -231,6 +231,19 @@ def main():
     lines.extend([
         "## Reproduce this report",
         "",
+        "Run these in the background in order, waiting for the tests and then the quick run "
+        "to pass before starting the full runs. The runner reads the existing full cache "
+        "and does not publish `latest.json`:",
+        "",
+        "```sh",
+        "nohup modal run experiments/codec_lines_app.py::gpu_tests --gpu H100 --profile h100 > logs/codec-tests.log 2>&1 &",
+        "nohup modal run experiments/codec_lines_app.py::main --quick --states kv --gpu H100 --profile h100 > logs/codec-quick.log 2>&1 &",
+        "nohup modal run experiments/codec_lines_app.py::main --states kv --gpu H100 --profile h100 > logs/codec-kv.log 2>&1 &",
+        "nohup modal run experiments/codec_lines_app.py::main --states weights --gpu H100 --profile h100 > logs/codec-weights.log 2>&1 &",
+        "```",
+        "",
+        "Then regenerate this report from the saved results:",
+        "",
         "```sh",
         ".venv/bin/python experiments/report_codec_lines.py " + " ".join(args.results),
         "```",
