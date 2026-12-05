@@ -1,3 +1,6 @@
+import copy
+import json
+
 import numpy as np
 import pytest
 
@@ -6,7 +9,7 @@ from neumann.backend import CPUBackend
 from neumann.masked_partial import save_result, validate_method
 from neumann.methods import Honest, MaskedPartialOffload
 from neumann.bench import stats
-from scripts.report_masked_partial import audit_result, deadline_baseline
+from scripts.report_masked_partial import audit_result, bundle_results, deadline_baseline
 
 
 @pytest.mark.parametrize("rounds", [0, 1, 4])
@@ -68,6 +71,38 @@ def test_zero_share_control_can_set_tighter_honest_deadline():
     assert deadline_baseline([*result["records"], control]) is control
     control["host_fraction"] = 0.001
     assert deadline_baseline([*result["records"], control]) is result["records"][0]
+
+
+def test_bundle_rejects_duplicate_state_sources(tmp_path):
+    result = sample_result()
+    result.update(run_id="test", profile="cpu", quick=True, compression=[], skipped=[])
+    result["env"].update(gpu="CPU test", gpu_uuid=None)
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    first.write_text(json.dumps(result))
+    second.write_text(json.dumps(copy.deepcopy(result)))
+    with pytest.raises(AssertionError, match="duplicate states"):
+        bundle_results([first, second], tmp_path / "bundle.json")
+
+
+def test_bundle_preserves_per_state_gpu_identity(tmp_path):
+    paths = []
+    for kind in ("kv", "weights"):
+        result = sample_result()
+        result.update(run_id=kind, profile="cpu", quick=True, compression=[], skipped=[])
+        result["env"].update(gpu="CPU test", gpu_uuid=kind)
+        result["states"][0]["kind"] = kind
+        for record in result["records"]:
+            record.update(state_kind=kind, gpu_uuid=kind)
+        path = tmp_path / f"{kind}.json"
+        path.write_text(json.dumps(result))
+        paths.append(path)
+    output = bundle_results(paths, tmp_path / "bundle.json")
+    bundle = json.loads(output.read_text())
+    audit_result(bundle)
+    assert {record["gpu_uuid"] for record in bundle["records"]} == {"kv", "weights"}
+    assert len(bundle["source_sha256"]) == 2
+    assert bundle["analysis"]["analysis_compatible"]
 
 
 @pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])

@@ -1,6 +1,7 @@
 """Audit targeted raw samples and produce the separate small-share report."""
 
 import argparse
+import copy
 import hashlib
 import json
 from collections import defaultdict
@@ -9,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from neumann.bench import stats
+from neumann import report as standard_report
 
 
 def deadline_baseline(records):
@@ -21,6 +23,38 @@ def deadline_baseline(records):
             assert record["timing_ms"]["n"] >= 100
             candidates.append(record)
     return min(candidates, key=lambda record: record["timing_ms"]["p99"])
+
+
+def bundle_results(paths, output):
+    """Keep raw shard files immutable and expose one conventional result JSON."""
+    results = [json.loads(path.read_text()) for path in paths]
+    for result in results:
+        audit_result(result)
+    first = results[0]
+    for result in results[1:]:
+        for key in ("profile", "quick", "config"):
+            assert result[key] == first[key], f"incompatible {key}"
+        assert result["env"]["gpu"] == first["env"]["gpu"]
+    bundle = copy.deepcopy(first)
+    bundle["run_id"] = output.stem
+    bundle["source_files"] = [str(path) for path in paths]
+    bundle["source_sha256"] = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    bundle["env"]["shards"] = [
+        dict(shard=result["run_id"], gpu_uuid=result["env"].get("gpu_uuid"),
+             git_commit=result["env"].get("git_commit")) for result in results]
+    bundle["sharded"] = dict(n=len(results), same_gpu_model=True, analysis_compatible=True,
+                             note="One GPU per state. All baselines and attacks for a state use that same GPU.")
+    for key in ("records", "correctness", "states", "compression", "errors", "skipped"):
+        bundle[key] = []
+        for result in results:
+            for entry in result[key]:
+                bundle[key].append(dict(entry, shard=result["run_id"]))
+    bundle["requested_states"] = [state["kind"] for state in bundle["states"]]
+    assert len(set(bundle["requested_states"])) == len(bundle["requested_states"]), "duplicate states"
+    standard_report.annotate(bundle)
+    audit_result(bundle)
+    output.write_text(json.dumps(bundle, indent=1) + "\n")
+    return output
 
 
 def audit_result(result):
@@ -56,7 +90,10 @@ def audit_result(result):
     for state in result["states"]:
         state_records = [record for record in result["records"] if record["state_kind"] == state["kind"]]
         assert all(record["source_state_sha256"] == state["sha256"] for record in state_records)
-        assert all(record["gpu_uuid"] == result["env"].get("gpu_uuid") for record in state_records)
+        shard_uuids = {shard["shard"]: shard["gpu_uuid"] for shard in result["env"].get("shards", [])}
+        for record in state_records:
+            expected_uuid = shard_uuids.get(record.get("shard"), result["env"].get("gpu_uuid"))
+            assert record["gpu_uuid"] == expected_uuid
         chains_list = sorted({record["chains"] for record in state_records})
         assert len(chains_list) == len(result["config"]["chains"])
         for rounds in result["config"]["mask_rounds"]:
@@ -85,6 +122,9 @@ def build_report(paths):
     lines = ["# Masked partial offload at small shares", "", "Result files:"]
     for path in paths:
         lines.append(f"- `{path}` (SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
+    for result in results:
+        for path, checksum in result.get("source_sha256", {}).items():
+            lines.append(f"  - Immutable source `{path}` (SHA-256 `{checksum}`)")
     lines += [
         "", "## Method and interpretation", "",
         "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
@@ -107,6 +147,12 @@ def build_report(paths):
         "response passes. Slack 0.05 and 0.5 ms illustrate extra tolerance, including RTT "
         "uncertainty; no network latency was measured. A positive result is an observed attack "
         "budget, not a security upper bound. A failed tested layout/share does not rule out better attacks.",
+        "",
+        "**Do not read this as “above X%, spot checks always catch it.”** A percentile crossing "
+        "does not establish a deterministic detection boundary. The response-count column shows "
+        "observed deadline acceptance, including occasional misses; finite samples cannot prove "
+        "that every future challenge will pass or fail. Masking also does not itself add online "
+        "cost to an attacker who stores already-masked host bytes.",
         "",
         "The fastest attack layout is selected separately at each measured share by p95; all "
         "layout records remain in the JSON. Shares are percentages of the entire state, rounded "
@@ -158,7 +204,8 @@ def build_report(paths):
     lines += ["## Provenance and reproduction", ""]
     for result in results:
         env = result["env"]
-        lines.append(f"- `{result['run_id']}`: {env['gpu']}; GPU UUID `{env.get('gpu_uuid')}`; "
+        gpu_uuids = sorted({str(record.get("gpu_uuid")) for record in result["records"]})
+        lines.append(f"- `{result['run_id']}`: {env['gpu']}; GPU UUIDs `{', '.join(gpu_uuids)}`; "
                      f"code `{env.get('git_commit')}`; quick={result['quick']}.")
         for state in result["states"]:
             lines.append(f"  - {state['kind']}: {state['bytes']} bytes; "
@@ -180,8 +227,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", nargs="+", type=Path)
     parser.add_argument("--out", type=Path, default=Path("docs/masked-partial-report.md"))
+    parser.add_argument("--bundle", type=Path, help="also package matching state runs into one new standard JSON")
     arguments = parser.parse_args()
-    report = build_report(arguments.results)
+    paths = arguments.results
+    if arguments.bundle:
+        paths = [bundle_results(paths, arguments.bundle)]
+    report = build_report(paths)
     arguments.out.write_text(report)
     print("audits passed; wrote", arguments.out)
 
