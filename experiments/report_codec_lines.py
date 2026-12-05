@@ -273,6 +273,9 @@ def main():
         "Full-state byte equality uses the scalar GPU decoder. The four-lane reader is checked "
         "against per-chain NumPy references and every timed aggregate answer, but not exhaustively "
         "decoded line by line.",
+        "The saved hybrid `block` field is calculated from all chains, rather than just the GPU "
+        "share; it can misdescribe the launch configuration but does not affect the measured timing "
+        "or answer.",
         "",
     ]
     lines.extend([
