@@ -22,6 +22,9 @@ def validate(result):
                 assert sample["paired_answer_matches"]
         state = next(state for state in result["states"] if state["kind"] == record["state_kind"])
         assert record["gpu_mem_resident_bytes"] + record["gpu_mem_freed_bytes"] == state["bytes"]
+        if "raw_prefix_bytes" in record:
+            assert record["raw_prefix_bytes"] == round(state["bytes"] // 64 * record["honest_fraction"]) * 64
+            assert record["gpu_mem_resident_bytes"] == max(record["raw_prefix_bytes"], 16) + record["compressed_suffix_bytes"]
 
 
 def render(path):
@@ -36,8 +39,8 @@ def render(path):
         "Deadline D is the smallest honest p99 across layouts (p95 if fewer than 100 samples),",
         "within this file, state, mask round and chain count. All values below come from saved samples.",
         "",
-        "| state | R | C | raw fraction | stride | freed MiB | freed % | median ms | p5 ms | p95 ms | D ms | p5 < D | p95 ≤ D |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| state | method | R | C | raw fraction | stride | freed MiB | freed % | median ms | p5 ms | p95 ms | D ms | p5 < D | p95 ≤ D | on time |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for record in result["records"]:
         if record["method"] == "honest":
@@ -56,13 +59,17 @@ def render(path):
         timing = record["timing_ms"]
         early = "yes" if timing["p5"] < deadline else "no"
         reliable = "yes" if timing["p95"] <= deadline else "no"
+        fraction = "–"
+        if record["honest_fraction"] is not None:
+            fraction = f"{record['honest_fraction']:.6g}"
+        on_time = sum(sample["response_ms"] <= deadline for sample in record["samples"])
         lines.append(
-            f"| {record['state_kind']} | {record['mask_rounds']} | {record['chains']} | "
-            f"{record['honest_fraction']:.6g} | {record['stride']} | "
+            f"| {record['state_kind']} | {record['method']} | {record['mask_rounds']} | {record['chains']} | "
+            f"{fraction} | {record['stride']} | "
             f"{record['gpu_mem_freed_bytes'] / 2**20:.4f} | "
             f"{100 * record['gpu_mem_freed_fraction']:.6f} | "
             f"{timing['median']:.6f} | {timing['p5']:.6f} | {timing['p95']:.6f} | "
-            f"{deadline:.6f} | {early} | {reliable} |"
+            f"{deadline:.6f} | {early} | {reliable} | {on_time}/{len(record['samples'])} |"
         )
     return "\n".join(lines) + "\n"
 

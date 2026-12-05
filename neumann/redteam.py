@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--length", type=int, default=256)
     parser.add_argument("--runs", type=int, default=30)
     parser.add_argument("--cold", action="store_true")
+    parser.add_argument("--controls", action="store_true")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     profile = dict(bench.PROFILES[args.profile])
@@ -115,6 +116,23 @@ def main():
                     record["state_kind"] = kind
                     result["records"].append(record)
                     save_result(output, result)
+            if args.controls:
+                if 0.0 not in compressed_suffixes:
+                    compressed_suffixes[0.0] = codec.encode(raw, 64)
+                if rounds:
+                    control = methods.MaskRegenCooperative(
+                        backend, compressed_suffixes[0.0], profile["mask_seed"], rounds
+                    )
+                else:
+                    control = methods.CompCooperative(backend, compressed_suffixes[0.0])
+                try:
+                    for chains in chain_counts:
+                        record = measure(control, honest, chains, args.length, profile)
+                        record["state_kind"] = kind
+                        result["records"].append(record)
+                        save_result(output, result)
+                finally:
+                    control.close()
             for fraction in [float(value) for value in args.fractions.split(",")]:
                 if fraction not in compressed_suffixes:
                     prefix_lines = int(round(raw.size // 64 * fraction))
