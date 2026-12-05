@@ -216,6 +216,9 @@ def main():
         "not total allocator usage; host RAM is unpriced and encoding/setup is outside the challenge. "
         "Any positive saving qualifies here: if the fallback frees fewer bytes, this is not a "
         "fixed-memory-budget comparison. Selecting the fastest method adds sample-selection noise.",
+        "Full-state byte equality uses the scalar GPU decoder. The four-lane reader is checked "
+        "against per-chain NumPy references and every timed aggregate answer, but not exhaustively "
+        "decoded line by line.",
         "",
     ]
     for path in args.results:
