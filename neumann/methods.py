@@ -460,3 +460,15 @@ def compress_4k(x: np.ndarray, level: int = 1) -> list[bytes]:
     z = zstandard.ZstdCompressor(level=level)
     mv = memoryview(x)
     return [z.compress(mv[o : o + MaskRegenBulk.BLOCK]) for o in range(0, x.size, MaskRegenBulk.BLOCK)]
+
+
+# === masked-partial ===
+class MaskedPartialOffload(PartialOffload):
+    """Keep already-masked bytes on both sides; no response-time regeneration."""
+
+    def __init__(self, be, masked, host_fraction, rounds, stride=1):
+        super().__init__(be, masked, 1 - host_fraction, stride)
+        self.mask_rounds = rounds
+        self.extra = dict(host_fraction=host_fraction, pre_masked_host=bool(rounds))
+        self.notes = (f"last {host_fraction:.4%} of lines in mapped pinned host RAM; "
+                      f"both portions already masked (R={rounds}); no mask regeneration timed")

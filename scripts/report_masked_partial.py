@@ -1,0 +1,153 @@
+"""Audit targeted raw samples and produce the separate small-share report."""
+
+import argparse
+import hashlib
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+from neumann.bench import stats
+
+
+def audit_result(result):
+    assert result["run_status"] == "completed", result["run_status"]
+    assert not result["errors"], result["errors"]
+    assert result["records"]
+    for correctness in result["correctness"]:
+        assert all(check["ok"] for check in correctness["checks"])
+    seen = set()
+    for record in result["records"]:
+        assert record["y_matches_honest"]
+        samples = record["samples"]
+        assert len(samples) == record["timing_ms"]["n"]
+        measured = stats([sample["response_ms"] for sample in samples])
+        for key in measured:
+            assert np.isclose(measured[key], record["timing_ms"][key]), key
+        if record["method"] != "honest":
+            assert record["n_checked"] == len(samples)
+            for sample in samples:
+                assert sample["paired_answer_matches"]
+                assert sample["answer"] == sample["paired_honest_answer"]
+                assert sample["paired_honest_ms"] is not None
+                assert np.isclose(sample["paired_difference_ms"],
+                                  sample["response_ms"] - sample["paired_honest_ms"])
+        for sample in samples:
+            assert sample["nonce"] not in seen, "reused timed nonce"
+            seen.add(sample["nonce"])
+    for state in result["states"]:
+        state_records = [record for record in result["records"] if record["state_kind"] == state["kind"]]
+        assert all(record["source_state_sha256"] == state["sha256"] for record in state_records)
+        chains_list = sorted({record["chains"] for record in state_records})
+        assert len(chains_list) == len(result["config"]["chains"])
+        for rounds in result["config"]["mask_rounds"]:
+            for chains in chains_list:
+                point = [record for record in state_records
+                         if record["mask_rounds"] == rounds and record["chains"] == chains]
+                expected_layouts = {1}
+                if result["env"]["backend"] == "gpu":
+                    expected_layouts.add(4)
+                    if point[0]["regime"] == "latency":
+                        expected_layouts.add(32)
+                assert {record["stride"] for record in point
+                        if record["method"] == "honest"} == expected_layouts
+                for share in result["config"]["host_fractions"]:
+                    attacks = [record for record in point if record["method"] == "partial_offload"
+                               and record["host_fraction"] == share]
+                    assert {record["stride"] for record in attacks} == expected_layouts
+                    for record in attacks:
+                        assert abs(record["gpu_mem_freed_fraction"] - share) <= 1 / state["n_items"]
+
+
+def build_report(paths):
+    results = [json.loads(path.read_text()) for path in paths]
+    for result in results:
+        audit_result(result)
+    lines = ["# Masked partial offload at small shares", "", "Result files:"]
+    for path in paths:
+        lines.append(f"- `{path}` (SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
+    lines += [
+        "", "## Method and interpretation", "",
+        "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
+        "boundary: the prefix remains on GPU and the tail is in mapped pinned host RAM. For R > 0, "
+        "**both portions hold already-masked bytes**: masking is setup work, not challenge-time work. "
+        "R=0 is the directly measured unmasked control. No codec or regeneration is used.",
+        "",
+        "Before timing each point, three fresh nonces must match honest at the actual C and L, "
+        "and a separate challenge must match NumPy. All CPU/GPU masked bytes are compared. "
+        "Every timed attack is paired with honest on the same GPU and nonce, alternating order, "
+        "using the existing 20 ms honest rewarm policy. Raw samples are saved. "
+        "Layouts 1 and 4 are tested; latency also tests layout 32.",
+        "",
+        "**Deadline:** D = the smallest standalone honest p99 among the tested layouts on this "
+        "same GPU, plus the explicitly labelled compute slack. The table uses attack p95 ≤ D "
+        "(the existing partial-budget convention), not attack p5 or an assertion that every "
+        "response passes. Slack 0.05 and 0.5 ms illustrate extra tolerance, including RTT "
+        "uncertainty; no network latency was measured. A positive result is an observed attack "
+        "budget, not a security upper bound. A failed tested layout/share does not rule out better attacks.",
+        "",
+        "The fastest attack layout is selected separately at each measured share by p95; all "
+        "layout records remain in the JSON. Shares are percentages of the entire state, rounded "
+        "to whole 64-byte lines. No sub-1% interpolation is used.",
+        "", "## Per-point results", "",
+        "| state | R | regime | C | L | host share | best layout | n | honest D, ms | attack p95, ms "
+        "| ≤ D | ≤ D+0.05 ms | ≤ D+0.5 ms | responses ≤ D |",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|"]
+    grouped = defaultdict(list)
+    for result in results:
+        for record in result["records"]:
+            key = (record["state_kind"], record["mask_rounds"], record["regime"],
+                   record["chains"], record["chain_length"], result["run_id"])
+            grouped[key].append(record)
+    summary = []
+    for key, records in sorted(grouped.items()):
+        state, rounds, regime, chains, length, _ = key
+        honest = [record for record in records if record["method"] == "honest"]
+        assert all(record["timing_ms"]["n"] >= 100 for record in honest)
+        baseline = min(honest, key=lambda record: record["timing_ms"]["p99"])
+        deadline = baseline["timing_ms"]["p99"]
+        shares = sorted({record["host_fraction"] for record in records if record["method"] != "honest"})
+        best_records = []
+        for share in shares:
+            candidates = [record for record in records
+                          if record["method"] != "honest" and record["host_fraction"] == share]
+            best = min(candidates, key=lambda record: record["timing_ms"]["p95"])
+            best_records.append(best)
+            timing = best["timing_ms"]
+            decisions = ["yes" if timing["p95"] <= deadline + slack else "no" for slack in (0, 0.05, 0.5)]
+            accepted = sum(sample["response_ms"] <= deadline for sample in best["samples"])
+            lines.append(f"| {state} | {rounds} | {regime} | {chains} | {length} | {100 * share:g}% "
+                         f"| {best['stride']} | {timing['n']} | {deadline:.6f} | {timing['p95']:.6f} "
+                         f"| {' | '.join(decisions)} | {accepted}/{timing['n']} |")
+        largest = []
+        for slack in (0, 0.05, 0.5):
+            qualifying = [record["gpu_mem_freed_fraction"] for record in best_records
+                          if record["timing_ms"]["p95"] <= deadline + slack]
+            if qualifying:
+                largest.append(f"{100 * max(qualifying):.4g}%")
+            else:
+                largest.append("none tested")
+        summary.append(f"| {state} | {rounds} | {regime} | {' | '.join(largest)} |")
+    lines += ["", "## Largest measured host share meeting each deadline", "",
+              "| state | R | regime | D | D+0.05 ms | D+0.5 ms |",
+              "|---|---:|---|---:|---:|---:|", *summary, "",
+              "“Largest measured” is limited to this grid, not an interpolated boundary or a claim "
+              "that every smaller share passes. Raw-response audits pass: complete requested grid, "
+              "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "
+              "shares and independently recomputed timing percentiles.", ""]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("results", nargs="+", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("docs/masked-partial-report.md"))
+    arguments = parser.parse_args()
+    report = build_report(arguments.results)
+    arguments.out.write_text(report)
+    print("audits passed; wrote", arguments.out)
+
+
+if __name__ == "__main__":
+    main()
