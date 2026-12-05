@@ -335,7 +335,9 @@ def redteam_remote(arguments: str, group: str, commit: str):
 
 @app.local_entrypoint()
 def redteam(gpu: str = "H100", arguments: str = "--profile h100 --quick"):
-    group = time.strftime("%Y%m%dT%H%M%S") + "_redteam"
+    from uuid import uuid4
+
+    group = time.strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex[:8] + "_redteam"
     print("redteam group:", group, flush=True)
     payload = redteam_remote.with_options(gpu=gpu).remote(arguments, group, _commit())
     output = Path("results") / (group + ".json")

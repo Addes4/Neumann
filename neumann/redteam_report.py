@@ -48,6 +48,7 @@ def render(path):
         baselines = [
             baseline for baseline in result["records"]
             if baseline["method"] == "honest"
+            and baseline.get("baseline_phase") != "post"
             and all(baseline[key] == record[key] for key in
                     ("state_kind", "mask_rounds", "chains", "chain_length"))
         ]
@@ -71,6 +72,16 @@ def render(path):
             f"{timing['median']:.6f} | {timing['p5']:.6f} | {timing['p95']:.6f} | "
             f"{deadline:.6f} | {early} | {reliable} | {on_time}/{len(record['samples'])} |"
         )
+    post_baselines = [
+        record for record in result["records"] if record.get("baseline_phase") == "post"
+    ]
+    if post_baselines:
+        lines += ["", "Post-attack honest checks (diagnostic only; not used to choose D):", ""]
+        for record in post_baselines:
+            lines.append(
+                f"- {record['state_kind']} R={record['mask_rounds']} C={record['chains']}: "
+                f"median {record['timing_ms']['median']:.6f} ms, p99 {record['timing_ms']['p99']:.6f} ms."
+            )
     return "\n".join(lines) + "\n"
 
 

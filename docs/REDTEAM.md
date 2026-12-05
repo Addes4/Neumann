@@ -8,10 +8,21 @@ Attack **p5 = 2.579174 ms < matched honest p99 = 2.587302 ms**. Thus the finite-
 “every tested memory-freeing attack's p5 misses” screen fails at this point.
 Attack median is **2.586558 ms**, but **p95 = 2.593490 ms > deadline**; this is an
 approximately eight-microsecond overlap, not a robust low-latency service-level attack.
-A still smaller compressed suffix also crosses at p5. Independent repeats are pending.
+A still smaller compressed suffix also crosses at p5. An independent 200-sample repeat
+reproduces the crossing and extends it to **1.9846 MiB (0.049222%)** freed:
+attack p5 **2.575092 ms**, honest p99 **2.579607 ms**, attack p95 **2.590151 ms**.
+This larger point has **64/200** on-time samples, so it still does not establish p95 ≤ D.
+In the initial run, the saved challenge samples at its deadline arrive on time in **16/30** and
+**19/30** cases for 99.9% and 99.99% raw retention, respectively. No wrong answers were observed.
+These fractions describe these samples, not a certified
+future acceptance probability.
 
 Source: [`results/20261205T112347_redteam.json`](../results/20261205T112347_redteam.json);
 same-device baselines, fresh nonces, exact answers, unchanged response timer.
+The full source-state SHA-256 equals the selected historical H100 KV state's SHA-256.
+Repeat: [`20261205T112819_redteam_kv_repeat1.json`](../results/20261205T112819_redteam_kv_repeat1.json),
+on a different physical H100. The overlap therefore is not exclusive to the first device, but remains
+small and sensitive to the sampled honest tail.
 The full compressed-state attack and eight-lane layout do **not** beat the masked deadline.
 
 Started 2026-12-05 11:19 Europe/Stockholm. Initial H100 quick validation passed; full-size measurements in progress.
@@ -60,4 +71,29 @@ to test that observation rather than extrapolating from a truncated state.
 
 A refinement keeps the infrequent suffix decoder in a non-inlined device function, aiming to reduce
 the register pressure of the common raw-read path. It changes neither the representation nor accounting;
-it is being validated separately before any full-size measurement.
+it passed GPU correctness but was slower in quick timing, so it is **not promoted to full-size runs**.
+The saved kernel metadata explains why the intended register-pressure reduction did not happen:
+the cold-path kernel uses more registers than the inline partial reader.
+Source: `results/20261205T112535_redteam.json`.
+
+## How measurements are made
+
+`neumann/redteam.py` is an isolated entry point, not a change to the production benchmark.
+It calls the existing `bench.time_method` unchanged: fresh `secrets` nonces, the existing
+rewarm policy, `prepare()` outside the response clock, host-wall-clock `answer()` including
+GPU completion and the result copy, alternating paired honest comparisons, raw sample retention.
+The prefix, suffix payload, codebooks and exception table are all included in the persistent
+logical GPU state budget; these attacks require no extra challenge-time state buffer.
+The eight-lane layout is also measured on honest raw state.
+
+For each state, R and chain count, D is the **smallest honest p99** across measured layouts
+(p95 for quick runs with fewer than 100 honest samples), with zero network uncertainty.
+We separately report p5 < D (the published window screen) and p95 ≤ D (a much stronger empirical
+on-time criterion). Same-device independent honest baselines avoid cross-shard GPU comparisons,
+but do not eliminate temporal drift or uncertainty in tail estimates. Initial scans have
+30 attack samples; repeats request 200.
+
+`python -m neumann.redteam_report results/<file>.json` reconstructs response quantiles from saved
+samples, checks paired answers and nonce uniqueness, verifies resident/freed accounting, and prints
+the full table and empirical on-time count. The experiment files use an isolated format and must
+not be merged into or substituted for the main benchmark's selected result.

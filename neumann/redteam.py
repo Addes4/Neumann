@@ -46,6 +46,8 @@ def measure(method, honest, chains, length, profile):
         gpu_mem_needed_during_challenge_bytes=method.resident + method.challenge_extra,
         samples=method.last_samples, notes=method.notes, **method.extra,
     )
+    if method.be.kind == "gpu":
+        record["gpu_state_after"] = bench.gpu_snapshot()
     bench.log(
         method.name, method.variant, f"C={chains} L={length} R={method.mask_rounds}",
         f"fraction={method.honest_fraction} stride={method.stride}",
@@ -68,6 +70,7 @@ def main():
     parser.add_argument("--runs", type=int, default=30)
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--controls", action="store_true")
+    parser.add_argument("--post-baseline", action="store_true")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     profile = dict(bench.PROFILES[args.profile])
@@ -158,6 +161,16 @@ def main():
                         gc.collect()
                         if backend.kind == "gpu":
                             backend.cp.get_default_memory_pool().free_all_blocks()
+            if args.post_baseline:
+                for chains in chain_counts:
+                    method = honest
+                    if backend.kind == "gpu":
+                        method = bench.honest_variant(backend, honest, 4)
+                    record = measure(method, honest, chains, args.length, profile)
+                    record["state_kind"] = kind
+                    record["baseline_phase"] = "post"
+                    result["records"].append(record)
+                    save_result(output, result)
             honest.close()
     result["run_status"] = "completed"
     if backend.kind == "gpu":
