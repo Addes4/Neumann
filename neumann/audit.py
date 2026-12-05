@@ -43,6 +43,8 @@ def expected_keys(result):
         return layouts
 
     phases = set(result.get("phases", []))
+    cpu_mode_skips = {record["method"] for record in result.get("skipped", [])
+                      if record.get("reason", "").startswith("GPU-only method; CPU mode")}
     for state in result["states"]:
         kind = state["kind"]
         for chains in chain_counts:
@@ -52,6 +54,8 @@ def expected_keys(result):
                         add("gather_ceiling", kind, chains, length)
             if "sweep" in phases:
                 for method in config["methods"]:
+                    if not gpu and method in cpu_mode_skips:
+                        continue
                     for length in config["lengths"]:
                         if method == "offload_naive" and length > config["naive_max_length"]:
                             continue
@@ -85,6 +89,16 @@ def expected_keys(result):
                 for rounds in config["mask_rounds"]:
                     for method in ("honest", "mask_regen_perread"):
                         add(method, kind, chains, config["partial_length"], rounds=rounds)
+                    if config.get("masked_host_attacks"):
+                        add("mask_cpu_compute", kind, chains, config["partial_length"], rounds=rounds)
+                        if gpu:
+                            layouts = [1, 4] if config["item_bytes"] == 64 else [1]
+                            for stride in layouts:
+                                add("mask_offload_zerocopy", kind, chains, config["partial_length"],
+                                    stride=stride, rounds=rounds)
+                            stride = 4 if config["item_bytes"] == 64 else 1
+                            add("mask_regen_gpu_bulk", kind, chains, config["partial_length"],
+                                stride=stride, rounds=rounds)
                     if gpu and config["item_bytes"] == 64 and config.get("cooperative_decode"):
                         for method in ("honest", "mask_regen_cooperative"):
                             add(method, kind, chains, config["partial_length"], stride=4, rounds=rounds)
@@ -108,6 +122,10 @@ def audit(result):
     wrong_answers = [record_key(record) for record in result["records"]
                      if record.get("y_matches_honest") is False]
     missing = sorted(expected - actual, key=str)
+    requested_states = result.get("requested_states", [])
+    if isinstance(requested_states, str):
+        requested_states = requested_states.split(",")
+    missing_states = sorted(set(requested_states) - {state["kind"] for state in result["states"]})
     unfinished = result.get("run_status") not in (None, "completed")
     return {
         "run_id": result["run_id"],
@@ -115,6 +133,7 @@ def audit(result):
         "run_status": result.get("run_status", "unknown (legacy result)"),
         "records": len(result["records"]),
         "missing": missing,
+        "missing_states": missing_states,
         "unexpected": sorted(actual - expected, key=str),
         "errors": result.get("errors", []),
         "skipped": result.get("skipped", []),
@@ -122,22 +141,138 @@ def audit(result):
         "wrong_answers": wrong_answers,
         "honest_drift": result.get("analysis", {}).get("honest_drift"),
         "ok": bool(result["states"]) and not (
-            missing or failed_checks or wrong_answers or result.get("errors") or unfinished
+            missing or missing_states or failed_checks or wrong_answers or result.get("errors") or unfinished
         ),
+    }
+
+
+def audit_group(results, manifest=None):
+    """Audit an entire planned sweep; unlike legacy audits, unknown status is incomplete.
+
+    The manifest is immutable launch intent, not a claim that its shards finished.
+    ``planned_shards`` lists names and ``shard_states`` maps each name to its requested states.
+    """
+    errors = []
+    required = ("group", "requested_states", "planned_shards", "shard_states", "source_commit",
+                "profile", "quick", "gpu", "only", "no_latest", "latest_eligible")
+    if not isinstance(manifest, dict):
+        errors.append("missing or unknown sweep manifest")
+        manifest = {}
+    elif manifest.get("manifest_version") != 1:
+        errors.append("unknown sweep manifest version")
+    for field in required:
+        if field not in manifest:
+            errors.append(f"manifest missing {field}")
+    planned = manifest.get("planned_shards", [])
+    requested_states = manifest.get("requested_states", [])
+    shard_states = manifest.get("shard_states", {})
+    if not isinstance(planned, list) or not planned or not all(isinstance(name, str) and name for name in planned):
+        errors.append("manifest planned_shards must be a nonempty list of names")
+        planned = []
+    if len(set(planned)) != len(planned):
+        errors.append("manifest has duplicate planned shards")
+    if (not isinstance(requested_states, list) or not requested_states
+            or not all(isinstance(state, str) and state for state in requested_states)):
+        errors.append("manifest requested_states must be a nonempty list of states")
+        requested_states = []
+    if not isinstance(shard_states, dict):
+        errors.append("manifest shard_states must map shard names to states")
+        shard_states = {}
+    valid_shard_states = {}
+    for name in planned:
+        states = shard_states.get(name)
+        if not isinstance(states, list) or not states or not all(isinstance(state, str) for state in states):
+            errors.append(f"manifest missing requested states for shard {name}")
+        else:
+            valid_shard_states[name] = states
+    if not manifest.get("group") or not manifest.get("source_commit"):
+        errors.append("manifest group and source_commit must be known")
+
+    received = {}
+    reports = []
+    actual_states = set()
+    for result in results:
+        if not isinstance(result, dict):
+            errors.append("invalid shard result: expected an object")
+            continue
+        name = result.get("shard")
+        if not isinstance(name, str) or not name:
+            errors.append("invalid shard result: missing shard name")
+            continue
+        if name in received:
+            errors.append(f"duplicate shard {name}")
+        received[name] = result
+        try:
+            report = audit(result)
+        except (KeyError, TypeError, ValueError) as error:
+            report = {"shard": name, "ok": False, "error": f"invalid shard result: {error}"}
+        reports.append(report)
+        if result.get("run_status") != "completed":
+            errors.append(f"shard {name} status is {result.get('run_status', 'unknown')}")
+        try:
+            states = {state["kind"] for state in result.get("states", [])}
+        except (KeyError, TypeError):
+            errors.append(f"shard {name} has invalid states")
+            states = set()
+        actual_states.update(states)
+        expected_states = valid_shard_states.get(name, [])
+        if set(expected_states) != states:
+            errors.append(f"shard {name} states do not match manifest: expected {expected_states}, got {sorted(states)}")
+        for field in ("profile", "quick"):
+            if field in manifest and result.get(field) != manifest[field]:
+                errors.append(f"shard {name} {field} does not match manifest")
+        if manifest.get("source_commit") and result.get("env", {}).get("git_commit") != manifest["source_commit"]:
+            errors.append(f"shard {name} source commit does not match manifest")
+    missing_shards = sorted(set(planned) - set(received))
+    unexpected_shards = sorted(set(received) - set(planned), key=str)
+    missing_states = sorted(set(requested_states) - actual_states)
+    latest_eligible = (manifest.get("latest_eligible") is True and manifest.get("quick") is False
+                       and not manifest.get("only") and manifest.get("no_latest") is False
+                       and str(manifest.get("gpu", "")).upper() == "T4" and manifest.get("profile") == "t4"
+                       and set(requested_states) == {"kv", "weights"})
+    return {
+        "group": manifest.get("group"),
+        "manifest_known": bool(manifest) and not any(error.startswith("manifest") or error.startswith("unknown")
+                                                   for error in errors),
+        "planned_shards": planned,
+        "received_shards": sorted(received, key=str),
+        "missing_shards": missing_shards,
+        "unexpected_shards": unexpected_shards,
+        "missing_states": missing_states,
+        "latest_eligible": latest_eligible,
+        "errors": errors,
+        "shards": reports,
+        "ok": bool(planned) and not (errors or missing_shards or unexpected_shards or missing_states)
+              and all(report["ok"] for report in reports),
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("paths", nargs="+", type=Path)
+    parser.add_argument("paths", nargs="*", type=Path)
+    parser.add_argument("--manifest", type=Path, help="require completeness against this sweep manifest")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    reports = [audit(json.loads(path.read_text())) for path in args.paths]
+    manifest_path = args.manifest
+    if manifest_path is None:
+        manifests = [path for path in args.paths if path.name == "manifest.json"]
+        if len(manifests) == 1:
+            manifest_path = manifests[0]
+    paths = [path for path in args.paths if path.name not in ("manifest.json", "group_audit.json")]
+    results = [json.loads(path.read_text()) for path in paths]
+    if manifest_path:
+        reports = audit_group(results, json.loads(manifest_path.read_text()))
+        ok = reports["ok"]
+    else:
+        if not paths:
+            parser.error("provide shard paths or --manifest")
+        reports = [audit(result) for result in results]
+        ok = all(report["ok"] for report in reports)
     text = json.dumps(reports, indent=2)
     if args.out:
         args.out.write_text(text + "\n")
     print(text)
-    if not all(report["ok"] for report in reports):
+    if not ok:
         raise SystemExit(1)
 
 

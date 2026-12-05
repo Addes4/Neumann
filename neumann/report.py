@@ -24,6 +24,10 @@ RTT_MS = 0.5  # assumed verifier<->prover round trip on the same site (not measu
 NET_MS = [0.0, 0.05, RTT_MS]
 SLACKS = [0.0, 0.1, 0.25, 0.5, 1.0]
 NOT_PROVERS = {"gather_ceiling", "mask_throughput"}
+MASK_ATTACKS = {
+    "mask_regen_bulk", "mask_regen_perread", "mask_regen_cooperative",
+    "mask_cpu_compute", "mask_offload_zerocopy", "mask_regen_gpu_bulk",
+}
 
 # Every record carries these keys (null when they do not apply), so downstream readers of results/latest.json
 # (the front end, a colleague's game.py) can rely on them.
@@ -55,9 +59,11 @@ def _k(r):
 
 
 def is_full_cheat(r):
-    """Cheats that are not 'keep part of the state honest': everything except partials with honest share > 0."""
-    return r["family"] not in ("honest", "calibration") and r["method"] not in NOT_PROVERS and not (
-        r["family"] == "partial" and (r.get("honest_fraction") or 0) > 0)
+    """Memory-freeing cheats with no raw honest fraction retained."""
+    return ((r.get("gpu_mem_freed_bytes") or 0) > 0
+            and r["family"] not in ("honest", "calibration")
+            and r["method"] not in NOT_PROVERS
+            and not (r["family"] == "partial" and (r.get("honest_fraction") or 0) > 0))
 
 
 def honest_records(records):
@@ -79,20 +85,55 @@ def honest_records(records):
     return list(selected.values())
 
 
+def _incompatible_challenges(res, records):
+    """Absent legacy metadata is unknown, not evidence of a different challenge."""
+    reasons = []
+    sharded = res.get("sharded") or {}
+    if sharded.get("analysis_compatible") is False:
+        reasons.append("sharded.analysis_compatible is false: merge marked challenges incompatible")
+    groups = {}
+    for record in records:
+        groups.setdefault(_k(record), []).append(record)
+    for key, group in groups.items():
+        fields = ["model", "state_bytes", "item_bytes", "source_state_sha256"]
+        if key[3]:
+            fields.append("mask_seed")
+        for field in fields:
+            values = {record[field] for record in group if record.get(field) is not None}
+            if len(values) > 1:
+                reasons.append(f"{key}: incompatible {field}: {sorted(values, key=str)!r}")
+    return reasons
+
+
 def annotate(res: dict) -> dict:
     recs = [normalize(r) for r in res["records"]]
     gpu = res["env"].get("gpu", "?")
+    for r in recs:
+        r.pop("extra_ms_vs_honest", None)
+        r.pop("slowdown_vs_honest", None)
+    res["record_keys"] = RECORD_KEYS
+    reasons = _incompatible_challenges(res, recs)
+    if reasons:
+        res["analysis"] = dict(
+            status="blocked", analysis_compatible=False, blocked=True,
+            reason="; ".join(reasons), reasons=reasons,
+            hardware_assumption=f"assumes prover hardware = {gpu}",
+            windows=[], cheat_budget=[], mask_window=[], fixed_overhead=[],
+            min_chain_length_with_window_at_rtt={})
+        return res
     provers = [r for r in recs if r["method"] not in NOT_PROVERS]
-    hon, hon1 = {}, {}  # best honest layout per point; stride-1 honest (the layout cheaters are paired with)
+    hon, hon_median, hon1 = {}, {}, {}
     for r in honest_records(provers):
         k = _k(r)
         if r["stride"] == 1:
             hon1[k] = r
         if k not in hon or honest_edge(r)[0] < honest_edge(hon[k])[0]:
             hon[k] = r
+        if k not in hon_median or r["timing_ms"]["median"] < hon_median[k]["timing_ms"]["median"]:
+            hon_median[k] = r
     base_L0 = {(k[0], k[1], k[3]): h for k, h in hon.items() if k[2] == 0}
     for r in provers:
-        h = hon.get(_k(r))
+        h = hon_median.get(_k(r))
         if r["method"] == "honest" or not h:
             continue
         paired = r.get("extra_ms_paired")
@@ -102,8 +143,10 @@ def annotate(res: dict) -> dict:
         r["extra_ms_vs_honest"] = dict(
             median=r["timing_ms"]["median"] - h["timing_ms"]["median"],
             source="cheater median - fastest honest median",
+            honest_stride=h["stride"], honest_gpu_uuid=h.get("gpu_uuid"),
+            honest_median_ms=h["timing_ms"]["median"],
             paired_median=paired["median"] if paired else None,
-            p5_vs_honest_edge=r["timing_ms"]["p5"] - honest_edge(h)[0])
+            p5_vs_honest_edge=r["timing_ms"]["p5"] - honest_edge(hon[_k(r)])[0])
         r["slowdown_vs_honest"] = r["timing_ms"]["median"] / h["timing_ms"]["median"] if h["timing_ms"]["median"] else None
 
     windows, budgets = [], []
@@ -115,8 +158,9 @@ def annotate(res: dict) -> dict:
         he, stat = honest_edge(h)
         l0 = base_L0.get((k[0], k[1], k[3]))
         w = dict(state_kind=k[0], chains=k[1], chain_length=k[2], mask_rounds=k[3], regime=h.get("regime"),
-                 honest_median_ms=h["timing_ms"]["median"], honest_edge_ms=he, honest_edge_stat=stat,
-                 honest_stride=h["stride"], honest_runs=h["timing_ms"]["n"],
+                  honest_median_ms=h["timing_ms"]["median"], honest_edge_ms=he, honest_edge_stat=stat,
+                  honest_stride=h["stride"], honest_runs=h["timing_ms"]["n"],
+                  honest_edge_stride=h["stride"], honest_edge_gpu_uuid=h.get("gpu_uuid"),
                  overhead_dominated=bool(l0 and l0["timing_ms"]["median"] > 0.2 * h["timing_ms"]["median"]))
         if full:
             best = min(full, key=lambda r: r["timing_ms"]["p5"])
@@ -134,7 +178,8 @@ def annotate(res: dict) -> dict:
             for s in SLACKS:
                 for u in (0.0, RTT_MS):
                     d = he * (1 + s) + u
-                    ok = [r for r in same if r["timing_ms"]["p95"] <= d]
+                    ok = [r for r in same if (r.get("gpu_mem_freed_bytes") or 0) > 0
+                          and r["timing_ms"]["p95"] <= d]
                     b = max(ok, key=lambda r: r["gpu_mem_freed_fraction"], default=None)
                     rows.append(dict(slack=s, net_ms=u, deadline_compute_ms=d,
                                      max_freed_fraction=b["gpu_mem_freed_fraction"] if b else 0.0,
@@ -152,17 +197,18 @@ def annotate(res: dict) -> dict:
             d = _drift(r, hon1.get(_k(r))).get("honest_drift")
             if d is not None:
                 drifts.append(d)
-    res["record_keys"] = RECORD_KEYS
     res["analysis"] = dict(
+        status="ok", analysis_compatible=True, blocked=False,
         hardware_assumption=f"assumes prover hardware = {gpu}",
         rtt_ms_assumed=RTT_MS, net_uncertainty_ms=NET_MS,
         fixed_overhead=[dict(state_kind=k[0], chains=k[1], mask_rounds=k[3], honest_median_ms_at_L0=h["timing_ms"]["median"])
                         for k, h in hon.items() if k[2] == 0],
         windows=windows, cheat_budget=budgets, min_chain_length_with_window_at_rtt=min_L,
         mask_window=mask_windows(res, hon),
-        honest_drift=dict(
-            definition="median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the "
-                       "honest record behind the edge, minus 1. Sharded runs: different GPUs of the same model.",
+         honest_drift=dict(
+             definition="median of a cheater's paired honest runs (same GPU and nonces as the cheater) / median of the "
+                        "designated stride-1 honest record, minus 1 (not necessarily the edge-selected layout). "
+                        "Sharded runs: different GPUs of the same model.",
             n=len(drifts), median=float(np.median(drifts)) if drifts else None,
             max_abs=float(np.max(np.abs(drifts))) if drifts else None),
         notes=__doc__.split("Definitions")[1].strip())
@@ -170,13 +216,14 @@ def annotate(res: dict) -> dict:
 
 
 def _drift(r, h):
-    """How fast honest ran on the cheater's own GPU (its paired honest runs) vs the honest record behind the edge.
+    """Paired honest speed vs the designated stride-1 honest record, not necessarily the edge baseline.
     In a sharded run they are different physical GPUs of the same model; in a single-GPU run this is time drift."""
     p = r.get("honest_paired_ms")
     if not p or not h or not h["timing_ms"]["median"]:
         return {}
     return dict(cheat_gpu_honest_median_ms=p["median"], honest_drift=p["median"] / h["timing_ms"]["median"] - 1,
-                cheat_gpu_uuid=r.get("gpu_uuid"), honest_gpu_uuid=h.get("gpu_uuid"))
+                 cheat_gpu_uuid=r.get("gpu_uuid"), honest_gpu_uuid=h.get("gpu_uuid"),
+                 honest_drift_stride=h["stride"], honest_drift_gpu_uuid=h.get("gpu_uuid"))
 
 
 def _label(r):
@@ -191,46 +238,71 @@ def _label(r):
 
 
 def mask_windows(res, hon):
-    """PRD addendum C.5.4: R values where the mask keeps up with memory bandwidth (>= 100 %) AND the regen
-    cheat's p5 + rtt exceeds the deadline (honest edge + rtt). Reported for the bulk and the per-read cheat."""
+    """Screen every tested memory-freeing masked attack, both individually and together."""
     gpu = res["env"].get("gpu", "?")
     out = []
     thr = {(r["state_kind"], r["mask_rounds"]): r for r in res["records"] if r["method"] == "mask_throughput"}
     kinds = sorted({k[0] for k in thr})
     for kind in kinds:
-        for cheat in ("mask_regen_bulk", "mask_regen_perread", "mask_regen_cooperative"):
-            if not any(r["state_kind"] == kind and r["method"] == cheat for r in res["records"]):
-                continue
+        attacks = [r for r in res["records"] if r["state_kind"] == kind and r.get("mask_rounds")
+                   and r["method"] not in NOT_PROVERS and r["method"] != "honest"
+                   and r["family"] != "calibration" and (r.get("gpu_mem_freed_bytes") or 0) > 0]
+        methods = sorted({r["method"] for r in attacks})
+        expected = MASK_ATTACKS | set(methods)
+        for cheat in methods + ["strongest_tested_attack"]:
+            aggregate = cheat == "strongest_tested_attack"
             rows, good = [], []
             for (kk, R), t in sorted(thr.items()):
                 if kk != kind:
                     continue
                 keeps_up = t["mask_vs_hbm"] is not None and t["mask_vs_hbm"] >= 1.0
-                cands = [r for r in res["records"] if r["method"] == cheat and r["state_kind"] == kind
+                cands = [r for r in attacks if (aggregate or r["method"] == cheat)
                          and r["mask_rounds"] == R and r["y_matches_honest"]]
-                slow_enough = None
+                comparisons = []
                 for c in cands:
                     h = hon.get(_k(c))
                     if h:
-                        ok = c["timing_ms"]["p5"] + RTT_MS > honest_edge(h)[0] + RTT_MS
-                        slow_enough = ok if slow_enough is None else (slow_enough and ok)
-                rows.append(dict(R=R, mask_vs_hbm=t["mask_vs_hbm"], keeps_up=keeps_up, cheat_misses_deadline=slow_enough))
+                        comparisons.append((c["timing_ms"]["p5"] - honest_edge(h)[0], c))
+                slow_enough = None
+                if comparisons and len(comparisons) == len(cands):
+                    slow_enough = all(gap > 0 for gap, _ in comparisons)
+                measured = sorted({c["method"] for _, c in comparisons})
+                row = dict(R=R, mask_vs_hbm=t["mask_vs_hbm"], keeps_up=keeps_up,
+                           cheat_misses_deadline=slow_enough, measured_methods=measured)
+                if comparisons:
+                    gap, strongest = min(comparisons, key=lambda comparison: comparison[0])
+                    row.update(strongest_attack=_label(strongest), min_gap_ms=gap)
+                if aggregate:
+                    row["missing_methods"] = sorted(expected - set(measured))
+                    row["limited_attack_coverage"] = bool(row["missing_methods"])
+                rows.append(row)
                 if keeps_up and slow_enough:
                     good.append(R)
             if not rows:
                 continue
             if good:
-                line = f"Mask window on {gpu} ({kind}, vs {cheat}): R in [{min(good)}, {max(good)}]"
+                line = f"Mask window on {gpu} ({kind}, vs {cheat}): tested R = {good}"
             else:
                 why = []
                 if not any(r["keeps_up"] for r in rows):
                     why.append("no R keeps up with memory bandwidth")
                 if not any(r["cheat_misses_deadline"] for r in rows):
-                    why.append(f"{cheat} meets the deadline at every R")
+                    why.append(f"no R establishes that {cheat} misses the deadline")
                 if not why:
                     why.append("the R values that keep up are exactly those the cheat can beat")
                 line = f"Mask window on {gpu} ({kind}, vs {cheat}): empty ({'; '.join(why)})"
-            out.append(dict(state_kind=kind, cheat=cheat, rows=rows, line=line))
+            detail = dict(state_kind=kind, cheat=cheat, rows=rows, line=line)
+            if aggregate:
+                missing = sorted({method for row in rows for method in row["missing_methods"]})
+                measured = sorted({method for row in rows for method in row["measured_methods"]})
+                detail.update(measured_methods=measured, missing_methods=missing,
+                              limited_attack_coverage=bool(missing),
+                              definition="A tested-attack defense window requires every valid memory-freeing masked "
+                                         "attack's p5 to exceed its matched honest edge, and mask throughput >= HBM.")
+                detail["line"] += "; every tested valid memory-freeing attack must miss its matched deadline"
+                if missing:
+                    detail["line"] += f"; limited attack coverage (missing at one or more R: {', '.join(missing)})"
+            out.append(detail)
     return out
 
 
@@ -243,6 +315,7 @@ STYLE = {
     "offload_swapin": ("#17becf", "^"),
     "compress_perread": ("#d62728", "D"),
     "compress_cooperative": ("#e377c2", "d"),
+    "compress_split": ("#ff7f0e", "p"),
     "compress_bulk": ("#ff9896", "P"),
     "cpu_compute": ("#9467bd", "X"),
     "hybrid_offload_zerocopy": ("#2ca02c", "<"),
@@ -374,8 +447,9 @@ def plots(res: dict, out_dir) -> list[Path]:
             ax.legend(fontsize=7)
             ax = axes[i][1]
             C0 = max((r["chains"] for r in masked if r["state_kind"] == kind), default=None)
-            for m, color in (("honest", "#222222"), ("mask_regen_perread", "#d62728"),
-                             ("mask_regen_cooperative", "#e377c2"), ("mask_regen_bulk", "#1f77b4")):
+            methods = ["honest"] + sorted({r["method"] for r in masked
+                                           if r["state_kind"] == kind and r["method"] != "honest"})
+            for m in methods:
                 best = {}
                 for record in masked:
                     if record["state_kind"] != kind or record["method"] != m or record["chains"] != C0:
@@ -385,6 +459,7 @@ def plots(res: dict, out_dir) -> list[Path]:
                         best[rounds] = record
                 pts = [best[rounds] for rounds in sorted(best)]
                 if pts:
+                    color = "#222222" if m == "honest" else None
                     ax.errorbar([r["mask_rounds"] for r in pts], [r["timing_ms"]["median"] for r in pts],
                                 yerr=[[r["timing_ms"]["median"] - r["timing_ms"]["p5"] for r in pts],
                                       [r["timing_ms"]["p95"] - r["timing_ms"]["median"] for r in pts]],
@@ -408,6 +483,8 @@ def plots(res: dict, out_dir) -> list[Path]:
 def summary(res: dict) -> str:
     a = res.get("analysis", {})
     lines = [a.get("hardware_assumption", "")]
+    if a.get("blocked"):
+        return "\n".join(lines + [f"Analysis blocked: {a['reason']}"])
     for w in a.get("windows", []):
         if "gap_ms" not in w:
             continue
@@ -430,7 +507,10 @@ def markdown(res: dict) -> str:
     gpu = env.get("gpu", "?")
     out = [f"_Run `{res['run_id']}` on **{gpu}** (driver/CUDA {env.get('cuda_driver')}/{env.get('cuda_runtime')}, "
            f"commit `{(env.get('git_commit') or '?')[:12]}`, {env.get('item_bytes')}-byte lines). "
-           f"{a.get('hardware_assumption', '')}._", ""]
+            f"{a.get('hardware_assumption', '')}._", ""]
+    if a.get("blocked"):
+        out.append(f"**Analysis blocked:** {a['reason']}. Raw records are preserved.")
+        return "\n".join(out)
     recs = res["records"]
     for st in res["states"]:
         out.append(f"- **{st['kind']}** state: {st['model']}, {st['bytes'] / 2**30:.2f} GiB, dtype {st.get('dtype')}"
@@ -454,7 +534,8 @@ def markdown(res: dict) -> str:
                    f"{' (overhead-dominated)' if w['overhead_dominated'] else ''} |")
     dr = a.get("honest_drift") or {}
     if dr.get("n"):
-        out += ["", f"Honest speed on the cheaters' own GPU runs vs the honest record behind each edge: median "
+        out += ["", f"Honest speed on the cheaters' own GPU runs vs the designated stride-1 honest record "
+                     f"(not necessarily the edge-selected layout): median "
                     f"{dr['median']:+.1%}, worst {dr['max_abs']:.1%} over {dr['n']} cheat points"
                     + (" (sharded run: different physical GPUs of the same model)." if res.get("sharded") else ".")]
     out += ["", "Fixed per-challenge overhead (honest, L = 0): " + ", ".join(
@@ -472,7 +553,7 @@ def markdown(res: dict) -> str:
                    f"{_f(r['timing_ms']['median'])} | {_f(r['timing_ms']['p5'])} | {_f(ex)} | {_f(pex)} | "
                    f"{_f(r.get('slowdown_vs_honest'), 2)}x | {r['y_matches_honest']} |")
     out += ["", f"**Cheat budget on {gpu}**: most GPU memory any valid cheat frees while its p95 ≤ deadline "
-            "(deadline = honest p99 × (1 + slack) + network uncertainty)", "",
+            "(deadline = honest edge × (1 + slack) + network uncertainty; edge = p99 when n ≥ 100, otherwise p95)", "",
             "| state | chains | L | slack | net ms | max memory freed | by |", "|---|---|---|---|---|---|---|"]
     for b in a.get("cheat_budget", []):
         if b["mask_rounds"] or b["chain_length"] != L:
@@ -483,24 +564,27 @@ def markdown(res: dict) -> str:
                            f"{100 * row['max_freed_fraction']:.1f}% | {row['by']} |")
     thr = [r for r in recs if r["method"] == "mask_throughput"]
     if thr:
+        methods = sorted({r["method"] for r in recs if r.get("mask_rounds")
+                          and r["method"] not in NOT_PROVERS and r["method"] != "honest"})
+        columns = " | ".join(f"{method} p5 ms" for method in methods)
         out += ["", f"**Masked state on {gpu}** (L = {L})", "",
-                "| state | R | mask GB/s | % of theoretical memory BW | honest edge ms | mask_regen_perread p5 ms | mask_regen_cooperative p5 ms | mask_regen_bulk p5 ms |",
-                "|---|---|---|---|---|---|---|---|"]
+                f"| state | R | mask GB/s | % of theoretical memory BW | honest edge ms | {columns} |",
+                "|" + "---|" * (5 + len(methods))]
         for t in sorted(thr, key=lambda r: (r["state_kind"], r["mask_rounds"])):
             def p(method, stat):
                 rr = [r for r in recs if r["method"] == method and r["state_kind"] == t["state_kind"]
-                      and r.get("mask_rounds") == t["mask_rounds"]]
+                       and r.get("mask_rounds") == t["mask_rounds"] and r["y_matches_honest"]]
                 if not rr:
                     return "–"
                 C0 = max(r["chains"] for r in rr)
                 candidates = [r for r in rr if r["chains"] == C0]
                 if method == "honest":
-                    return _f(min(honest_edge(r)[0] for r in candidates))
+                    return _f(min(honest_edge(r)[0] for r in honest_records(candidates)))
                 r = min(candidates, key=lambda r: r["timing_ms"][stat])
                 return _f(r["timing_ms"][stat])
+            values = " | ".join(p(method, "p5") for method in methods)
             out.append(f"| {t['state_kind']} | {t['mask_rounds']} | {t['mask_throughput_GBps']:.1f} | "
-                       f"{100 * t['mask_vs_hbm']:.0f}% | {p('honest', 'p99')} | {p('mask_regen_perread', 'p5')} | "
-                       f"{p('mask_regen_cooperative', 'p5')} | {p('mask_regen_bulk', 'p5')} |")
+                       f"{100 * t['mask_vs_hbm']:.0f}% | {p('honest', 'p99')} | {values} |")
         out += [""] + [f"- `{m['line']}`" for m in a.get("mask_window", [])]
     g = [r for r in recs if r["method"] == "gather_ceiling"]
     if g:
@@ -531,7 +615,10 @@ def headline(res: dict) -> str:
     """A few bullets for the top of the README, generated from one results file."""
     a, gpu = res.get("analysis", {}), res["env"].get("gpu", "?")
     out = [f"**Measured on {gpu}** (run `{res['run_id']}`; {a.get('hardware_assumption', '')}). "
-           f"Response time is compute time; the verifier adds the network round trip.", ""]
+            f"Response time is compute time; the verifier adds the network round trip.", ""]
+    if a.get("blocked"):
+        out.append(f"**Analysis blocked:** {a['reason']}. Raw records are preserved.")
+        return "\n".join(out)
     ws = [w for w in a.get("windows", []) if "gap_ms" in w and not w["mask_rounds"]]
     for kind in sorted({w["state_kind"] for w in ws}):
         for C in sorted({w["chains"] for w in ws if w["state_kind"] == kind}, reverse=True):

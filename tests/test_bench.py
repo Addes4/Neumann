@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+import numpy as np
+
 from neumann import bench
 
 
@@ -47,3 +49,25 @@ def test_cheater_keeps_paired_correctness_checks():
     assert timing["n"] == paired["n"] == difference["n"] == 7
     assert cheater.calls == baseline.calls == checked == 7
     assert matches
+
+
+def test_state_cache_tracks_microbatch_layout_and_validates_metadata(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEUMANN_STATE_CACHE", str(tmp_path))
+    monkeypatch.setenv("NEUMANN_STATE_CACHE_WRITE", "1")
+    builds = []
+
+    def build(kind, profile, backend):
+        builds.append(profile["micro_batch"])
+        return np.zeros(64, np.uint8), {"model": profile["model"]}, None, None
+
+    monkeypatch.setattr(bench, "_build_state", build)
+    profile = dict(bench.PROFILES["cpu"])
+    first = bench.build_state("kv", profile, None)
+    second = bench.build_state("kv", profile, None)
+    assert first[1]["state_cache"] == "miss"
+    assert second[1]["state_cache"] == "hit"
+    different = dict(profile, micro_batch=profile["micro_batch"] + 1)
+    assert bench._state_cache_path("kv", profile) != bench._state_cache_path("kv", different)
+    third = bench.build_state("kv", different, None)
+    assert third[1]["state_cache"] == "miss"
+    assert len(builds) == 2

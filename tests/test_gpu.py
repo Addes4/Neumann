@@ -4,18 +4,34 @@ host tail, masked state, per-read mask regeneration, bulk decompress, naive help
 Skipped without CuPy/GPU. Synthetic bf16 data only exercises code paths; no result comes from it.
 """
 
+import os
+
 import numpy as np
 import pytest
 
 from neumann import codec, ref
 
-cp = pytest.importorskip("cupy")
-try:
-    from neumann.backend import CPUBackend, GPUBackend
+require_gpu = os.environ.get("NEUMANN_REQUIRE_GPU") == "1"
+if require_gpu:
+    import cupy as cp
+else:
+    cp = pytest.importorskip("cupy")
 
-    GPUS = {ib: GPUBackend(ib) for ib in (16, 64)}
-except Exception as e:  # no device / no driver
-    pytest.skip(f"no GPU: {e}", allow_module_level=True)
+from neumann.backend import CPUBackend, GPUBackend
+
+try:
+    device_count = cp.cuda.runtime.getDeviceCount()
+except cp.cuda.runtime.CUDARuntimeError as error:
+    if require_gpu or error.status not in (35, 100):
+        raise
+    pytest.skip(f"no GPU/driver: {error}", allow_module_level=True)
+if device_count == 0:
+    if require_gpu:
+        raise RuntimeError("GPU smoke requires a CUDA device")
+    pytest.skip("no GPU", allow_module_level=True)
+
+# Compilation failures must fail the suite, not turn the GPU tests into a skip.
+GPUS = {ib: GPUBackend(ib) for ib in (16, 64)}
 
 from tests.test_core import bf16_bytes
 
@@ -167,3 +183,24 @@ def test_cooperative_decode_partial_warps(gpu, x, chains, rounds):
     answer = gpu.challenge(reader, [*arguments, sample.size // 64], 123, chains, 7, 4, output.data.ptr)
     assert answer == reference_y
     assert np.array_equal(output.get(), reference_chains)
+
+
+@pytest.mark.parametrize("rounds", [1, 16, 64])
+def test_masked_gpu_bulk_repeated_answers(gpu, x, rounds):
+    from neumann.methods import MaskRegenGPUBulk
+
+    sample = x[:64 * 1027]
+    compressed = codec.encode(sample, gpu.item_bytes, block_shift=4)
+    seed = 0x5EED1234
+    masked = ref.apply_mask(sample, seed, rounds)
+    attack = MaskRegenGPUBulk(gpu, compressed, seed, rounds)
+    try:
+        for nonce in (7, 7, 99):
+            expected, _ = ref.challenge(masked, nonce, 33, 17, gpu.item_bytes)
+            attack.prepare()
+            assert attack.answer(nonce, 33, 17) == expected
+        assert np.array_equal(gpu.download(attack.d), masked)
+        assert attack.resident == compressed.nbytes
+        assert attack.challenge_extra == sample.nbytes
+    finally:
+        attack.close()

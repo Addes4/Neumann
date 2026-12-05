@@ -82,6 +82,40 @@ CPU end-to-end and GPU validation are required before any full run of these chan
 Two read-only review subagents are examining fairness and independent stronger-attack ideas; they do not
 edit the main agent's files or start GPU runs.
 
+Candidate checkpoint `5f38bda`: CPU candidate run
+`results/quick/cpu-cooperative/20261205T013737Z_cpu_cpu_quick.json` passed.
+GPU kernel suite passed in `logs/cooperative-gpu-smoke.log`, including cooperative scalar/masked decode,
+partial warps and per-chain output checks. Next: real-state GPU quick before full-size candidate runs.
+The older T4 policy quick also completed and all its expected shard points pass audit:
+`results/quick/20261205T013930Z_Tesla-T4_t4_quick_sharded3.json`.
+
+New state-content provenance passed CPU end to end:
+`results/quick/cpu-provenance/20261205T013916Z_cpu_cpu_quick.json`.
+Future states carry `sha256`, and records retain `source_state_sha256` (raw source bytes, before masking).
+Merge validation now checks schema/profile/quick/item size and state model/size/dtype/hash consistency,
+retains per-shard state metadata, and explicitly marks legacy/mixed missing hashes as identity unknown.
+
+Independent-review fixes now implemented (GPU validation next):
+- Whole-sweep launch manifests persisted locally and to the volume before GPU calls; incomplete/missing,
+  restricted or unknown groups cannot auto-publish `latest.json`.
+- Known incompatible states, line sizes, profiles or mask seeds block combined windows/budgets.
+- Only positive memory-saving attacks qualify for edges/budgets; median and tail honest choices are separate.
+- Required-GPU smoke cannot silently skip compilation failures.
+- Versioned cache keys include micro-batch layout; metadata is validated. New builds record model revision
+  and KV token hash; content hashes cover the actual native bytes.
+- Added already-masked host CPU/zero-copy attacks, GPU bulk decode+mask, and a zero-prefix compressed-reader
+  wrapper experiment (`compress_split`) prompted by a large compiler-path discrepancy in the H100 quick
+  measurements. No predicted speedup is claimed.
+- Hybrid tuning now includes CPU-heavy shares and the CPU-only endpoint, instead of stopping at the old
+  scan boundary.
+- Bulk zstd decompression worker count is explicit and recorded.
+
+Final CPU policy/candidate audit passed:
+`results/quick/cpu-final-policy/20261205T014531Z_cpu_cpu_quick.json`.
+Full local suite passes; new GPU quicks will validate the combined snapshot before full T4 replacement.
+The first H100 mid-run pull found no recorded errors in the snapshots, but several shards were still
+running/missing; it remains explicitly partial and has not changed `latest.json`.
+
 Review notes started in `docs/FAIRNESS.md`. Deliberate wording correction: the addendum calls measured attack
 costs a lower bound, but this is mathematically reversed. README/report now avoid implying a security
 lower bound; stronger attacks can close any observed window.

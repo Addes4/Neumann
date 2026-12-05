@@ -13,6 +13,7 @@ cheater run is paired with an honest run on the same nonce (y compared, both tim
 import argparse
 import datetime as dt
 import gc
+import hashlib
 import json
 import os
 import platform
@@ -31,8 +32,9 @@ from . import codec, methods as M, ref
 SCHEMA_VERSION = 2
 
 COMMON = dict(item_bytes=64, warmup=3, warmup_s=0.3, max_seconds=8.0, honest_max_seconds=10.0, mask_seed=0x5EED1234,
-              cooperative_decode=True,
-              hybrid_shares=[0.02, 0.05, 0.1, 0.2, 0.4], comp_offload_fractions=[0.05, 0.1, 0.2, 0.4])
+              cooperative_decode=True, masked_host_attacks=True,
+              hybrid_shares=[0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0],
+              comp_offload_fractions=[0.05, 0.1, 0.2, 0.4])
 PROFILES = {
     "cpu": dict(COMMON, model="Qwen/Qwen2.5-0.5B", kv_seqs=2, seq_len=512, micro_batch=2, max_state_mb=48,
                 chains=[256], lengths=[0, 8, 32, 128], runs=7, honest_runs=21, partial_length=32,
@@ -47,10 +49,11 @@ PROFILES = {
 }
 # --quick: same code paths, smaller state and fewer points. For iterating on a GPU in a few minutes; never headline numbers.
 QUICK = dict(lengths=[0, 64, 256], runs=10, honest_runs=50, max_seconds=2.0, honest_max_seconds=2.0, warmup_s=0.1,
-             fractions=[0.0, 0.9], mask_rounds=[4], hybrid_shares=[0.1], comp_offload_fractions=[0.1], max_state_mb=512)
+             fractions=[0.0, 0.9], mask_rounds=[4], hybrid_shares=[0.1, 0.8, 1.0],
+             comp_offload_fractions=[0.1], max_state_mb=512)
 PHASES = ["calib", "sweep", "partial", "mask", "recompute"]
 SWEEP_METHODS = ["honest", "offload_zerocopy", "offload_naive", "offload_swapin", "compress_perread",
-                 "compress_cooperative", "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy",
+                 "compress_cooperative", "compress_split", "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy",
                  "hybrid_compress_perread", "hybrid_compress_cooperative"]
 GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy",
             "hybrid_compress_perread", "hybrid_compress_cooperative"}
@@ -135,8 +138,14 @@ def _state_cache_path(kind, prof):
     root = os.environ.get("NEUMANN_STATE_CACHE")
     if not root:
         return None
-    key = f"{kind}_{prof['model'].replace('/', '--')}_{prof['kv_seqs']}x{prof['seq_len']}_max{prof['max_state_mb']}"
+    key = (f"v2_{kind}_{prof['model'].replace('/', '--')}_{prof['kv_seqs']}x{prof['seq_len']}"
+           f"_mb{prof['micro_batch']}_max{prof['max_state_mb']}")
     return Path(root) / key
+
+
+def state_cache_config(kind, prof):
+    return dict(version=2, kind=kind, model=prof["model"], kv_seqs=prof["kv_seqs"],
+                seq_len=prof["seq_len"], micro_batch=prof["micro_batch"], max_state_mb=prof["max_state_mb"])
 
 
 def build_state(kind, prof, be, need_rebuild=False):
@@ -145,12 +154,17 @@ def build_state(kind, prof, be, need_rebuild=False):
     If NEUMANN_STATE_CACHE is set, the state's bytes are cached there (x.npy + info.json) and reused by later
     runs with the same model and size, unless a rebuild function is needed (the recompute cheat)."""
     cp = _state_cache_path(kind, prof)
-    if cp is not None and not need_rebuild and (cp / "info.json").exists():
-        x = np.load(cp / "x.npy")
+    cache_config = state_cache_config(kind, prof)
+    if cp is not None and not need_rebuild and (cp / "info.json").exists() and (cp / "x.npy").exists():
         info = json.loads((cp / "info.json").read_text())
-        info["state_cache"] = "hit"
-        return x, info, None, None
+        if info.get("state_cache_config") == cache_config:
+            x = np.load(cp / "x.npy", allow_pickle=False)
+            if x.dtype == np.uint8 and x.ndim == 1 and x.size % 64 == 0:
+                info["state_cache"] = "hit"
+                return x, info, None, None
+        log("ignoring incompatible state cache:", cp)
     x, info, rebuild, model = _build_state(kind, prof, be)
+    info["state_cache_config"] = cache_config
     if cp is not None and os.environ.get("NEUMANN_STATE_CACHE_WRITE", "1") == "1":
         try:
             cp.mkdir(parents=True, exist_ok=True)
@@ -173,7 +187,7 @@ def _build_state(kind, prof, be):
     if kind == "weights":
         _, model = state.load_model(prof["model"], "cpu")
         x, info = state.weight_bytes(model, max_bytes)
-        info.update(model=prof["model"])
+        info.update(model=prof["model"], model_revision=getattr(model.config, "_commit_hash", None))
         del model
         gc.collect()
         return x, info, None, None
@@ -182,7 +196,10 @@ def _build_state(kind, prof, be):
     t = time.perf_counter()
     flat = state.kv_bytes(model, ids, prof["micro_batch"])
     info = state.kv_info(model, ids, source)
-    info.update(model=prof["model"], build_seconds=time.perf_counter() - t)
+    info.update(model=prof["model"], build_seconds=time.perf_counter() - t,
+                model_revision=getattr(model.config, "_commit_hash", None),
+                micro_batch=prof["micro_batch"],
+                token_ids_sha256=hashlib.sha256(memoryview(ids.cpu().numpy())).hexdigest())
     if max_bytes and flat.numel() > max_bytes:
         flat = flat[:max_bytes]
         info["truncated_prefix"] = True
@@ -353,6 +370,7 @@ def main(argv=None):
               f"{('_' + a.tag) if a.tag else ''}{('_' + a.shard) if a.shard else ''}")
     res = dict(schema_version=SCHEMA_VERSION, run_id=run_id, created_utc=created.isoformat(), profile=a.profile,
                 quick=a.quick, shard=a.shard or None, phases=sorted(a.phase_set), run_status="running",
+                requested_states=[kind for kind in a.states.split(",") if kind],
                env=env, config=dict(prof, methods=method_names, naive_max_length=NAIVE_MAX_LENGTH,
                                     codec_block_bytes=1 << codec.BLOCK_BYTES_LOG2),
                states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
@@ -411,10 +429,12 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
     P = a.phase_set
     x, info, rebuild, model = build_state(kind, prof, be, need_rebuild=kind == "kv" and "recompute" in P)
     n_items = x.size // ib
-    info.update(kind=kind, bytes=int(x.size), n_items=int(n_items))
+    info.update(kind=kind, bytes=int(x.size), n_items=int(n_items),
+                sha256=hashlib.sha256(memoryview(x)).hexdigest())
     log(f"state {kind}: {x.size / 2**20:.1f} MiB, {info}")
     res["states"].append(info)
     base = dict(state_kind=kind, model=info["model"], state_bytes=int(x.size), state_dtype=info.get("dtype"),
+                source_state_sha256=info["sha256"],
                 gpu=env["gpu"], backend=be.kind, item_bytes=ib, mask_rounds=0, mask_throughput_GBps=None,
                 mask_vs_hbm=None)
     chain_list = [resolve_chains(c, be) for c in prof["chains"]]
@@ -474,7 +494,8 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
         freed = x.size - m.resident
         rec = dict(base, method=m.name, family=m.family, variant=m.variant, chains=C, chain_length=L, stride=m.stride,
                    block=be.last_block, regime=regime(C, be), honest_fraction=m.honest_fraction,
-                   mask_rounds=m.mask_rounds, timing_ms=st, honest_paired_ms=hst, extra_ms_paired=dst,
+                    mask_rounds=m.mask_rounds, mask_seed=prof["mask_seed"] if m.mask_rounds else None,
+                    timing_ms=st, honest_paired_ms=hst, extra_ms_paired=dst,
                    y_matches_honest=bool(ok), n_checked=None if is_h else checked,
                    gpu_mem_resident_bytes=int(m.resident), gpu_mem_freed_bytes=int(freed),
                    gpu_mem_freed_fraction=freed / x.size,
@@ -632,7 +653,7 @@ def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run
     bw = be.theoretical_bw_GBps() if be.kind == "gpu" else None
     for R in prof["mask_rounds"]:
         log(f"--- mask R={R}")
-        mbase = dict(base, mask_rounds=R)
+        mbase = dict(base, mask_rounds=R, mask_seed=seed)
         # 1) correctness: GPU mask == C++ mask == NumPy mask (slices), honest over the masked state == reference
         xm = x.copy()
         cpu_be.mask_apply(xm.ctypes.data, n_words, seed, R)
@@ -709,9 +730,25 @@ def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run
                         M.MaskRegenCooperative(be, comp, seed, R), lambda m: run_point(m, C, L, h=hm)), mbase)
             if be.kind == "gpu":
                 guarded(f"mask_regen_bulk R={R}", lambda: _run_close(
-                    M.MaskRegenBulk(be, x, seed, R, frames), lambda m: run_point(m, chain_list[0], L, h=hm)), mbase)
+                    M.MaskRegenBulk(be, x, seed, R, frames, workers=cpu_be.threads),
+                    lambda m: run_point(m, chain_list[0], L, h=hm)), mbase)
             else:
                 res["skipped"].append(dict(mbase, method="mask_regen_bulk", reason="GPU-only method; CPU mode"))
+
+            def run_masked_method(method, layouts=None):
+                for chains in chain_list:
+                    for stride in layouts or [method.stride]:
+                        method.stride = stride
+                        run_point(method, chains, L, h=hm)
+
+            guarded(f"mask_cpu_compute R={R}", lambda: _run_close(
+                M.MaskedCPUCompute(cpu_be, xm, R), run_masked_method), mbase)
+            if be.kind == "gpu":
+                layouts = [1, 4] if ib == 64 else [1]
+                guarded(f"mask_offload_zerocopy R={R}", lambda: _run_close(
+                    M.MaskedZeroCopy(be, xm, R), lambda method: run_masked_method(method, layouts)), mbase)
+                guarded(f"mask_regen_gpu_bulk R={R}", lambda: _run_close(
+                    M.MaskRegenGPUBulk(be, comp, seed, R), run_masked_method), mbase)
         finally:
             hm.close()
             del xm
@@ -750,6 +787,8 @@ def make_method(name, be, cpu_be, x, xh, comp, rebuild, **kw):
         return M.CompPerRead(be, comp, **kw)
     if name == "compress_cooperative":
         return M.CompCooperative(be, comp)
+    if name == "compress_split":
+        return M.CompSplitReader(be, comp)
     if name == "compress_bulk":
         return M.CompBulk(be, comp)
     if name == "cpu_compute":

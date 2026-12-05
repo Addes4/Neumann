@@ -163,6 +163,17 @@ class CompCooperative(CompPerRead):
                       "then use the same cooperative hash path as honest. Other backends use scalar decode.")
 
 
+class CompSplitReader(CompPerRead):
+    name, family, variant = "compress_split", "compress", "zero-prefix-wrapper"
+
+    def __init__(self, be, comp):
+        super().__init__(be, comp)
+        self.reader = "split_comp"
+        self.args = [0, *self.args[:-1], 0, self.n]
+        self.notes = ("same compressed representation and decoder as compress_perread, through the partial "
+                      "reader with an empty raw prefix. Tests whether compiler control flow changes performance.")
+
+
 class CompBulk(Method):
     name, family, variant = "compress_bulk", "compress", "bulk"
     notes = ("x compressed in GPU memory; on challenge decode all of it on the GPU, then run the honest kernel. "
@@ -335,6 +346,43 @@ class MaskRegenCooperative(MaskRegenPerRead):
                       "and mask one quarter-line, sharing the honest cooperative hash path.")
 
 
+class MaskedCPUCompute(CPUCompute):
+    name, family, variant = "mask_cpu_compute", "mask", "pre-masked-host-cpu"
+
+    def __init__(self, cpu_be, masked, rounds):
+        super().__init__(cpu_be, masked)
+        self.mask_rounds = rounds
+        self.notes += " Host RAM holds the already masked bytes; no challenge-time mask regeneration."
+
+
+class MaskedZeroCopy(ZeroCopy):
+    name, family, variant = "mask_offload_zerocopy", "mask", "pre-masked-host"
+
+    def __init__(self, be, masked, rounds):
+        super().__init__(be, masked)
+        self.mask_rounds = rounds
+        self.notes += " Host RAM holds the already masked bytes; no challenge-time mask regeneration."
+
+
+class MaskRegenGPUBulk(CompBulk):
+    name, family, variant = "mask_regen_gpu_bulk", "mask", "gpu-bulk"
+
+    def __init__(self, be, compressed, seed, rounds):
+        super().__init__(be, compressed)
+        self.seed = seed
+        self.mask_rounds = rounds
+        if be.kind == "gpu" and be.item_bytes == 64:
+            self.stride = 4
+        self.notes = ("raw compressed state in GPU memory; each response decodes all bytes into preallocated "
+                      "scratch, applies the mask, then challenges the scratch. Requires a full extra state "
+                      "buffer while answering; eviction is not timed.")
+
+    def answer(self, nonce, chains, length):
+        self.be.decompress(self.cargs, self.n, self.d.addr)
+        self.be.mask_apply(self.d.addr, self.n * self.be.item_bytes // 4, self.seed, self.mask_rounds)
+        return self.be.challenge("raw", [self.d.addr, self.n], nonce, chains, length, self.stride)
+
+
 class MaskRegenBulk(Method):
     """PRD addendum C.3: raw state zstd-1 per 4 KB block in CPU RAM + seed. On challenge: decompress all,
     copy to the GPU, regenerate the mask and XOR, run the honest kernel. Four parts timed separately."""
@@ -342,7 +390,7 @@ class MaskRegenBulk(Method):
     name, family, variant = "mask_regen_bulk", "mask", "bulk"
     BLOCK = 4096
 
-    def __init__(self, be, x_raw, seed: int, rounds: int, frames=None):
+    def __init__(self, be, x_raw, seed: int, rounds: int, frames=None, workers=1):
         import zstandard
 
         super().__init__(be)
@@ -350,13 +398,15 @@ class MaskRegenBulk(Method):
         if frames is None:
             frames = compress_4k(x_raw)
         self.frames = frames
+        self.workers = max(1, int(workers))
         self.dctx = zstandard.ZstdDecompressor()
         self.stage = self._buf(be.host(x_raw.nbytes))  # pinned staging buffer
         self.d = self._buf(be.device(x_raw.nbytes))  # preallocated (favourable to the cheater)
         self.challenge_extra = x_raw.nbytes
         self.parts = {"decompress_ms": [], "copy_ms": [], "mask_ms": [], "f_ms": []}
         cbytes = sum(len(f) for f in frames)
-        self.extra = dict(zstd1_4k_ratio=x_raw.nbytes / cbytes, host_compressed_bytes=cbytes)
+        self.extra = dict(zstd1_4k_ratio=x_raw.nbytes / cbytes, host_compressed_bytes=cbytes,
+                          zstd_decompression_workers=self.workers)
         self.notes = (f"masked state R={rounds}: CPU RAM holds raw state zstd-1 in 4 KB blocks (ratio "
                       f"{x_raw.nbytes / cbytes:.3f}) + seed; decompress, copy, regenerate mask on GPU, then f.")
         try:
@@ -368,7 +418,7 @@ class MaskRegenBulk(Method):
     def _decompress(self):
         view = self.stage.view
         if self.multi:
-            res = self.dctx.multi_decompress_to_buffer(self.frames, threads=-1)
+            res = self.dctx.multi_decompress_to_buffer(self.frames, threads=self.workers)
             off = 0
             for i in range(len(res)):
                 seg = res[i]

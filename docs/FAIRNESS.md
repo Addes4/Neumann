@@ -19,6 +19,24 @@ Final experiment status and source filenames are in [MORNING.md](MORNING.md).
 - **Repair integrity:** replacement merges explicitly replace whole named shards, not append stale and new
   records together. Each shard retains its config and completion state. H100/repair pulls can opt out of
   changing `results/latest.json`.
+- **Missing whole shards:** new sweeps persist their exact launch manifest before any GPU starts. Group
+  audits check the complete planned shard set, requested states, source commit and completion. Partial,
+  legacy, incompatible and restricted groups cannot automatically replace `latest.json`.
+- **Challenge compatibility:** raw state hashes and mask seeds are checked before combining rows. Known
+  mismatches block windows/budgets rather than merely adding a warning next to a misleading headline.
+- **Memory-saving eligibility:** methods that free zero or negative bytes cannot set memory-freeing attack
+  edges or negative cheat budgets.
+- **Median versus tail baseline:** median extra time uses the fastest honest median; deadline windows use
+  the best honest tail edge. These are allowed to be different layouts, and source layouts are recorded.
+- **Cache identity:** the cache key now includes layout version and micro-batch size, and cached metadata is
+  checked against the requested build configuration. New builds record model revision and KV token hash.
+- **Smoke reliability:** GPU compilation errors are no longer caught as “no GPU” skips. Modal smoke requires
+  an actual GPU and propagates test failure status.
+- **Host workers:** new bulk mask rows record an explicit zstd decompression worker count, matched to the
+  CPU backend's requested thread count rather than an unrecorded auto-worker policy.
+- **Masked attacks:** new experiments include CPU computation and zero-copy reads over already-masked host
+  bytes, as well as GPU-resident compressed bulk decode+mask. The strongest tested attack must be considered;
+  regeneration-only rows do not establish a defence against offload.
 - **Interpretation:** the addendum's requested phrase “lower bound on what cheating costs” reverses the
   mathematical implication. Finding a working attack bounds the *minimum possible* cost from above.
   Report generation and README now say observed attack costs, not security lower bounds. This deliberately
@@ -53,13 +71,13 @@ Final experiment status and source filenames are in [MORNING.md](MORNING.md).
   register use and dependent accesses can matter as much as memory bandwidth.
 - Bulk destination memory must become available at challenge time; eviction of secret work is not charged.
   A measured “memory freed” row is not a promise that this memory remains free during a response.
-- Cached state is reused by configuration. Historical shards do not record a state-content hash, so there
+- Cached state is reused by versioned configuration. Historical shards do not record a state-content hash, so there
   is no independent byte-identity proof across processes beyond the deterministic build/configuration.
 - Hardware, model, state size and transport matter. PCIe measurements do not imply Grace/NVLink-C2C results.
   Verifier networking, trusted commitments and stronger/adaptive attacks remain outside this harness.
 
-## Still to review
+## Validation still pending
 
 - Finish GPU validation and audit complete replacement results before finalising the README.
 - Evaluate stronger compressed readers with the same layout engineering as the raw reader.
-- Review the remaining source paths end to end and record any further changes here.
+- Both independent source reviews are complete; validate their implemented fixes on new GPU results.

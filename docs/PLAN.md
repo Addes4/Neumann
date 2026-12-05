@@ -73,3 +73,14 @@ tests/         reference vs compiled kernel, codec round trip.
 - **Extra time** = cheater median - fastest honest median at the same point. With 5 ms rewarm, a T4 quick run still
   showed paired honest runs 1.1-1.7x slow after naive offload (long GPU idle) and 1.3-1.5x after power-heavy kernels
   at fill (70 W cap), so the paired difference is kept as a secondary number only.
+- **Overnight timing repair**: alternative honest layouts are recognised by method name, not object identity,
+  so they get the honest sample budget. Duplicate measurements of one layout use the designated honest shard
+  (adequately sampled if available), not the fastest physical GPU. Full shard configs and completion state are
+  preserved in merges; `neumann.audit` checks expected coverage.
+- **Cooperative compression candidate**: four lanes each decode eight bf16 values (one quarter of a line),
+  optionally regenerate that quarter's mask, then use the existing cooperative hash kernel. Scalar decode
+  remains in the sweep. New method names distinguish the representation from the layout so comparisons can
+  show whether the extra engineering helps; GPU tests include partial warps and per-chain outputs.
+- **State identity**: new runs hash the native source-state bytes with SHA-256, outside the timed region, rather
+  than assuming that matching model/configuration proves byte identity across processes. Masked challenges
+  retain the source-state hash and identify their mask parameters separately.

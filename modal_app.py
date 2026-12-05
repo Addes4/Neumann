@@ -16,6 +16,8 @@ which the front end reads). Quick runs land in results/quick/ and never touch re
 Model downloads and built state are cached in the `neumann-cache` volume.
 """
 
+import json
+import os
 import shlex
 import subprocess
 import sys
@@ -46,7 +48,7 @@ LOCAL_PY = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3
 def smoke_remote() -> str:
     subprocess.run(["nvidia-smi"], check=False)
     r = subprocess.run(["python", "-m", "pytest", "-q", "-x", "tests/"], cwd="/repo", capture_output=True,
-                       text=True, check=True)
+                       text=True, check=True, env={**os.environ, "NEUMANN_REQUIRE_GPU": "1"})
     return r.stdout[-6000:] + r.stderr[-3000:]
 
 
@@ -97,8 +99,31 @@ def _commit() -> str:
     return c + ("-dirty" if dirty else "")
 
 
-def _merge(paths, out: Path, latest: bool):
+@app.function(image=smoke_image, timeout=120, volumes={"/results": results_vol})
+def save_manifest_remote(group: str, manifest: dict):
+    """Commit launch intent before any GPU shard can start."""
+    directory = Path("/results") / group
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "manifest.json"
+    if path.exists() and json.loads(path.read_text()) != manifest:
+        raise ValueError(f"group {group} already has a different manifest")
+    path.write_text(json.dumps(manifest, indent=2) + "\n")
+    results_vol.commit()
+
+
+def _merge(paths, out: Path, latest: bool, manifest_path: Path | None = None):
+    from neumann.audit import audit_group
+
+    manifest = json.loads(manifest_path.read_text()) if manifest_path else None
+    audit = audit_group([json.loads(path.read_text()) for path in paths], manifest)
+    audit_path = manifest_path.parent / "group_audit.json" if manifest_path else paths[0].parent / "group_audit.json"
+    audit_path.write_text(json.dumps(audit, indent=2) + "\n")
+    latest = latest and audit["ok"] and audit["latest_eligible"]
+    if not audit["ok"]:
+        print(f"group incomplete; preserving partial results without latest publication; audit: {audit_path}")
     cmd = [LOCAL_PY, "-m", "neumann.merge", *map(str, paths), "--out", str(out)] + ([] if latest else ["--no-latest"])
+    if manifest_path:
+        cmd += ["--manifest", str(manifest_path)]
     subprocess.run(cmd, check=True)
 
 
@@ -107,7 +132,7 @@ def _merge(paths, out: Path, latest: bool):
 FAMILIES = {
     "honest": "--phases calib,sweep --methods honest",
     "offload": "--phases sweep --methods offload_zerocopy,offload_naive,offload_swapin",
-    "compress": "--phases sweep --methods compress_perread,compress_cooperative,compress_bulk",
+    "compress": "--phases sweep --methods compress_perread,compress_cooperative,compress_split,compress_bulk",
     "cpu": "--phases sweep --methods cpu_compute,hybrid_offload_zerocopy,hybrid_compress_perread,hybrid_compress_cooperative",
     "partial": "--phases partial",
     "mask-lo": "--phases mask --mask-rounds 1,4",
@@ -125,6 +150,9 @@ def _sweep_methods() -> list[str]:
 
 
 def shard_plan(states: str, quick: bool, only: str = "") -> list[tuple[str, str]]:
+    requested = states.split(",")
+    if not requested or len(set(requested)) != len(requested) or any(state not in ("kv", "weights") for state in requested):
+        raise ValueError("--states must be kv, weights, or kv,weights without duplicates")
     covered = {m for a in FAMILIES.values() if "--methods" in a for m in a.split("--methods ")[1].split()[0].split(",")}
     leftover = [m for m in _sweep_methods() if m not in covered]  # methods added later still get a shard
     families = dict(FAMILIES, **({"other": f"--phases sweep --methods {','.join(leftover)}"} if leftover else {}))
@@ -140,8 +168,50 @@ def shard_plan(states: str, quick: bool, only: str = "") -> list[tuple[str, str]
             plan.append((f"{k}-{fam}", f"--states {k} {args}"))
     if only:
         want = set(only.split(","))
+        known = {name for name, _ in plan} | {name.split("-", 1)[1] for name, _ in plan}
+        if want - known:
+            raise ValueError(f"unknown --only shards or families: {', '.join(sorted(want - known))}")
         plan = [p for p in plan if p[0] in want or p[0].split("-", 1)[1] in want]
     return plan
+
+
+def sweep_manifest(group, plan, states, commit, gpu, profile, quick, only="", no_latest=False, extra=""):
+    """Save the exact plan, including restrictions that a later pull must not forget."""
+    latest_eligible = (not quick and not only and not no_latest and gpu.upper() == "T4"
+                       and profile == "t4" and set(states.split(",")) == {"kv", "weights"})
+    return {
+        "manifest_version": 1,
+        "group": group,
+        "requested_states": sorted({name.split("-", 1)[0] for name, _ in plan}),
+        "state_filter": states.split(","),
+        "planned_shards": [name for name, _ in plan],
+        "shard_states": {name: shlex.split(args)[1].split(",") for name, args in plan},
+        "source_commit": commit,
+        "gpu": gpu,
+        "profile": profile,
+        "quick": quick,
+        "only": only,
+        "no_latest": no_latest,
+        "latest_eligible": latest_eligible,
+        "extra": extra,
+    }
+
+
+def _download_group(group, local):
+    """Fetch the persisted plan and partial shard snapshots, without treating metadata as a shard."""
+    manifest_path = None
+    paths = []
+    for entry in results_vol.listdir(f"/{group}", recursive=True):
+        name = Path(entry.path).name
+        if not name.endswith(".json") or name in ("latest.json", "group_audit.json"):
+            continue
+        path = local / name
+        path.write_bytes(b"".join(results_vol.read_file(entry.path)))
+        if name == "manifest.json":
+            manifest_path = path
+        else:
+            paths.append(path)
+    return sorted(set(paths)), manifest_path
 
 
 @app.local_entrypoint()
@@ -156,6 +226,10 @@ def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quic
     print(f"if this terminal dies, results are still on the volume:  modal run modal_app.py::pull --group {group}")
     local = Path("results") / "shards" / group
     local.mkdir(parents=True, exist_ok=True)
+    manifest = sweep_manifest(group, plan, states, commit, gpu, profile, quick, only, no_latest, extra)
+    manifest_path = local / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    save_manifest_remote.remote(group, manifest)
     fn = bench_remote.with_options(gpu=gpu, memory=memory, cpu=cpu)
     calls = [(f"{flags} --shard {name} {args}", commit, group, name) for name, args in plan]
     t0, done = time.time(), 0
@@ -167,8 +241,17 @@ def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quic
         for name, data in files.items():
             (local / name).write_bytes(data)
         print(f"[{done}/{len(plan)}] {time.time() - t0:5.0f}s  {', '.join(files)}")
-    _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if quick else ""),
-           latest=not quick and not no_latest)
+    # Failed calls can still have useful partial snapshots on the volume.
+    paths, remote_manifest = _download_group(group, local)
+    if not paths:
+        from neumann.audit import audit_group
+
+        audit = audit_group([], manifest)
+        (local / "group_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+        print(f"group incomplete: no shard snapshots; manifest and audit saved in {local}")
+        return
+    _merge(paths, Path("results") / ("quick" if quick else ""),
+           latest=not quick and not no_latest, manifest_path=remote_manifest)
 
 
 @app.local_entrypoint()
@@ -181,15 +264,19 @@ def pull(group: str = "", no_latest: bool = False):
         group = groups[-1]
     local = Path("results") / "shards" / group
     local.mkdir(parents=True, exist_ok=True)
-    n = 0
-    for e in results_vol.listdir(f"/{group}", recursive=True):
-        if e.path.endswith(".json") and not e.path.endswith("latest.json"):
-            (local / Path(e.path).name).write_bytes(b"".join(results_vol.read_file(e.path)))
-            n += 1
-    print(f"group {group}: {n} shard file(s) -> {local}")
-    if n:
-        _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if "_quick" in group else ""),
-               latest="_quick" not in group and not no_latest)
+    paths, manifest_path = _download_group(group, local)
+    manifest = json.loads(manifest_path.read_text()) if manifest_path else None
+    quick = manifest.get("quick", False) if manifest else "_quick" in group
+    print(f"group {group}: {len(paths)} shard file(s) -> {local}")
+    if paths:
+        _merge(paths, Path("results") / ("quick" if quick else ""),
+               latest=not quick and not no_latest, manifest_path=manifest_path)
+    else:
+        from neumann.audit import audit_group
+
+        audit = audit_group([], manifest)
+        (local / "group_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+        print(f"group incomplete: no shard snapshots; audit saved in {local}")
 
 
 @app.local_entrypoint()
