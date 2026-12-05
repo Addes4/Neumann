@@ -94,6 +94,9 @@ def test_bundle_preserves_per_state_gpu_identity(tmp_path):
         result["states"][0]["kind"] = kind
         for record in result["records"]:
             record.update(state_kind=kind, gpu_uuid=kind)
+            if kind == "weights":
+                for sample in record["samples"]:
+                    sample["nonce"] = f"{int(sample['nonce'], 16) + 1000:016x}"
         path = tmp_path / f"{kind}.json"
         path.write_text(json.dumps(result))
         paths.append(path)
