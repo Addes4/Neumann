@@ -1,0 +1,102 @@
+{
+  "created_utc": "2026-12-05T10:21:29.922497+00:00",
+  "gpu": "Tesla T4",
+  "gpu_uuid": "GPU-159f36d9-9310-5aee-b8ab-984e5d78b7ad",
+  "memory_clock_khz": 5001000,
+  "memory_bus_bits": 256,
+  "theoretical_mem_bw_GBps": 320.064,
+  "size_bytes": 1056964608,
+  "l2_bytes": 4194304,
+  "cupy": "14.2.0",
+  "cuda_driver": 13050,
+  "block_threads": 256,
+  "grid_blocks": 1280,
+  "vector_and_checksum_checks_passed": [
+    8,
+    20
+  ],
+  "records": {
+    "mask_word R=1": {
+      "timing_ms": {
+        "generate": [
+          0.763199,
+          0.760906,
+          0.763113,
+          0.747219,
+          0.755409
+        ],
+        "stream": [
+          3.914421,
+          3.916334,
+          3.916923,
+          3.932462,
+          3.915763
+        ]
+      },
+      "checksums": {
+        "generate": 3383486379,
+        "stream": 251607835
+      },
+      "mask_throughput_GBps": 1389.0869673783623,
+      "mask_vs_hbm": 4.340028767303921,
+      "stream_unmask_GBps": 269.8862272727505
+    },
+    "ChaCha8": {
+      "timing_ms": {
+        "generate": [
+          1.607283,
+          1.598658,
+          1.593828,
+          1.596008,
+          1.595925
+        ],
+        "stream": [
+          3.995859,
+          3.996205,
+          3.984847,
+          3.977445,
+          3.98962
+        ]
+      },
+      "checksums": {
+        "generate": 2540140572,
+        "stream": 551938972
+      },
+      "mask_throughput_GBps": 662.2552067408183,
+      "mask_vs_hbm": 2.0691336943261915,
+      "stream_unmask_GBps": 264.9286418255373,
+      "generate_registers_per_thread": 53,
+      "generate_local_bytes_per_thread": 0
+    },
+    "ChaCha20": {
+      "timing_ms": {
+        "generate": [
+          4.160185,
+          4.421741,
+          4.42282,
+          4.34896,
+          4.357133
+        ],
+        "stream": [
+          4.337198,
+          4.561777,
+          4.519364,
+          4.488928,
+          4.490374
+        ]
+      },
+      "checksums": {
+        "generate": 82499167,
+        "stream": 1143369379
+      },
+      "mask_throughput_GBps": 242.58258997372812,
+      "mask_vs_hbm": 0.7579190098659271,
+      "stream_unmask_GBps": 235.38453767993488,
+      "generate_registers_per_thread": 53,
+      "generate_local_bytes_per_thread": 0
+    }
+  },
+  "git_commit": "799df0ce9c3b367dd80e37260984b2d123734fa1",
+  "profile": "t4",
+  "quick": false
+}
