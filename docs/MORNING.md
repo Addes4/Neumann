@@ -3,17 +3,89 @@ the `.venv` test suite passes. No login, credential or permission blocker (Adria
 
 # Overnight hand-off
 
-## Status
+## Final status
 
-- Working locally on `overnight`; no pushes or visibility changes.
-- H100 budget: first full sweep finished; second/final full sweep is running. Do not start a third full sweep.
-- `results/latest.json` still holds the historical T4 merge; the complete replacement is running.
-  Do not treat the historical file as a complete headline measurement.
-- Next: audit the complete T4 replacement and final H100 when they finish, then generate README/plots
-  from those results and finish the hand-off.
-- Hand-over preserved in commit `0518778` (configuration, instructions, scripts, T4 results and plots).
-- Baseline verification: `.venv/bin/python -m pytest -q tests/test_core.py` passed.
-- No active Neumann apps at start; unrelated deployed apps are untouched.
+The main overnight queue is complete. The extra `codec_lines` GPU experiment is **not done**, as detailed
+below. Wrap-up followed Adrian's 09:20 instruction: no retry, no startup fix, and no new Modal runs.
+
+- Local branch: `overnight`. Nothing pushed; repository visibility unchanged.
+- Both permitted full H100 sweeps finished; no third full sweep was started.
+- Local `results/latest.json` is byte-identical to the final audited T4 archive.
+- README measured tables, both required plots, the separate H100 report and drift review are generated
+  from the immutable files below. Figures were visually reviewed; overcrowded legends were fixed and
+  deadline hatching is distinct from method uncertainty bands.
+
+### Final measured sources
+
+| GPU | Immutable source | Volume group |
+|---|---|---|
+| T4, selected as latest | `results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json` | `20261205T030103_T4_t4_overnight-final` |
+| H100, not selected | `results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json` | `20261205T030103_H100_h100_overnight-full2-final` |
+
+Both pass full manifest/record coverage, source-byte identity, correctness and raw-response quantile
+audits. There are no recorded errors or wrong timed prover answers. Expected skips concern the codec
+expanding masked bytes rather than freeing memory. Calibration rows are explicitly not provers.
+
+Reports: [README](../README.md), [H100](H100.md), [drift sensitivity](DRIFT_REVIEW.md),
+[fairness review](FAIRNESS.md).
+
+### Verification
+
+- Full local suite: `.venv/bin/python -m pytest -q tests/` — **253 passed, 29 skipped**.
+  GPU-dependent cases are skipped on the laptop; this does not validate the failed extra experiment.
+  Final wrap-up output is saved in `logs/wrap-up-tests.log`.
+- Main-harness required-GPU smoke and T4/H100 quick validation passed before the final full sweeps.
+  Logs include `logs/mask-ilp-gpu-smoke.log`, `logs/t4-mask-ilp-quick.log` and
+  `logs/h100-mask-ilp-quick.log`.
+- Both final groups pass `python -m neumann.audit results/shards/<group>/*.json`.
+  Audit logs: `logs/t4-final-audit.log`, `logs/h100-full2-final-audit.log`.
+- Report links exist, generated-source hashes match the drift review, stable record keys are preserved,
+  and `latest.json` remains T4. Result JSONs were not rewritten while generating documentation.
+- Reproduce reports with `scripts/update_reports.py --t4 <T4 source> --h100 <H100 source>` and
+  `scripts/review_drift.py <T4 source> <H100 source> --out docs/DRIFT_REVIEW.md`, using `.venv/bin/python`.
+
+### Not done: isolated exceptional-line fallback GPU experiment
+
+- Command: `experiments/codec_lines_app.py::gpu_tests`; log `logs/codec-lines-gpu-tests.log`;
+  app `ap-QerpmiV7mWsOlHGoAqrxdP`.
+- **Cause:** Modal container startup raised `ModuleNotFoundError: No module named 'modal_app'`.
+  Adrian reported 47 restarts and stopped the app. The background command ended with SIGTERM (143).
+- Per Adrian, it was **not retried or fixed** during wrap-up. No GPU correctness or real-state performance
+  result was obtained, and no quick/full codec experiment followed.
+- CPU round-trip tests passed, but `neumann/codec_lines_gpu.py`, `experiments/codec_lines_app.py` and their
+  GPU cases remain unvalidated on Modal. They are isolated from the main benchmark and all headline data.
+  No speedup is claimed. Only revisit with explicit approval.
+
+### Main changes and commits
+
+- `0518778`: preserved the original hand-over.
+- `23e1665`, `3b16a83`: stronger cooperative/masked attacks, honest sampling repairs, complete-sweep
+  publication guards, source hashes, raw timed samples and mask-loop engineering.
+- `dc79720`: measured source checkpoint used by both final sweeps.
+- `11462c5`: committed final T4/H100 JSONs, plots and T4 latest selection.
+- `4e64209`: generated measured reports, readable figures, drift review and reproducible scripts/tests.
+- `3901d28`: isolated fallback GPU tooling; **startup failed, not a validated headline method**.
+- Other small checkpoints are retained in `git log`; this final hand-off is committed separately.
+
+### Limits and team decisions
+
+- Keep T4 selected until the team decides otherwise; H100 uses a different model/state/host profile,
+  not a controlled GPU-only speedup comparison. Push only when authorised.
+- The shortest positive T4 network-margin point is threshold-sensitive. The drift review makes its
+  illustrative sensitivity assumption explicit; no measured times were drift-normalised.
+- A full-cheat window does not exclude smaller partial cheats. Results are conditional empirical
+  separations, not certified false-accept/reject rates or production deadline guarantees.
+- Logical state-memory accounting, free host resources and uncharged bulk eviction/scratch costs remain
+  explicit assumptions. Exact model revisions were not exposed by the loader; actual source-byte and
+  token hashes are retained.
+- Historical interrupted/legacy runs remain archived, not selected. Interim merged snapshots are in
+  `logs/interim/`; original shard files and manifests remain under `results/shards/`.
+- `logs/overnight.done` is the local stop marker; no further automatic overnight work is intended.
+
+## Historical checkpoints
+
+<details>
+<summary>Earlier queue notes — historical, superseded by the final status above</summary>
 
 ## Queue
 
@@ -21,7 +93,12 @@ the `.venv` test suite passes. No login, credential or permission blocker (Adria
 
 The original T4 merge is `results/20261205T012518Z_Tesla-T4_t4_sharded14.json`.
 
-### 1. T4 audit — in progress
+### 1. T4 audit — complete
+
+The complete replacement passes its manifest, coverage, source-byte identity, correctness and raw-sample
+quantile audits. All timed prover answers match; expected skips only concern an expanding codec on masked
+bytes, which frees no memory. The new T4 JSON is selected as `latest.json`. Historical findings below explain
+why the hand-over run was replaced rather than merely relabelled complete.
 
 - Original merge has no recorded errors or wrong timed answers, but it is incomplete: weights mask lacks
   R=4 and R=64, and other weights shards have fewer records than their KV counterparts.
@@ -45,7 +122,11 @@ The original T4 merge is `results/20261205T012518Z_Tesla-T4_t4_sharded14.json`.
 - Modal runner now propagates nonzero subprocess exits rather than silently returning incomplete files.
 - Original merge's drift diagnostics are retained in its JSON; do not treat a narrow cross-GPU gap as a guarantee.
 
-### 2. H100 — quick pull in progress
+### 2. H100 — complete
+
+The final full H100 replacement passes the same audits, including matching hashes across every state's
+shards. Its persisted no-latest policy was honoured. Both full-run slots have been used. Historical
+validation and baseline steps follow for traceability.
 
 Group `20261204T235433_H100_h100_quick` pulled to
 `results/quick/20261205T012944Z_H100-80GB-HBM3_h100_quick_sharded1.json`.
@@ -78,7 +159,7 @@ Corrected attack-bound direction, clarified logical VRAM accounting, cross-devic
 limits, workload labels and reproducible sharded commands. Added generated plot links and collapsible audit
 tables. Headline/table generation awaits complete measurements.
 
-### 4–5. Stronger cheaters and fairness review — pending
+### 4–5. Stronger cheaters and fairness review — core work complete; isolated extra experiment pending
 
 Candidate in development: four-lane per-read compressed decode and mask regeneration, with scalar methods
 retained as comparisons. Each lane decodes a separate quarter-line, then shares the same cooperative hash
@@ -189,7 +270,15 @@ atomic, and merged configs union swept values rather than inheriting only one ma
   missing/not-yet-started shards with completed coverage.
 - Intermediate merged snapshots were moved to `logs/interim/`; original shard files and manifests remain
   under `results/shards/`. Final measured archives remain in `results/`.
+- Drift is reviewed from the immutable final files in `docs/DRIFT_REVIEW.md` (reproducible with
+  `scripts/review_drift.py`). The shortest positive T4 network-margin point is threshold-sensitive under
+  the explicitly illustrative screen; no times were drift-normalised. Large overall drift outliers are
+  not silently treated as the strongest attack's long-chain drift.
+- The loader did not expose model revision IDs in these runs; those fields are unknown, not invented.
+  Source-byte hashes, KV token hashes, build configuration and measured-library versions are retained.
 
 - Keep `results/latest.json` on T4, including after H100 merges.
 - Preserve historical result files rather than editing their measurements.
 - Do not create `logs/overnight.done` until the queue and this hand-off are final.
+
+</details>
