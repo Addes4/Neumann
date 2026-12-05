@@ -117,11 +117,19 @@ def audit_result(result):
 
 def build_report(paths):
     results = [json.loads(path.read_text()) for path in paths]
+    run_labels = {result["run_id"]: f"run {index + 1}" for index, result in enumerate(results)}
     for result in results:
         audit_result(result)
+    repeat_description = "One run is shown; all comparisons use its own same-GPU baselines."
+    if len(results) > 1:
+        repeat_description = (
+            "Runs are reported separately: each uses its own same-GPU baselines. The repeat checks "
+            "the zero-share control and the two key positive shares with more samples; it is not "
+            "pooled with the first run or selected as a replacement for less favourable measurements.")
     lines = ["# Masked partial offload at small shares", "", "Result files:"]
-    for path in paths:
-        lines.append(f"- `{path}` (SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
+    for path, result in zip(paths, results, strict=True):
+        lines.append(f"- **{run_labels[result['run_id']]}:** `{path}` "
+                     f"(SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
     for result in results:
         for path, checksum in result.get("source_sha256", {}).items():
             lines.append(f"  - Immutable source `{path}` (SHA-256 `{checksum}`)")
@@ -166,10 +174,12 @@ def build_report(paths):
         "Paired Δ is the median per-nonce attack-minus-honest difference, using the fastest "
         "standalone raw-reader layout selected before the share scan. It diagnoses timing drift "
         "but does not replace the common deadline D.",
+        "",
+        repeat_description,
         "", "## Per-point results", "",
-        "| state | R | regime | C | L | host share | best layout | n | honest D, ms | attack p95, ms | paired Δ, ms "
+        "| run | state | R | regime | C | L | host share | best layout | n | honest D, ms | attack p95, ms | paired Δ, ms "
         "| ≤ D | ≤ D+0.05 ms | ≤ D+0.5 ms | responses ≤ D |",
-        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|"]
+        "|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|"]
     grouped = defaultdict(list)
     for result in results:
         for record in result["records"]:
@@ -178,7 +188,8 @@ def build_report(paths):
             grouped[key].append(record)
     summary = []
     for key, records in sorted(grouped.items()):
-        state, rounds, regime, chains, length, _ = key
+        state, rounds, regime, chains, length, run_id = key
+        run_label = run_labels[run_id]
         baseline = deadline_baseline(records)
         deadline = baseline["timing_ms"]["p99"]
         shares = sorted({record["host_fraction"] for record in records if record["method"] != "honest"})
@@ -191,7 +202,7 @@ def build_report(paths):
             timing = best["timing_ms"]
             decisions = ["yes" if timing["p95"] <= deadline + slack else "no" for slack in (0, 0.05, 0.5)]
             accepted = sum(sample["response_ms"] <= deadline for sample in best["samples"])
-            lines.append(f"| {state} | {rounds} | {regime} | {chains} | {length} | {100 * share:g}% "
+            lines.append(f"| {run_label} | {state} | {rounds} | {regime} | {chains} | {length} | {100 * share:g}% "
                          f"| {best['stride']} | {timing['n']} | {deadline:.6f} | {timing['p95']:.6f} "
                          f"| {best['extra_ms_paired']['median']:+.6f} "
                          f"| {' | '.join(decisions)} | {accepted}/{timing['n']} |")
@@ -203,10 +214,10 @@ def build_report(paths):
                 largest.append(f"{100 * max(qualifying):.4g}%")
             else:
                 largest.append("none tested")
-        summary.append(f"| {state} | {rounds} | {regime} | {' | '.join(largest)} |")
+        summary.append(f"| {run_label} | {state} | {rounds} | {regime} | {' | '.join(largest)} |")
     lines += ["", "## Largest measured host share meeting each deadline", "",
-              "| state | R | regime | D | D+0.05 ms | D+0.5 ms |",
-              "|---|---:|---|---:|---:|---:|", *summary, "",
+              "| run | state | R | regime | D | D+0.05 ms | D+0.5 ms |",
+              "|---|---|---:|---|---:|---:|---:|", *summary, "",
               "“Largest measured” is limited to this grid, not an interpolated boundary or a claim "
               "that every smaller share passes. Raw-response audits pass: complete requested grid, "
               "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "

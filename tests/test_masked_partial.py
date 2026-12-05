@@ -9,7 +9,7 @@ from neumann.backend import CPUBackend
 from neumann.masked_partial import save_result, validate_method
 from neumann.methods import Honest, MaskedPartialOffload
 from neumann.bench import stats
-from scripts.report_masked_partial import audit_result, bundle_results, deadline_baseline
+from scripts.report_masked_partial import audit_result, build_report, bundle_results, deadline_baseline
 
 
 @pytest.mark.parametrize("rounds", [0, 1, 4])
@@ -44,6 +44,7 @@ def test_save_does_not_publish_latest(tmp_path):
 def sample_result():
     samples = [dict(nonce=f"{index:016x}", response_ms=1.0) for index in range(100)]
     honest = dict(method="honest", state_kind="kv", mask_rounds=1, chains=8, stride=1,
+                  regime="latency", chain_length=32,
                   y_matches_honest=True, samples=samples, timing_ms=stats([1.0] * 100),
                   source_state_sha256="source", gpu_uuid=None)
     attack_samples = [
@@ -54,10 +55,11 @@ def sample_result():
                   gpu_mem_freed_fraction=0.001, samples=attack_samples,
                   timing_ms=stats([1.1] * 100), honest_paired_ms=stats([1.0] * 100),
                   extra_ms_paired=stats([0.1] * 100), n_checked=100)
-    return dict(run_status="completed", errors=[], records=[honest, attack], correctness=[],
-                states=[dict(kind="kv", sha256="source", n_items=10000)],
+    return dict(run_status="completed", run_id="test", quick=True,
+                errors=[], records=[honest, attack], correctness=[],
+                states=[dict(kind="kv", bytes=640000, sha256="source", n_items=10000)],
                 config=dict(chains=["8"], mask_rounds=[1], host_fractions=[0.001]),
-                env=dict(backend="cpu"))
+                env=dict(backend="cpu", gpu="CPU test"))
 
 
 def test_result_audit_accepts_exact_grid():
@@ -106,6 +108,20 @@ def test_bundle_preserves_per_state_gpu_identity(tmp_path):
     assert {record["gpu_uuid"] for record in bundle["records"]} == {"kv", "weights"}
     assert len(bundle["source_sha256"]) == 2
     assert bundle["analysis"]["analysis_compatible"]
+
+
+def test_report_distinguishes_independent_repeats(tmp_path):
+    paths = []
+    for run_id in ("first", "repeat"):
+        result = sample_result()
+        result["run_id"] = run_id
+        path = tmp_path / f"{run_id}.json"
+        path.write_text(json.dumps(result))
+        paths.append(path)
+    report = build_report(paths)
+    assert "| run 1 | kv |" in report
+    assert "| run 2 | kv |" in report
+    assert "pooled with the first run" in report
 
 
 @pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])
