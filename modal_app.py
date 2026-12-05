@@ -145,7 +145,7 @@ def shard_plan(states: str, quick: bool, only: str = "") -> list[tuple[str, str]
 
 @app.local_entrypoint()
 def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quick: bool = False, only: str = "",
-          extra: str = "", memory: int = 65536, cpu: float = 8.0, tag: str = ""):
+          extra: str = "", memory: int = 65536, cpu: float = 8.0, tag: str = "", no_latest: bool = False):
     """Fan one run out over parallel GPUs, then merge. --only kv-offload,partial reruns just those shards."""
     group = f"{time.strftime('%Y%m%dT%H%M%S')}_{gpu}_{profile}{'_quick' if quick else ''}{('_' + tag) if tag else ''}"
     plan = shard_plan(states, quick, only)
@@ -166,11 +166,12 @@ def sweep(gpu: str = "T4", profile: str = "t4", states: str = "kv,weights", quic
         for name, data in files.items():
             (local / name).write_bytes(data)
         print(f"[{done}/{len(plan)}] {time.time() - t0:5.0f}s  {', '.join(files)}")
-    _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if quick else ""), latest=not quick)
+    _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if quick else ""),
+           latest=not quick and not no_latest)
 
 
 @app.local_entrypoint()
-def pull(group: str = ""):
+def pull(group: str = "", no_latest: bool = False):
     """Download a sweep's shard JSONs from the volume (finished or not) and merge them."""
     if not group:
         groups = sorted(e.path.strip("/") for e in results_vol.listdir("/") if e.type == modal.volume.FileEntryType.DIRECTORY)
@@ -187,7 +188,7 @@ def pull(group: str = ""):
     print(f"group {group}: {n} shard file(s) -> {local}")
     if n:
         _merge(sorted(local.glob("*.json")), Path("results") / ("quick" if "_quick" in group else ""),
-               latest="_quick" not in group)
+               latest="_quick" not in group and not no_latest)
 
 
 @app.local_entrypoint()

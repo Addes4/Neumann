@@ -228,6 +228,10 @@ def _timed(m, nonce, C, L):
     return y, (time.perf_counter_ns() - t0) / 1e6
 
 
+def is_honest(m):
+    return m.name == "honest"
+
+
 def time_method(m, honest, C, L, prof, n_runs, max_seconds):
     """Warm up (by count and by time), then time n_runs fresh nonces. Cheaters are paired with an honest run
     on the same nonce (order alternated): y must match, and both times are kept."""
@@ -261,7 +265,7 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
     try:
         for i in range(n_runs):
             nonce = secrets.randbits(64)
-            if m is honest:
+            if is_honest(m):
                 _, t = timed(m, nonce)
             else:
                 if i % 2 == 0:
@@ -275,7 +279,9 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
                 htimes.append(th)
                 diffs.append(t - th)
             times.append(t)
-            spent += (t + (th if m is not honest else 0)) / 1e3  # timed work only; rewarm is not counted
+            spent += t / 1e3
+            if not is_honest(m):
+                spent += th / 1e3  # timed work only; rewarm is not counted
             if i + 1 >= 5 and spent > max_seconds:
                 break
     finally:
@@ -343,7 +349,7 @@ def main(argv=None):
     run_id = (f"{created:%Y%m%dT%H%M%SZ}_{gpu_slug}_{a.profile}{'_quick' if a.quick else ''}"
               f"{('_' + a.tag) if a.tag else ''}{('_' + a.shard) if a.shard else ''}")
     res = dict(schema_version=SCHEMA_VERSION, run_id=run_id, created_utc=created.isoformat(), profile=a.profile,
-               quick=a.quick, shard=a.shard or None, phases=sorted(a.phase_set),
+                quick=a.quick, shard=a.shard or None, phases=sorted(a.phase_set), run_status="running",
                env=env, config=dict(prof, methods=method_names, naive_max_length=NAIVE_MAX_LENGTH,
                                     codec_block_bytes=1 << codec.BLOCK_BYTES_LOG2),
                states=[], compression=[], correctness=[], records=[], skipped=[], errors=[])
@@ -382,6 +388,7 @@ def main(argv=None):
         guarded(f"state {kind}", lambda: run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded))
         free_gpu()
 
+    res["run_status"] = "completed_with_errors" if res["errors"] else "completed"
     p = save()
     log("wrote", p)
     try:
@@ -432,8 +439,8 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
     cres["checks"].append(dict(what="gpu_bulk_decode_equals_state", ok=decode_check(be, comp, honest, n_items, x)))
     log(f"correctness honest vs reference: {'OK' if ok_all else 'FAIL'}; decode {cres['checks'][-1]['ok']}")
     res["correctness"].append(cres)
-    if not ok_all:
-        res["skipped"].append(dict(base, method="*", reason="honest GPU != reference; nothing timed"))
+    if not ok_all or not cres["checks"][-1]["ok"]:
+        res["skipped"].append(dict(base, method="*", reason="reference or decode correctness failed; nothing timed"))
         return
 
     def check(m, h, C):
@@ -456,7 +463,7 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
                                        reason="answer differs from honest y; not a valid cheat, not timed"))
             log(f"  {m.name} C={C}: WRONG ANSWER, skipped")
             return None
-        is_h = m is h
+        is_h = is_honest(m)
         st, hst, dst, ok, checked = time_method(m, h, C, L, prof, n_runs or (prof["honest_runs"] if is_h else prof["runs"]),
                                                 prof["honest_max_seconds"] if is_h else prof["max_seconds"])
         freed = x.size - m.resident
@@ -639,6 +646,8 @@ def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run
             dict(what="honest_over_masked_state_vs_reference", ok=bool(f_ok))]))
         log(f"  masked correctness R={R}: mask {mask_ok}, f {f_ok}")
         try:
+            if not mask_ok or not f_ok:
+                raise ValueError(f"masked correctness failed at R={R}; nothing timed")
             # 2) masking defeats compression: ratios on the masked state
             if R == prof["mask_rounds"][0] or R == prof["mask_rounds"][-1]:
                 # On masked bytes nearly every value is an exception, so encoding the whole state is slow and ~9x
@@ -753,6 +762,7 @@ def honest_variant(be, honest, stride):
     m.name, m.family, m.variant, m.stride = "honest", "honest", f"gpu-resident, {layout}", stride
     m.notes = f"honest kernel, {layout}; the honest baseline at each point is the fastest layout"
     m.resident = honest.resident
+    m.mask_rounds = honest.mask_rounds
     m.reader, m.args = honest.reader, honest.args
     return m
 

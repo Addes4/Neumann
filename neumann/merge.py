@@ -26,8 +26,9 @@ def merge(paths: list[Path]) -> dict:
     env = dict(first["env"])
     env["shards"] = [dict(shard=s.get("shard") or s["run_id"], run_id=s["run_id"], gpu=s["env"].get("gpu"),
                           gpu_uuid=s["env"].get("gpu_uuid"), nvidia_smi=s["env"].get("nvidia_smi"),
-                          git_commit=s["env"].get("git_commit"), phases=s.get("phases"),
-                          methods=s["config"].get("methods"))
+                           git_commit=s["env"].get("git_commit"), phases=s.get("phases"),
+                           methods=s["config"].get("methods"), run_status=s.get("run_status", "unknown"),
+                           config=s["config"])
                      for s in shards]
     commits = {s["env"].get("git_commit") for s in shards}
     gpus = {s["env"].get("gpu") for s in shards}
