@@ -185,3 +185,53 @@ def test_different_mask_seeds_block_combined_analysis(tmp_path):
     assert result["execution_status"] == "completed_with_errors"
     assert result["publication_eligible"] is False
     assert any(error.get("field") == "mask_seed" for error in result["errors"])
+
+
+def test_result_save_is_atomic_and_legacy_cannot_publish(tmp_path, monkeypatch):
+    from neumann import merge as merge_module
+
+    shard = write_shard(tmp_path, "input", "weights-honest", [1])
+    output = tmp_path / "output"
+    replacements = []
+    original_replace = type(output).replace
+
+    def replace(path, target):
+        replacements.append((path, target))
+        return original_replace(path, target)
+
+    monkeypatch.setattr(type(output), "replace", replace)
+    monkeypatch.setattr(merge_module.report, "plots", lambda result, directory: [])
+    merge_module.main([str(shard), "--out", str(output)])
+    results = list(output.glob("*.json"))
+    assert len(results) == 1
+    assert replacements == [(results[0].with_suffix(".tmp"), results[0])]
+    assert json.loads(results[0].read_text())["publication_eligible"] is False
+    assert not (output / "latest.json").exists()
+    assert not list(output.glob("*.tmp"))
+
+
+def test_eligible_latest_is_replaced_atomically(tmp_path, monkeypatch):
+    from neumann import merge as merge_module
+
+    output = tmp_path / "output"
+    output.mkdir()
+    latest = output / "latest.json"
+    latest.write_text('{"old": true}')
+    replacements = []
+    original_replace = type(output).replace
+
+    def replace(path, target):
+        if target == latest:
+            assert json.loads(latest.read_text()) == {"old": True}
+        replacements.append((path, target))
+        return original_replace(path, target)
+
+    result = {"run_id": "saved", "publication_eligible": True, "errors": []}
+    monkeypatch.setattr(type(output), "replace", replace)
+    monkeypatch.setattr(merge_module, "merge", lambda *args, **kwargs: result)
+    monkeypatch.setattr(merge_module.report, "plots", lambda *args: [])
+    monkeypatch.setattr(merge_module.report, "summary", lambda *args: "test")
+    merge_module.main(["unused-input", "--out", str(output)])
+    assert json.loads(latest.read_text()) == result
+    assert replacements[-1] == (output / "saved_latest.tmp", latest)
+    assert not list(output.glob("*.tmp"))

@@ -181,6 +181,14 @@ atomic, and merged configs union swept values rather than inheriting only one ma
   `experiments/codec_lines_app.py`, `tests/test_codec_lines_gpu.py`. It reads existing cached native state
   without downloading/building a model, verifies full decoded equality and paired timed answers, and
   never writes `latest.json`. GPU tests must pass before its real-state quick experiment.
+- Merge snapshots now use finer-grained IDs and atomic JSON/latest replacement, so an overlapping pull
+  cannot expose a half-written front-end file. Tests cover both blocked legacy publication and eligible
+  atomic replacement.
+- The final T4 mid-run pull is still partial: the scheduler is starting its shards gradually. No complete
+  result has been promoted; snapshots received so far pass their saved-sample checks. Do not confuse
+  missing/not-yet-started shards with completed coverage.
+- Intermediate merged snapshots were moved to `logs/interim/`; original shard files and manifests remain
+  under `results/shards/`. Final measured archives remain in `results/`.
 
 - Keep `results/latest.json` on T4, including after H100 merges.
 - Preserve historical result files rather than editing their measurements.

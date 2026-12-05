@@ -7,8 +7,10 @@ of dependent random reads over *x*, intended to make offloading or compression c
 
 We measure, on real model state, **how much GPU memory a cheater can free and how much extra response time that
 costs**, and turn it into an **observed** deadline window per GPU, state type and challenge length.
-Measured attacks give **upper bounds on the optimal attack cost**, not security lower bounds:
-a better cheater may be faster and close the window.
+Under the stated, deliberately cheater-friendly resource assumptions, measured attacks give
+**upper bounds on the optimal attack cost**, not security lower bounds: a better cheater may be faster.
+Bulk rows grant free eviction and require extra response-time VRAM; those costs are not certified physical
+attack budgets.
 
 **Results status:** the hand-over T4 run was interrupted with missing points despite an empty error list.
 Repair and independent H100 validation are in progress; see [docs/MORNING.md](docs/MORNING.md).
@@ -71,6 +73,9 @@ and runs the same kernel. A cheater who knows the seed can keep the *raw* state 
 
 `mask_throughput` measures how fast the GPU can generate the mask for the whole state, against the GPU's
 theoretical memory bandwidth (the rate an honest inference workload would have to unmask at).
+The printed mask screen assumes zero network uncertainty: the assumed round trip cancels on both sides.
+Per-point `analysis.windows` also tests the stated uncertainty margins. Passing the mask screen is not a
+deployment guarantee.
 
 ## Why the comparison is fair
 

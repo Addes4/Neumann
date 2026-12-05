@@ -109,7 +109,7 @@ def merge(paths: list[Path], replace_shards: bool = False, manifest=None) -> dic
     gpus = {s["env"].get("gpu") for s in shards}
     gpu_slug = str(env.get("gpu", "gpu")).split("(")[0].strip().replace(" ", "-").replace("NVIDIA-", "")
     res = dict(schema_version=first["schema_version"], profile=first["profile"], quick=first.get("quick", False),
-               run_id=f"{created:%Y%m%dT%H%M%SZ}_{gpu_slug}_{first['profile']}{'_quick' if first.get('quick') else ''}"
+                run_id=f"{created:%Y%m%dT%H%M%S%fZ}_{gpu_slug}_{first['profile']}{'_quick' if first.get('quick') else ''}"
                       f"_sharded{len(shards)}",
                created_utc=created.isoformat(), env=env,
                config=dict(first["config"], methods=sorted({m for s in shards for m in s["config"].get("methods", [])})),
@@ -176,10 +176,14 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     p = out / f"{res['run_id']}.json"
-    p.write_text(json.dumps(res, indent=1))
+    temporary = p.with_suffix(".tmp")
+    temporary.write_text(json.dumps(res, indent=1))
+    temporary.replace(p)
     print("wrote", p)
     if not a.no_latest and res["publication_eligible"]:
-        shutil.copy(p, out / "latest.json")
+        latest_temporary = out / f"{res['run_id']}_latest.tmp"
+        shutil.copy(p, latest_temporary)
+        latest_temporary.replace(out / "latest.json")
         print("wrote", out / "latest.json")
     elif not a.no_latest:
         print("latest unchanged: sweep is incomplete, incompatible, or not eligible for publication")

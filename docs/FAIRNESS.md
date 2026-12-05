@@ -40,7 +40,8 @@ Final experiment status and source filenames are in [MORNING.md](MORNING.md).
 - **Interpretation:** the addendum's requested phrase “lower bound on what cheating costs” reverses the
   mathematical implication. Finding a working attack bounds the *minimum possible* cost from above.
   Report generation and README now say observed attack costs, not security lower bounds. This deliberately
-  corrects wording, not measurements.
+  corrects wording, not measurements. Any optimal-cost interpretation is conditional on the benchmark's
+  logical-memory/free-eviction resource model, not a measurement of physically evicting a secret workload.
 
 ## Deliberate choices, not bugs
 
