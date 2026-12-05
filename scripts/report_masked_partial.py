@@ -138,6 +138,11 @@ def build_report(paths):
         "using the existing 20 ms honest rewarm policy. Raw samples are saved. "
         "Layouts 1 and 4 are tested; latency also tests layout 32.",
         "",
+        "The zero-share split-reader row is a control, not an attack that frees memory. If it "
+        "already misses the raw-reader deadline, a small positive share missing that deadline "
+        "does not isolate the PCIe penalty: it also includes split-reader/compiler overhead. "
+        "This experiment measures the existing implementation, not a lower bound on partial offload.",
+        "",
         "**Deadline:** D = the smallest all-GPU p99 among the tested layouts on this "
         "same GPU, including the zero-host-share split-reader control if it is faster, "
         "plus the explicitly labelled compute slack. Every candidate baseline has at least "
