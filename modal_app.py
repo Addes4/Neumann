@@ -500,7 +500,7 @@ def peer_partial_remote(args: str, commit: str, group: str, label: str):
 @app.local_entrypoint()
 def peer_partial(gpus: str = "H100!:2", replicates: int = 1, states: str = "kv", regimes: str = "bandwidth,latency",
                  args: str = "--profile h100 --mask-rounds 1 --length 256 --runs 100 --honest-runs 200",
-                 shares: str = PEER_GRID):
+                 shares: str = PEER_GRID, tag: str = ""):
     """Peer-GPU partial offload, one container per (GPU pair, replicate, state, regime); never updates latest.json."""
     group = f"{time.strftime('%Y%m%dT%H%M%S')}_peer-partial"
     print("group", group, flush=True)
@@ -514,6 +514,7 @@ def peer_partial(gpus: str = "H100!:2", replicates: int = 1, states: str = "kv",
             for state in states.split(","):
                 for regime_name in regimes.split(","):
                     label = f"{gpu.replace('!', '').replace(':', 'x')}_r{replicate}_{state}_{regime_name}"
+                    label += f"_{tag}" if tag else ""
                     full_args = (f"{args} --states {state} --chains {chains[regime_name]} --shares {shares} "
                                  f"--shuffle-seed {label}")
                     calls.append((gpu, (full_args, commit, group, label)))

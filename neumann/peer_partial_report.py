@@ -37,6 +37,7 @@ def container_rows(result, path):
     groups = defaultdict(list)
     for record in result["records"]:
         groups[(record["state_kind"], record["regime"], record["mask_rounds"])].append(record)
+    warm = result.get("config", {}).get("warm", "honest")
     for (kind, regime, rounds), records in sorted(groups.items()):
         honest = {record["peer_mode"]: record for record in records if record["method"] == "honest"}
         cheats = defaultdict(dict)
@@ -45,7 +46,7 @@ def container_rows(result, path):
                 cheats[record["peer_mode"]][record["peer_fraction"]] = record
         row = dict(file=str(path), run_id=result["run_id"], gpu=result["env"]["gpu"],
                    gpu_model=gpu_model(result["env"]["gpu"]), gpu_uuids=peer.get("gpu_uuids"),
-                   state_kind=kind, regime=regime, mask_rounds=rounds, chains=records[0]["chains"],
+                   state_kind=kind, regime=regime, mask_rounds=rounds, warm=warm, chains=records[0]["chains"],
                    chain_length=records[0]["chain_length"],
                    peer_copy_GBps=float(np.median(peer_copy)) if peer_copy else None,
                    host_h2d_GBps=float(np.median(h2d)) if h2d else None,
@@ -127,7 +128,8 @@ def summarize(rows):
     for row in rows:
         for mode, entry in row["modes"].items():
             for slack in SLACKS:
-                summary[(row["gpu_model"], row["regime"], mode)][slack].append(entry["crossings"][slack]["share"])
+                summary[(row["gpu_model"], row["regime"], mode, row["warm"])][slack].append(
+                    entry["crossings"][slack]["share"])
     return summary
 
 
@@ -165,22 +167,24 @@ def render(rows):
     hosts = host_ranges()
     summary = summarize(rows)
     lines += ["## Headline", "",
-              "| GPU | regime | mode | pairs | hideable at D + 0.05 ms | hideable at D + 0.5 ms | host RAM, same GPU model, D + 0.05 ms |",
-              "|---|---|---|---|---|---|---|"]
+              "| GPU | regime | mode | cheat warmed by | pairs | hideable at D + 0.05 ms | hideable at D + 0.5 ms | host RAM, same GPU model, D + 0.05 ms |",
+              "|---|---|---|---|---|---|---|---|"]
     counts = defaultdict(set)
     for row in rows:
-        counts[(row["gpu_model"], row["regime"])].add(tuple(row["gpu_uuids"] or [row["run_id"]]))
-    for (model, regime, mode), by_slack in sorted(summary.items()):
+        counts[(row["gpu_model"], row["regime"], row["warm"])].add(tuple(row["gpu_uuids"] or [row["run_id"]]))
+    for (model, regime, mode, warm), by_slack in sorted(summary.items()):
         host = hosts.get((model, regime, "0.05"))
-        lines.append(f"| {model} | {regime} | {mode} | {len(counts[(model, regime)])} | {range_text(by_slack['0.05'])} | "
+        lines.append(f"| {model} | {regime} | {mode} | {warm} | {len(counts[(model, regime, warm)])} | "
+                     f"{range_text(by_slack['0.05'])} | "
                      f"{range_text(by_slack['0.5'])} | {range_text(host) if host else 'not measured'} |")
     lines += ["", "## Per container", "",
-              "| GPU | pair (first 8 of each UUID) | state | regime | peer copy GB/s | host H2D GB/s | idle D ms | idle at D+0.05 | idle at D+0.5 | idle, all on GPU 1: p95/D | busy D ms (GPU 0 / GPU 1) | busy at D+0.05 (GPU 0 / GPU 1 / both) | busy at D+0.5 (both) |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for row in sorted(rows, key=lambda row: (row["gpu_model"], row["regime"], row["state_kind"], row["run_id"])):
+              "| GPU | pair (first 8 of each UUID) | state | regime | cheat warmed by | peer copy GB/s | host H2D GB/s | idle D ms | idle at D+0.05 | idle at D+0.5 | idle, all on GPU 1: p95/D | busy D ms (GPU 0 / GPU 1) | busy at D+0.05 (GPU 0 / GPU 1 / both) | busy at D+0.5 (both) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for row in sorted(rows, key=lambda row: (row["gpu_model"], row["regime"], row["warm"], row["state_kind"],
+                                             row["run_id"])):
         idle, busy = row["modes"].get("idle"), row["modes"].get("busy")
         pair = "/".join(uuid.removeprefix("GPU-")[:8] for uuid in row["gpu_uuids"] or [])
-        cells = [row["gpu_model"], pair, row["state_kind"], row["regime"],
+        cells = [row["gpu_model"], pair, row["state_kind"], row["regime"], row["warm"],
                  f"{row['peer_copy_GBps']:.0f}" if row["peer_copy_GBps"] else "–",
                  f"{row['host_h2d_GBps']:.1f}" if row["host_h2d_GBps"] else "–"]
         if idle:

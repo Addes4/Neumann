@@ -194,8 +194,11 @@ def rewarm(warm, chains, length, milliseconds):
             break
 
 
-def time_pair(method, honest, warm, chains, length, runs, max_seconds, profile, backend):
-    """Like bench.time_method, plus GPU 1's answer and kernel time for every timed run."""
+def time_pair(method, honest, warm, chains, length, runs, max_seconds, profile, backend, self_warm=False):
+    """Like bench.time_method, plus GPU 1's answer and kernel time for every timed run.
+
+    self_warm: the cheater's rewarm runs the cheater itself (so its NVLink path and peer translations are warm,
+    as a cheater could arrange with background peer reads); honest runs are still rewarmed by honest work."""
     for _ in range(profile["warmup"]):
         method.prepare()
         method.answer(secrets.randbits(64), chains, length)
@@ -211,7 +214,7 @@ def time_pair(method, honest, warm, chains, length, runs, max_seconds, profile, 
             order = [method] if is_honest else ([method, honest] if index % 2 == 0 else [honest, method])
             out = {}
             for who in order:
-                rewarm(warm, chains, length, rewarm_ms)
+                rewarm(who if self_warm and who is method else warm, chains, length, rewarm_ms)
                 y, t = bench._timed(who, nonce, chains, length)
                 peer_y, peer_ms = who.after()
                 out[id(who)] = (y, t, peer_y, peer_ms)
@@ -290,7 +293,7 @@ def make_record(method, samples, kind, info, chains, length, env, backend, peer)
         samples=samples, y_matches_honest=True, gpu_mem_resident_bytes=int(method.resident),
         gpu_mem_freed_fraction=(info["bytes"] - method.resident) / info["bytes"],
         gpu_state_after=bench.gpu_snapshot() if backend.kind == "gpu" else None, notes=method.notes,
-        **method.extra)
+        warm=getattr(method, "warm", "honest"), **method.extra)
     return record
 
 
@@ -342,12 +345,14 @@ def run_state(kind, profile, backend, cpu_backend, peer, env, arguments, result,
                     random.Random(f"{arguments.shuffle_seed}-{kind}-{chains}-{share}").shuffle(modes)
                     for mode in modes:
                         cheat = WithPeer(attack, peer_challenge, mode == "busy")
+                        cheat.warm = arguments.warm
                         checks = validate(cheat, honest, masked, chains, arguments.length)
                         result["correctness"].append(dict(state_kind=kind, method=cheat.name, peer_mode=mode,
                                                           peer_fraction=share, chains=chains, checks=checks))
                         started = utc_now()
                         samples = time_pair(cheat, honests[mode], warm, chains, arguments.length, arguments.runs,
-                                            profile["max_seconds"], profile, backend)
+                                            profile["max_seconds"], profile, backend,
+                                            self_warm=arguments.warm == "self")
                         record = make_record(cheat, samples, kind, info, chains, arguments.length, env, backend,
                                              peer)
                         record.update(t_start_utc=started, t_end_utc=utc_now(), order_index=len(result["records"]))
@@ -378,6 +383,8 @@ def main(argv=None):
     parser.add_argument("--runs", type=int, default=100)
     parser.add_argument("--honest-runs", type=int, default=200)
     parser.add_argument("--shuffle-seed", default="0")
+    parser.add_argument("--warm", choices=["honest", "self"], default="honest",
+                        help="what runs right before each timed cheat: honest work (default) or the cheat itself")
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--out", default="results/peer-partial")
     arguments = parser.parse_args(argv)
@@ -392,7 +399,7 @@ def main(argv=None):
     profile.update(runs=arguments.runs, honest_runs=arguments.honest_runs, max_seconds=30.0,
                    honest_max_seconds=30.0, peer_shares=arguments.shares, chains=arguments.chains,
                    length=arguments.length, mask_rounds=arguments.mask_rounds, stride=STRIDE,
-                   shuffle_seed=arguments.shuffle_seed)
+                   shuffle_seed=arguments.shuffle_seed, warm=arguments.warm)
     cpu_backend = CPUBackend(profile["item_bytes"])
     backend = cpu_backend if arguments.profile == "cpu" else GPUBackend(profile["item_bytes"])
     peer = Peer(backend)
