@@ -49,6 +49,7 @@ def make_results():
         ],
     )
     archive = dict(
+        group_audit=dict(ok=True),
         states=[dict(kind="kv", sha256="state-hash", bytes=64)],
         analysis=dict(windows=[
             dict(state_kind="kv", mask_rounds=0, chains=chains, chain_length=256,

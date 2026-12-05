@@ -47,6 +47,8 @@ def describe_validation(gpu, test_file, quick_file):
 def audit(result, archive):
     if result["run_status"] != "completed" or result["errors"] or result["quick"]:
         raise ValueError("result is not a completed full-state experiment")
+    if not archive.get("group_audit", {}).get("ok"):
+        raise ValueError("archived full sweep did not pass its group audit")
     state = result["states"][0]
     original = next(item for item in archive["states"] if item["kind"] == state["kind"])
     if state["sha256"] != original["sha256"] or state["bytes"] != original["bytes"]:
