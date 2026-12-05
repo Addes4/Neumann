@@ -461,3 +461,71 @@ def masked_partial_replicates(args: str = "--mask-rounds 0,1 --layouts 4 --lengt
             (directory / name).parent.mkdir(parents=True, exist_ok=True)
             (directory / name).write_bytes(data)
             print("wrote", directory / name, flush=True)
+
+
+# === peer-partial ===
+# The "nearby capacity" attack: part of GPU 0's state sits in GPU 1's memory and is read over NVLink. One container
+# per (GPU pair, state, regime); "H100!" pins H100 (a plain "H100" request can be served by an H200).
+PEER_GRID = "0,0.005,0.01,0.02,0.03,0.05,0.075,0.1,0.15,0.2,0.3,0.5,0.75,1"
+
+
+@app.function(gpu="H100!:2", image=full_image, timeout=2400, memory=196608, cpu=16,
+              volumes={"/cache": cache, "/results": results_vol})
+def peer_partial_remote(args: str, commit: str, group: str, label: str):
+    directory = Path("/results") / group / label
+    directory.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
+           "NEUMANN_STATE_CACHE": "/cache/state", "NEUMANN_STATE_CACHE_WRITE": "0",
+           "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit}
+    stop = threading.Event()
+
+    def committer():
+        while not stop.wait(30):
+            try:
+                results_vol.commit()
+            except Exception as error:
+                print("results commit failed:", repr(error), flush=True)
+
+    threading.Thread(target=committer, daemon=True).start()
+    command = ["python", "-m", "neumann.peer_partial", *shlex.split(args), "--out", str(directory)]
+    print(" ".join(command), flush=True)
+    try:
+        subprocess.run(command, cwd="/repo", env=env, check=True, timeout=2300)
+    finally:
+        stop.set()
+        results_vol.commit()
+    return {f"{label}/{path.name}": path.read_bytes() for path in directory.glob("*.json")}
+
+
+@app.local_entrypoint()
+def peer_partial(gpus: str = "H100!:2", replicates: int = 1, states: str = "kv", regimes: str = "bandwidth,latency",
+                 args: str = "--profile h100 --mask-rounds 1 --length 256 --runs 100 --honest-runs 200",
+                 shares: str = PEER_GRID):
+    """Peer-GPU partial offload, one container per (GPU pair, replicate, state, regime); never updates latest.json."""
+    group = f"{time.strftime('%Y%m%dT%H%M%S')}_peer-partial"
+    print("group", group, flush=True)
+    directory = Path("results") / "peer-partial" / group
+    directory.mkdir(parents=True, exist_ok=True)
+    chains = dict(bandwidth="fill", latency="warps")
+    commit = _commit()
+    calls = []
+    for gpu in gpus.split(","):
+        for replicate in range(replicates):
+            for state in states.split(","):
+                for regime_name in regimes.split(","):
+                    label = f"{gpu.replace('!', '').replace(':', 'x')}_r{replicate}_{state}_{regime_name}"
+                    full_args = (f"{args} --states {state} --chains {chains[regime_name]} --shares {shares} "
+                                 f"--shuffle-seed {label}")
+                    calls.append((gpu, (full_args, commit, group, label)))
+    handles = [(label_args[3], peer_partial_remote.with_options(gpu=gpu).spawn(*label_args))
+               for gpu, label_args in calls]
+    for label, handle in handles:
+        try:
+            files = handle.get()
+        except Exception as error:
+            print("failed:", label, repr(error)[:300], flush=True)
+            continue
+        for name, data in files.items():
+            (directory / name).parent.mkdir(parents=True, exist_ok=True)
+            (directory / name).write_bytes(data)
+            print("wrote", directory / name, flush=True)
