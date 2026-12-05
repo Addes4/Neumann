@@ -1,0 +1,218 @@
+"""Generate a codec-lines report from completed, full-state experiment JSONs."""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+ARCHIVES = {
+    "h100": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
+    "t4": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
+}
+
+
+def load(path):
+    return json.loads(Path(path).read_text())
+
+
+def audit(result, archive):
+    if result["run_status"] != "completed" or result["errors"] or result["quick"]:
+        raise ValueError("result is not a completed full-state experiment")
+    state = result["states"][0]
+    original = next(item for item in archive["states"] if item["kind"] == state["kind"])
+    if state["sha256"] != original["sha256"] or state["bytes"] != original["bytes"]:
+        raise ValueError("experiment and archived state bytes do not match")
+    if state["truncated_prefix"]:
+        raise ValueError("state is truncated")
+    checks = [check for group in result["correctness"] for check in group["checks"]]
+    if not checks or not all(check["ok"] for check in checks):
+        raise ValueError("correctness checks failed or are missing")
+    for stride in (1, 4):
+        matches = [
+            check for check in checks
+            if check["what"] == "full_gpu_decode_byte_equality_vs_honest"
+            and check["stride"] == stride and check["checked_bytes"] == state["bytes"]
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"missing full decoded byte check for stride {stride}")
+    threads = result["env"]["gpu_max_threads_per_sm"]
+    sms = result["env"]["gpu_sm_count"]
+    expected_points = {
+        (sms * threads, length) for length in result["config"]["lengths"]
+    } | {
+        (sms * (threads // 32), length) for length in result["config"]["lengths"]
+    }
+    actual_points = {(record["chains"], record["chain_length"]) for record in result["records"]}
+    if actual_points != expected_points:
+        raise ValueError("full experiment point coverage is incomplete")
+    expected_methods = set(result["config"]["methods"])
+    for chains, length in expected_points:
+        records = [
+            record for record in result["records"]
+            if record["chains"] == chains and record["chain_length"] == length
+        ]
+        if {record["method"] for record in records} != expected_methods:
+            raise ValueError(f"method coverage is incomplete at C={chains}, L={length}")
+        honest_strides = {record["stride"] for record in records if record["family"] == "honest"}
+        if honest_strides != {1, 4}:
+            raise ValueError("both honest layouts are required")
+    for record in result["records"]:
+        samples = record["samples"]
+        if record["source_state_sha256"] != state["sha256"]:
+            raise ValueError("record refers to a different state")
+        if not samples or record["n_checked"] != len(samples) or not record["y_matches_honest"]:
+            raise ValueError("a timed record lacks exact paired answers")
+        if not all(
+            sample["paired_answer_matches"] and sample["answer"] == sample["paired_honest_answer"]
+            for sample in samples
+        ):
+            raise ValueError("a timed answer does not match its paired honest answer")
+        timings = [sample["response_ms"] for sample in samples]
+        for name, percentile in (("p5", 5), ("median", 50), ("p99", 99)):
+            measured = float(np.percentile(timings, percentile))
+            if not np.isclose(measured, record["timing_ms"][name], rtol=1e-12, atol=1e-12):
+                raise ValueError(f"raw samples do not reproduce {name}")
+
+
+def label(record):
+    name = f"{record['method']}/s{record['stride']}"
+    if "cpu_share" in record:
+        name += f" (CPU {record['cpu_share']:.0%})"
+    return name
+
+
+def describe_result(result, archive, source):
+    state = result["states"][0]
+    kind = state["kind"]
+    profile = result["profile"].split("-")[0]
+    rows = [
+        f"### {profile.upper()} · {kind}",
+        "",
+        f"Source: [`{source}`](../{source}); state SHA-256 `{state['sha256']}`.",
+        "",
+        "| Representation | Ratio | GPU memory freed | Fallback lines |",
+        "|---|---:|---:|---:|",
+    ]
+    for compression in result["compression"]:
+        fallback = "—"
+        if "fallback_fraction" in compression:
+            fallback = f"{compression['fallback_fraction']:.3%}"
+        freed = (compression["raw_bytes"] - compression["compressed_bytes"]) / 2**30
+        rows.append(
+            f"| {compression['codec']} | {compression['ratio']:.4f}× | "
+            f"{compression['freed_fraction']:.3%} ({freed:.3f} GiB) | {fallback} |"
+        )
+    rows.extend([
+        "",
+        "All timings below are milliseconds on the same GPU and full state. "
+        "The honest edge is the fastest layout's p99; the attack edge is p5. "
+        "The shrink is the old attack p5 minus the new fastest p5, floored at zero.",
+        "",
+        "| Chains | Length | Honest median / p99 | Current best compression: median / p5 | "
+        "Best fallback: median / p5 | Gap before → after | Shrink |",
+        "|---:|---:|---:|---|---|---:|---:|",
+    ])
+    shrinks = []
+    points = sorted({(record["chains"], record["chain_length"]) for record in result["records"]})
+    for chains, length in points:
+        records = [
+            record for record in result["records"]
+            if record["chains"] == chains and record["chain_length"] == length
+        ]
+        honest = [record for record in records if record["family"] == "honest"]
+        baseline = [
+            record for record in records
+            if record["family"] != "honest" and "lines" not in record["method"]
+            and record["gpu_mem_freed_bytes"] > 0
+        ]
+        fallback = [
+            record for record in records
+            if "lines" in record["method"]
+        ]
+        if not honest or not baseline or not fallback:
+            raise ValueError(f"missing eligible methods at C={chains}, L={length}")
+        if any(record["timing_ms"]["n"] < 100 for record in honest):
+            raise ValueError("honest p99 requires at least 100 samples")
+        honest_edge = min(record["timing_ms"]["p99"] for record in honest)
+        honest_median = min(record["timing_ms"]["median"] for record in honest)
+        old = min(baseline, key=lambda record: record["timing_ms"]["p5"])
+        new = min(fallback, key=lambda record: record["timing_ms"]["p5"])
+        old_edge = old["timing_ms"]["p5"]
+        new_edge = old_edge
+        if new["gpu_mem_freed_bytes"] > 0:
+            new_edge = min(old_edge, new["timing_ms"]["p5"])
+        shrinks.append(old_edge - new_edge)
+        new_label = label(new)
+        if new["gpu_mem_freed_bytes"] <= 0:
+            new_label += " (does not free memory)"
+        rows.append(
+            f"| {chains} | {length} | {honest_median:.3f} / {honest_edge:.3f} | "
+            f"{label(old)}: {old['timing_ms']['median']:.3f} / {old_edge:.3f} | "
+            f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} | "
+            f"{old_edge - honest_edge:.3f} → {new_edge - honest_edge:.3f} | "
+            f"{old_edge - new_edge:.3f} |"
+        )
+    rows.extend(["", "Archived all-attack comparison (different physical GPUs; not used for same-GPU shrink):", ""])
+    rows.extend([
+        "| Chains | Length | Previous strongest attack | Previous p5 | Previous gap |",
+        "|---:|---:|---|---:|---:|",
+    ])
+    for chains, length in points:
+        matches = [
+            window for window in archive["analysis"]["windows"]
+            if window["state_kind"] == kind and window["mask_rounds"] == 0
+            and window["chains"] == chains and window["chain_length"] == length
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"missing archived window at C={chains}, L={length}")
+        window = matches[0]
+        rows.append(
+            f"| {chains} | {length} | {window['best_full_cheat']} | "
+            f"{window['best_full_cheat_p5_ms']:.3f} | {window['gap_ms']:.3f} |"
+        )
+    if max(shrinks) > 0:
+        verdict = (
+            f"**Verdict:** The fallback shrinks the observed same-device compression window "
+            f"by up to {max(shrinks):.3f} ms over these points; see each row for the change."
+        )
+    else:
+        verdict = "**Verdict:** The fallback does not shrink the observed same-device compression window at these points."
+    rows.insert(2, verdict)
+    rows.insert(3, "")
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("results", nargs="+")
+    parser.add_argument("--out", default="docs/codec-lines-report.md")
+    args = parser.parse_args()
+    lines = [
+        "# Exceptional-line codec experiment",
+        "",
+        "Generated from the saved experiment and the corresponding audited full-sweep archive.",
+        "Only unmasked state is tested; this does not change the masked headline.",
+        "The same-device baseline covers the old scalar, cooperative, split and tuned hybrid compression "
+        "attacks, not every possible attack. The archived all-attack edge is shown separately, because it "
+        "comes from other physical GPUs and a different run.",
+        "",
+        "The reported gap is attack p5 minus honest p99; subtract any network-uncertainty margin from "
+        "the gap to get the usable window. A negative gap is not a usable window. These are empirical "
+        "sample quantiles, not a security guarantee. Memory freed is logical persistent GPU state, "
+        "not total allocator usage; host RAM is unpriced and encoding/setup is outside the challenge.",
+        "",
+    ]
+    for path in args.results:
+        result = load(path)
+        profile = result["profile"].split("-")[0]
+        archive = load(ARCHIVES[profile])
+        audit(result, archive)
+        lines.extend(describe_result(result, archive, path))
+        lines.append("")
+    Path(args.out).write_text("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()

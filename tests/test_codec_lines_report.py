@@ -1,0 +1,85 @@
+import copy
+
+import pytest
+
+from experiments import report_codec_lines
+
+
+def make_record(method, family, stride, chains, elapsed, freed):
+    samples = [
+        dict(
+            response_ms=elapsed, answer="1234", paired_honest_answer="1234",
+            paired_answer_matches=True,
+        )
+        for _ in range(100)
+    ]
+    return dict(
+        method=method, family=family, stride=stride, chains=chains, chain_length=256,
+        source_state_sha256="state-hash", samples=samples, n_checked=len(samples),
+        y_matches_honest=True, gpu_mem_freed_bytes=freed,
+        timing_ms=dict(p5=elapsed, median=elapsed, p99=elapsed, n=len(samples)),
+    )
+
+
+def make_results():
+    records = []
+    for chains in (1, 32):
+        records.append(make_record("honest", "honest", 1, chains, 1.0, 0))
+        records.append(make_record("honest", "honest", 4, chains, 0.9, 0))
+        records.append(make_record("compress_cooperative", "compress", 4, chains, 2.0, 10))
+        records.append(make_record("compress_lines_cooperative", "compress", 4, chains, 1.5, 8))
+    result = dict(
+        run_status="completed", errors=[], quick=False, profile="h100-cached-experimental",
+        states=[dict(kind="kv", sha256="state-hash", bytes=64, truncated_prefix=False)],
+        env=dict(gpu_sm_count=1, gpu_max_threads_per_sm=32),
+        config=dict(lengths=[256], methods=["honest", "compress_cooperative", "compress_lines_cooperative"]),
+        correctness=[dict(checks=[
+            dict(what="full_gpu_decode_byte_equality_vs_honest", stride=stride, checked_bytes=64, ok=True)
+            for stride in (1, 4)
+        ])],
+        records=records,
+        compression=[
+            dict(codec="fallback", ratio=1.1, raw_bytes=64, compressed_bytes=56,
+                 freed_fraction=0.125, fallback_fraction=0.1),
+        ],
+    )
+    archive = dict(
+        states=[dict(kind="kv", sha256="state-hash", bytes=64)],
+        analysis=dict(windows=[
+            dict(state_kind="kv", mask_rounds=0, chains=chains, chain_length=256,
+                 best_full_cheat="compress_cooperative/s4", best_full_cheat_p5_ms=2.0, gap_ms=1.1)
+            for chains in (1, 32)
+        ]),
+    )
+    return result, archive
+
+
+def test_report_checks_samples_and_computes_window_shrink():
+    result, archive = make_results()
+    report_codec_lines.audit(result, archive)
+    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    assert "shrinks" in text
+    assert "1.100 → 0.600" in text
+    assert "0.500" in text
+
+
+def test_report_rejects_wrong_answer_and_missing_coverage():
+    result, archive = make_results()
+    bad = copy.deepcopy(result)
+    bad["records"][0]["samples"][0]["answer"] = "wrong"
+    with pytest.raises(ValueError, match="does not match"):
+        report_codec_lines.audit(bad, archive)
+    bad = copy.deepcopy(result)
+    bad["records"].pop()
+    with pytest.raises(ValueError, match="method coverage"):
+        report_codec_lines.audit(bad, archive)
+
+
+def test_no_window_shrink_when_fallback_expands():
+    result, archive = make_results()
+    for record in result["records"]:
+        if "lines" in record["method"]:
+            record["gpu_mem_freed_bytes"] = -1
+    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    assert "does not shrink" in text
+    assert "does not free memory" in text
