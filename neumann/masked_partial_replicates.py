@@ -99,6 +99,22 @@ def container_rows(result, path):
                            hbm_effective_GBps=float(read_bytes / (honest_median / 1e3) / 1e9),
                            formula_knee=float((honest_median - intercept) / slope),
                            formula_knee_ratio=float((read_bytes / (slope / 1e3)) / (read_bytes / (honest_median / 1e3))))
+        # Host-side interference: below the knee (median near honest), many slow cheater runs while the honest
+        # runs interleaved with them on the same GPU stay fast.
+        flagged = []
+        for share in shares:
+            if share == 0:
+                continue
+            record = min(by_share[share], key=lambda item: item["timing_ms"]["p95"])
+            attack = np.array([sample["response_ms"] for sample in record["samples"]])
+            paired = np.array([sample["paired_honest_ms"] for sample in record["samples"]])
+            slow = float(np.mean(attack > np.median(attack) + HOST_BOUND_MS))
+            paired_slow = float(np.mean(paired > np.median(paired) + HOST_BOUND_MS))
+            if slow >= 0.1 and paired_slow <= 0.02 and np.median(attack) <= honest_median + HOST_BOUND_MS:
+                flagged.append(dict(share=share, slow_fraction=slow, paired_honest_slow_fraction=paired_slow,
+                                    median_ms=float(np.median(attack)), p95_ms=float(np.percentile(attack, 95)),
+                                    t_start_utc=record.get("t_start_utc")))
+        row["interference"] = flagged
         rows.append(row)
     return rows
 
@@ -164,6 +180,22 @@ def render(analysis):
                      f"| {row['h2d_GBps'] or 0:.1f} | {row.get('host_path_GBps', 0) or 0:.1f} "
                      f"| {row.get('hbm_effective_GBps', 0) or 0:.0f} | {pct(row.get('formula_knee'))} "
                      f"| {pct(cross['share']) if cross['status'] == 'finite' else cross['status']} |")
+    lines.append("")
+    flagged = [(row, item) for row in rows for item in row["interference"]]
+    lines += ["### Host-side interference", "",
+              "Points below the knee where at least 10% of cheater runs were more than 0.3 ms slower than their "
+              "median while the honest runs interleaved with them on the same GPU stayed fast (at most 2% slow). "
+              "These inflate p95 without a slower median.", ""]
+    if flagged:
+        lines += ["| GPU | state | regime | R | share | slow cheater runs | slow honest runs | median | p95 |",
+                  "|---|---|---|---:|---:|---:|---:|---:|---:|"]
+        for row, item in flagged:
+            lines.append(f"| {row['gpu_model']} {row['gpu_uuid'][-8:]} | {row['state_kind']} | {row['regime']} "
+                         f"| {row['mask_rounds']} | {pct(item['share'])} | {100 * item['slow_fraction']:.0f}% "
+                         f"| {100 * item['paired_honest_slow_fraction']:.0f}% | {item['median_ms']:.2f} ms "
+                         f"| {item['p95_ms']:.2f} ms |")
+    else:
+        lines.append("None found.")
     lines.append("")
     return lines
 
