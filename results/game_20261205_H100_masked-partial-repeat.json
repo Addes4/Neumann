@@ -1,0 +1,856 @@
+{
+ "what": "Decision model over measured memory-challenge results: when cheating does not pay, and its cost",
+ "model": "per measured point (GPU, state, chains C, chain length L, mask rounds R) and timing uncertainty u:\n\n  deadline       D = honest edge + u (compute time). honest edge = report.honest_edge (p99 when n >= 100). The verifier\n                 must add u for the honest prover's sake, so the honest late rate stays at its rate at the edge (~1%),\n                 while the cheater can use all of u.\n  miss rate      q = share of an attack's timed runs slower than D, from the raw per-challenge samples in the results\n                 file (fallback: a CDF interpolated through the stored quantiles, labelled). Statistics favour the cheater:\n                 the cheat's miss rate is its one-sided lower confidence bound, the honest late rate its upper bound.\n  the cheater    keeps the attack's GPU memory freed. On each challenge it sends the correct answer if ready by D\n                 (indistinguishable from honest: audits recompute the same y). On a miss it either\n                   (late)  sends the correct answer late. Only timing can see it: late rate q vs honest late rate q_h.\n                           The verifier's test flags after n* challenges (one-sided binomial test, normal approximation,\n                           false-alarm rate per test, power). Deterred if the gain over n* challenges <= penalty.\n                   (guess) sends a guess on time. A wrong 64-bit answer is caught when that challenge is audited\n                           (prob. p each). Caught per challenge with prob p*q; deterred if gain / (p*q) <= penalty,\n                           i.e. p >= p_need = rho*f/q, with rho = gain per challenge / penalty.\n                 An attack pays unless both paths are deterred. q = 0 means invisible: it pays at any positive gain.\n                 Always guessing (no state at all, f = 1, q = 1) is included as an attack in every point.\n  gain           proportional to the memory freed: gain per challenge = f * (gain/penalty ratio per day) / challenges per\n                 day, as a fraction of the penalty.\n  u*             smallest u at which some tested attack pays; below it no tested attack does. Exact: the payoff only\n                 changes where D crosses a sample, so every crossing is evaluated.\n  costs          prover: share of GPU time answering challenges (N x honest median). Verifier: audits per day at the\n                 audit rate needed to deter every guessing path. Masked state: does mask generation keep up with\n                 memory bandwidth (mask_vs_hbm >= 1, as in report.mask_windows).",
+ "caveat": "Measured attacks give upper bounds on the best attack's cost, not guarantees: a better cheater may be faster. Verdicts hold for the attacks we tested, under these assumptions.",
+ "assumptions": {
+  "challenges_per_day": {
+   "value": 1440,
+   "meaning": "random challenges the verifier sends each prover GPU per day"
+  },
+  "gain_penalty_ratio": {
+   "value": 0.01,
+   "meaning": "value to the cheater of freeing ALL of the state's GPU memory for one day, divided by the penalty when caught (gain is assumed proportional to the share of memory freed)"
+  },
+  "max_audit_rate": {
+   "value": 0.01,
+   "meaning": "largest share of answers the verifier is willing to recompute"
+  },
+  "false_alarm_rate": {
+   "value": 0.001,
+   "meaning": "probability that the timing test flags an honest prover, per test"
+  },
+  "detection_power": {
+   "value": 0.9,
+   "meaning": "probability that the timing test flags a late cheater within n* challenges"
+  },
+  "confidence": {
+   "value": 0.95,
+   "meaning": "one-sided confidence for the cheater-favourable bounds on miss and late rates"
+  },
+  "headline_mask_rounds": {
+   "value": 1,
+   "meaning": "mask rounds R used for the masked headline"
+  },
+  "u_report_ms": {
+   "value": [
+    0.0,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+   ],
+   "meaning": "timing uncertainties tabulated per point (u* is computed exactly, not on this grid)"
+  }
+ },
+ "runs": [
+  {
+   "run_id": "20261205_H100_masked-partial-repeat",
+   "gpu": "NVIDIA H100 80GB HBM3",
+   "blocked": false,
+   "source": "results/20261205_H100_masked-partial-repeat.json",
+   "hardware_assumption": "assumes prover hardware = NVIDIA H100 80GB HBM3",
+   "sharded_note": "sharded run: the honest edge and each attack's samples come from different physical GPUs of the same model (see report analysis.honest_drift)",
+   "points": [
+    {
+     "state_kind": "kv",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.582814,
+     "honest_edge_ms": 2.6318384100000003,
+     "honest_edge_stat": "p99",
+     "honest_runs": 400,
+     "honest_late_at_edge": 4,
+     "honest_late_rate_upper": 0.022736693591129786,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.999@host0.001/s1",
+      "partial_offload@0.999@host0.001/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.6318384100000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.68183841,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.7318384100000004,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.8818384100000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.1318384100000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.6318384100000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 4.08880759,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+     "cost": {
+      "prover_gpu_time_share": 4.30469e-05,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.019725589999999738,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13159192050000001
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "kv",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.228017,
+     "honest_edge_ms": 0.23691034,
+     "honest_edge_stat": "p99",
+     "honest_runs": 400,
+     "honest_late_at_edge": 4,
+     "honest_late_rate_upper": 0.022736693591129786,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.999@host0.001/s1",
+      "partial_offload@0.999@host0.001/s32",
+      "partial_offload@0.999@host0.001/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.006266660000000007,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.999@host0.001/s4",
+      "path": "late",
+      "freed_fraction": 0.0009999956403459822,
+      "gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.23691034,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.28691034,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.33691034,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.48691034,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "late",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.73691034,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s32",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.23691034,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s32",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.006266660000000007,
+       "max_freed_fraction": 0.0009999956403459822,
+       "by": "partial_offload@0.999@host0.001/s4"
+      },
+      {
+       "u_ms": 0.028135660000000007,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.14624166,
+       "max_freed_fraction": 0.010000001816522507,
+       "by": "partial_offload@0.99@host0.01/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f",
+     "cost": {
+      "prover_gpu_time_share": 3.800283333333333e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.2801700000000002e-06,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.006266660000000007,
+      "gain/penalty x100": 0.006266660000000007,
+      "gain/penalty x0.1": 0.006266660000000007,
+      "max audit rate x0.1": 0.006266660000000007,
+      "false alarm rate x0.001": 0.006266660000000007,
+      "confidence 0.5 (near point estimates)": 0.013773660000000021,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.005578856999999993
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 270336,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "bandwidth",
+     "honest_median_ms": 2.6004294999999997,
+     "honest_edge_ms": 2.6774342300000002,
+     "honest_edge_stat": "p99",
+     "honest_runs": 400,
+     "honest_late_at_edge": 4,
+     "honest_late_rate_upper": 0.022736693591129786,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.999@host0.001/s1",
+      "partial_offload@0.999@host0.001/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.0,
+     "cheating_pays_at_zero_uncertainty": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 2.6774342300000002,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "late",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 2.72743423,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 2.7774342300000003,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 2.9274342300000002,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 3.1774342300000002,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 3.6774342300000002,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 4.56586977,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+     "cost": {
+      "prover_gpu_time_share": 4.3340491666666664e-05,
+      "audit_rate_needed_at_u0": null,
+      "audits_per_day_at_u0": null,
+      "verifier_gpu_s_per_day_at_u0": null,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.0011647699999999261,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13387171150000002
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    },
+    {
+     "state_kind": "weights",
+     "chains": 8448,
+     "chain_length": 256,
+     "mask_rounds": 1,
+     "regime": "latency",
+     "honest_median_ms": 0.2269185,
+     "honest_edge_ms": 0.24193261,
+     "honest_edge_stat": "p99",
+     "honest_runs": 400,
+     "honest_late_at_edge": 4,
+     "honest_late_rate_upper": 0.022736693591129786,
+     "timing_source": "samples",
+     "attacks_tested": [
+      "partial_offload@0.999@host0.001/s1",
+      "partial_offload@0.999@host0.001/s32",
+      "partial_offload@0.999@host0.001/s4",
+      "partial_offload@0.99@host0.01/s1",
+      "partial_offload@0.99@host0.01/s32",
+      "partial_offload@0.99@host0.01/s4"
+     ],
+     "attack_timing_sources": [
+      "samples"
+     ],
+     "partial_attacks_tested": true,
+     "u_star_ms": 0.00170439,
+     "cheating_pays_at_zero_uncertainty": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.999@host0.001/s4",
+      "path": "late",
+      "freed_fraction": 0.000999999932769724,
+      "gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd"
+     },
+     "at_u": [
+      {
+       "u_ms": 0.0,
+       "deadline_ms": 0.24193261,
+       "cheating_pays": false,
+       "max_freed_fraction": 0.0,
+       "by": null,
+       "path": null,
+       "by_gpu_uuid": null,
+       "paying_attacks": [],
+       "audit_rate_needed": 6.944444444444445e-06
+      },
+      {
+       "u_ms": 0.05,
+       "deadline_ms": 0.29193261,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.1,
+       "deadline_ms": 0.34193260999999997,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.25,
+       "deadline_ms": 0.49193261,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 0.5,
+       "deadline_ms": 0.74193261,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s32",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      },
+      {
+       "u_ms": 1.0,
+       "deadline_ms": 1.24193261,
+       "cheating_pays": true,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s1",
+       "path": "invisible",
+       "by_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+       "paying_attacks": [
+        "partial_offload@0.999@host0.001/s1",
+        "partial_offload@0.999@host0.001/s32",
+        "partial_offload@0.999@host0.001/s4",
+        "partial_offload@0.99@host0.01/s1",
+        "partial_offload@0.99@host0.01/s32",
+        "partial_offload@0.99@host0.01/s4"
+       ],
+       "audit_rate_needed": null
+      }
+     ],
+     "curve": [
+      {
+       "u_ms": 0.0,
+       "max_freed_fraction": 0.0,
+       "by": null
+      },
+      {
+       "u_ms": 0.00170439,
+       "max_freed_fraction": 0.000999999932769724,
+       "by": "partial_offload@0.999@host0.001/s4"
+      },
+      {
+       "u_ms": 0.022088390000000013,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s4"
+      },
+      {
+       "u_ms": 0.11530239000000003,
+       "max_freed_fraction": 0.00999999932769724,
+       "by": "partial_offload@0.99@host0.01/s1"
+      }
+     ],
+     "honest_gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd",
+     "cost": {
+      "prover_gpu_time_share": 3.781975e-06,
+      "audit_rate_needed_at_u0": 6.944444444444445e-06,
+      "audits_per_day_at_u0": 0.01,
+      "verifier_gpu_s_per_day_at_u0": 2.269185e-06,
+      "mask_vs_hbm": null,
+      "mask_keeps_up": null
+     },
+     "masked_offload": "measured",
+     "sensitivity": {
+      "gain/penalty x10": 0.00170439,
+      "gain/penalty x100": 0.00170439,
+      "gain/penalty x0.1": 0.00170439,
+      "max audit rate x0.1": 0.00170439,
+      "false alarm rate x0.001": 0.00170439,
+      "confidence 0.5 (near point estimates)": 0.008982390000000007,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.0103922405
+     },
+     "fragile": null,
+     "partial_attack_coverage_note": null
+    }
+   ],
+   "headline": [
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.006266660000000007,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.999@host0.001/s4",
+      "path": "late",
+      "freed_fraction": 0.0009999956403459822,
+      "gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.010000001816522507,
+     "prover_gpu_time_share": 3.800283333333333e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.006266660000000007,
+      "gain/penalty x100": 0.006266660000000007,
+      "gain/penalty x0.1": 0.006266660000000007,
+      "max audit rate x0.1": 0.006266660000000007,
+      "false alarm rate x0.001": 0.006266660000000007,
+      "confidence 0.5 (near point estimates)": 0.013773660000000021,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.005578856999999993
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "kv",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.0,
+     "pays_at_zero": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.010000001816522507,
+      "gpu_uuid": "GPU-5f80a743-c88b-fa09-9a7e-010eed81c17f"
+     },
+     "freed_at_zero": 0.010000001816522507,
+     "freed_by_at_zero": "partial_offload@0.99@host0.01/s4",
+     "freed_at_rtt": 0.010000001816522507,
+     "prover_gpu_time_share": 4.30469e-05,
+     "audits_per_day_at_u0": null,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.019725589999999738,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13159192050000001
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "latency",
+     "chains": 8448,
+     "chain_length": 256,
+     "u_star_ms": 0.00170439,
+     "pays_at_zero": false,
+     "first_paying_attack": {
+      "by": "partial_offload@0.999@host0.001/s4",
+      "path": "late",
+      "freed_fraction": 0.000999999932769724,
+      "gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd"
+     },
+     "freed_at_zero": 0.0,
+     "freed_by_at_zero": null,
+     "freed_at_rtt": 0.00999999932769724,
+     "prover_gpu_time_share": 3.781975e-06,
+     "audits_per_day_at_u0": 0.01,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.00170439,
+      "gain/penalty x100": 0.00170439,
+      "gain/penalty x0.1": 0.00170439,
+      "max audit rate x0.1": 0.00170439,
+      "false alarm rate x0.001": 0.00170439,
+      "confidence 0.5 (near point estimates)": 0.008982390000000007,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.0103922405
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    },
+    {
+     "gpu": "NVIDIA H100 80GB HBM3",
+     "state_kind": "weights",
+     "setting": "mask R=1",
+     "regime": "bandwidth",
+     "chains": 270336,
+     "chain_length": 256,
+     "u_star_ms": 0.0,
+     "pays_at_zero": true,
+     "first_paying_attack": {
+      "by": "partial_offload@0.99@host0.01/s4",
+      "path": "late",
+      "freed_fraction": 0.00999999932769724,
+      "gpu_uuid": "GPU-dd28a314-4590-dd56-11e5-c86206c2c2dd"
+     },
+     "freed_at_zero": 0.00999999932769724,
+     "freed_by_at_zero": "partial_offload@0.99@host0.01/s4",
+     "freed_at_rtt": 0.00999999932769724,
+     "prover_gpu_time_share": 4.3340491666666664e-05,
+     "audits_per_day_at_u0": null,
+     "mask_vs_hbm": null,
+     "mask_keeps_up": null,
+     "u_star_sensitivity": {
+      "gain/penalty x10": 0.0,
+      "gain/penalty x100": 0.0,
+      "gain/penalty x0.1": 0.0,
+      "max audit rate x0.1": 0.0,
+      "false alarm rate x0.001": 0.0,
+      "confidence 0.5 (near point estimates)": 0.0011647699999999261,
+      "u* - 5% of honest edge (illustrative drift screen, docs/DRIFT_REVIEW.md; negative = pays at u = 0)": -0.13387171150000002
+     },
+     "fragile": null,
+     "masked_offload": "measured"
+    }
+   ],
+   "verdicts": [
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 6 \u00b5s; at and above it partial_offload@0.999@host0.001/s4 frees 0.1% (path: late). Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, KV cache, mask R=1, bandwidth regime (C=270336, L=256): cheating pays even with exact timing: partial_offload@0.99@host0.01/s4 frees 1% of the state's GPU memory undetected. Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, latency regime (C=8448, L=256): no tested attack pays while timing uncertainty < 2 \u00b5s; at and above it partial_offload@0.999@host0.001/s4 frees 0.1% (path: late). Mask throughput was not measured. For the attacks we tested, under the stated assumptions.",
+    "NVIDIA H100 80GB HBM3, weights, mask R=1, bandwidth regime (C=270336, L=256): cheating pays even with exact timing: partial_offload@0.99@host0.01/s4 frees 1% of the state's GPU memory undetected. Mask throughput was not measured. For the attacks we tested, under the stated assumptions."
+   ]
+  }
+ ],
+ "summary": [
+  "Timing decides, not economics: u* (L = 256) does not change at all when the economic inputs of the old decision model move 0.1x\u2013100x.",
+  "u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.",
+  "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 2\u20136 \u00b5s.",
+  "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 pays even with perfect timing (1% freed undetected).",
+  "Partial offload of masked state: MEASURED, and included in the masked u* above.",
+  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
+ ]
+}

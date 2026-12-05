@@ -602,15 +602,28 @@ def document(runs, a, summary_lines=None):
 
 
 def discover(folder="results"):
-    """Default inputs: the T4 headline (latest.json), the newest full H100 run, and any results file that holds a
-    partial offload of masked state (the measurement that settles the masked claim), newest first."""
+    """Default inputs: the newest full (sharded) T4 and H100 runs, and any results file that holds a partial offload
+    of masked state (the measurement that settles the masked claim), newest first. Picked by file name, so it does
+    not matter which run results/latest.json points at; latest.json is used only if no full run is found."""
     folder = Path(folder)
     files = [p for p in folder.glob("*.json") if not p.name.startswith("game_") and p.name != "latest.json"]
     files.sort(key=lambda p: p.name, reverse=True)
-    out = [folder / "latest.json"] if (folder / "latest.json").exists() else []
-    h100 = [p for p in files if "H100" in p.name and "quick" not in p.name]
-    out += h100[:1]
+    def whole_sweep(p):  # a complete sweep of every shard, not a repair or a restricted (--only) re-run
+        try:
+            res = json.loads(p.read_text())
+        except (OSError, ValueError):
+            return False
+        manifest = res.get("sweep_manifest") or {}
+        return bool(res.get("sharded", {}).get("complete")) and manifest.get("only") == "" and not res.get("quick")
+
+    full = [p for p in files if "_sharded" in p.name and "quick" not in p.name]
+    out = [pick for gpu in ("Tesla-T4", "H100")
+           for pick in [next((p for p in full if gpu in p.name and whole_sweep(p)), None)] if pick]
+    if not out and (folder / "latest.json").exists():
+        out = [folder / "latest.json"]
     for p in files:
+        if p in out:
+            continue
         try:
             res = json.loads(p.read_text())
         except (OSError, ValueError):

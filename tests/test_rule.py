@@ -57,7 +57,7 @@ def test_accusation_threshold_meets_the_false_accusation_target():
 
 @pytest.fixture(scope="module")
 def real():
-    files = [ROOT / "results/latest.json", ROOT / "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json"]
+    files = [ROOT / "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json", ROOT / "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json"]
     if not all(f.exists() for f in files):
         pytest.skip("results files missing")
     results = [json.loads(f.read_text()) for f in files]

@@ -165,9 +165,9 @@ def test_cli_writes_outputs_and_leaves_inputs_untouched(tmp_path):
 
 @pytest.fixture(scope="module")
 def t4():
-    path = ROOT / "results" / "latest.json"
+    path = ROOT / "results" / "20261205T022901106322Z_Tesla-T4_t4_sharded14.json"  # the T4 headline sweep (latest.json now points at H100)
     if not path.exists():
-        pytest.skip("no results/latest.json")
+        pytest.skip("no T4 headline results file")
     res = json.loads(path.read_text())
     run = game.analyse(res)
     run["verdicts"] = game.verdicts(run)
@@ -243,3 +243,23 @@ def test_fill_readme_also_fills_the_masked_paragraph(tmp_path):
     game.fill_readme(p, ["x"], "new masked")
     text = p.read_text()
     assert "old" not in text and "new masked" in text and "mid" in text and text.endswith("end\n")
+
+
+def test_discover_picks_whole_sweeps_regardless_of_latest(tmp_path):
+    """Newest complete T4 and H100 sweeps, not repairs, quick runs or targeted files that sort ahead by name."""
+    from neumann import game
+
+    def write(name, records=(), complete=True, only="", quick=False):
+        (tmp_path / name).write_text(json.dumps(dict(records=list(records), quick=quick, sharded=dict(complete=complete),
+                                                     sweep_manifest=dict(only=only))))
+
+    write("20261205T0229Z_Tesla-T4_t4_sharded14.json")
+    write("20261205T1042Z_Tesla-T4_t4_sharded2.json", only="kv-cpu,weights-cpu")
+    write("20261205T0228Z_H100-80GB-HBM3_h100_sharded14.json")
+    write("20261205T0300Z_H100-80GB-HBM3_h100_quick_sharded12.json", quick=True)
+    write("20261205_H100_masked-partial-small-shares.json",
+          records=[dict(method=game.INFERRED, mask_rounds=1)], complete=False, only=None)
+    (tmp_path / "latest.json").write_text((tmp_path / "20261205T0228Z_H100-80GB-HBM3_h100_sharded14.json").read_text())
+    names = [p.name for p in game.discover(tmp_path)]
+    assert names == ["20261205T0229Z_Tesla-T4_t4_sharded14.json", "20261205T0228Z_H100-80GB-HBM3_h100_sharded14.json",
+                     "20261205_H100_masked-partial-small-shares.json"]
