@@ -215,13 +215,23 @@ def build_report(paths):
             else:
                 largest.append("none tested")
         summary.append(f"| {run_label} | {state} | {rounds} | {regime} | {' | '.join(largest)} |")
-    lines += ["", "## Largest measured host share meeting each deadline", "",
+    point_start = lines.index("## Per-point results")
+    point_lines = lines[point_start:]
+    method_start = lines.index("## Method and interpretation")
+    method_lines = lines[method_start:point_start]
+    lines = lines[:method_start]
+    lines += ["## Largest measured host share meeting each deadline", "",
+              "D is the fastest measured all-GPU p99 at that state, regime and mask round. "
+              "A share qualifies when its best tested layout has attack p95 ≤ the stated deadline.", "",
               "| run | state | R | regime | D | D+0.05 ms | D+0.5 ms |",
               "|---|---|---:|---|---:|---:|---:|", *summary, "",
               "“Largest measured” is limited to this grid, not an interpolated boundary or a claim "
               "that every smaller share passes. Raw-response audits pass: complete requested grid, "
               "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "
               "shares and independently recomputed timing percentiles.", ""]
+    lines += method_lines
+    lines += point_lines
+    lines.append("")
     lines += ["## Provenance and reproduction", ""]
     for result in results:
         env = result["env"]
