@@ -1,9 +1,10 @@
 import copy
+import json
 
 import pytest
 
 from neumann.bench import stats
-from neumann.redteam_report import validate
+from neumann.redteam_report import render, validate
 
 
 def saved_result():
@@ -47,3 +48,38 @@ def test_saved_audit_rejects_changes(error):
         result["run_status"] = "running"
     with pytest.raises(AssertionError):
         validate(result)
+
+
+def test_report_uses_pre_attack_deadline_and_separates_quantiles(tmp_path):
+    result = saved_result()
+    result.update(quick=False, env=dict(gpu="test", git_commit="test", gpu_uuid="test"))
+    record = result["records"][0]
+    record.update(
+        variant="test", stride=4, chains=33, chain_length=17, mask_rounds=1,
+        gpu_mem_freed_fraction=0.25,
+    )
+    honest = copy.deepcopy(record)
+    honest.update(
+        method="honest", gpu_mem_resident_bytes=128, gpu_mem_freed_bytes=0,
+        gpu_mem_freed_fraction=0.0, honest_fraction=None,
+    )
+    del honest["raw_prefix_bytes"]
+    del honest["compressed_suffix_bytes"]
+    honest["samples"] = [
+        dict(nonce=f"{index:016x}", answer="0000000000000003", response_ms=1.8)
+        for index in range(100, 200)
+    ]
+    honest["timing_ms"] = stats([1.8] * 100)
+    after = copy.deepcopy(honest)
+    after["baseline_phase"] = "post"
+    after["samples"] = [
+        dict(nonce=f"{index:016x}", answer="0000000000000003", response_ms=0.1)
+        for index in range(200, 300)
+    ]
+    after["timing_ms"] = stats([0.1] * 100)
+    result["records"] += [honest, after]
+    path = tmp_path / "saved.json"
+    path.write_text(json.dumps(result))
+    markdown = render(path)
+    assert "| 1.800000 | yes | no | 1/2 |" in markdown
+    assert "Post-attack honest checks" in markdown

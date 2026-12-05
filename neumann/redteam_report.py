@@ -9,6 +9,23 @@ from .bench import stats
 
 def validate(result):
     assert result["run_status"] == "completed"
+    if "config" in result:
+        config = result["config"]
+        state_count = len(config["states"].split(","))
+        round_count = len(config["rounds"].split(","))
+        chain_count = len(config["chains"].split(","))
+        fraction_count = len(config["fractions"].split(","))
+        honest_count = len(config.get("honest_strides", "1,4,8").split(","))
+        attack_count = len(config["strides"].split(","))
+        if result["env"]["backend"] == "cpu":
+            honest_count = 1
+            attack_count = config["strides"].split(",").count("1")
+        point_count = honest_count + fraction_count * attack_count
+        if config.get("controls"):
+            point_count += 1
+        if config.get("post_baseline"):
+            point_count += 1
+        assert len(result["records"]) == state_count * round_count * chain_count * point_count
     for record in result["records"]:
         assert record["y_matches_honest"]
         samples = record["samples"]
@@ -89,9 +106,23 @@ def render(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", nargs="+", type=Path)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--full-only", action="store_true")
     args = parser.parse_args()
+    sections = []
     for path in args.paths:
-        print(render(path))
+        if args.full_only and json.loads(path.read_text())["quick"]:
+            continue
+        sections.append(render(path))
+    output = "\n".join(sections)
+    if args.out:
+        args.out.write_text(
+            "# Saved redteam measurements\n\n"
+            "Generated with `python -m neumann.redteam_report`; numbers are audited against raw samples.\n\n"
+            + output
+        )
+    else:
+        print(output)
 
 
 if __name__ == "__main__":

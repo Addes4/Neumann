@@ -32,7 +32,7 @@ Its post-attack honest p99 is **2.642444 ms**, illustrating that honest tail dri
 these tiny p5 margins; the post-attack check is diagnostic and is **not** used to relax D.
 Source: [`20261205T113607_54cf97c1_redteam.json`](../results/20261205T113607_54cf97c1_redteam.json).
 
-Started 2026-12-05 11:19 Europe/Stockholm. Initial H100 quick validation passed; full-size measurements in progress.
+Started 2026-12-05 11:19 Europe/Stockholm. H100 testing is complete.
 This branch does not publish `results/latest.json` or change the README headline.
 Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.
 
@@ -40,10 +40,10 @@ Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.
 
 | Idea | Why it might work / limitation | Decision |
 |---|---|---|
-| Masked partial compression | Keep a pre-masked raw prefix, compress only the raw tail and regenerate that tail's mask on demand. Unlike partial offload, misses stay in HBM. Existing partial compression lacks the cooperative fetch path. Count prefix, compressed tail, codebooks and exceptions. | Build first. |
-| Eight-lane cooperative decode | Each lane decodes four bf16 values rather than eight; fewer live values and shorter per-lane decoder dependencies may offset extra shuffles and threads. Honest must get the same layout. | Build. |
-| CPU/GPU masked hybrid | Independent chains can run over already-masked host bytes while GPU decodes compressed raw bytes. The existing masked suite does not tune this hybrid. Host CPU is free under the rules, but H100 may leave little useful CPU share. | Candidate after kernel validation. |
-| Pre-mask sign/mantissa payload | Store sign/mantissa already masked and regenerate only exponent-mask bits while decoding. Still needs each mask word, so likely saves XOR/repacking but not mask arithmetic. | Defer pending stronger candidates. |
+| Masked partial compression | Keep a pre-masked raw prefix, compress only the raw tail and regenerate that tail's mask on demand. Unlike partial offload, misses stay in HBM. Existing partial compression lacks the cooperative fetch path. Count prefix, compressed tail, codebooks and exceptions. | Built; small p5 crossings reproduced, p95 misses. |
+| Eight-lane cooperative decode | Each lane decodes four bf16 values rather than eight; fewer live values and shorter per-lane decoder dependencies may offset extra shuffles and threads. Honest must get the same layout. | Built; faster full-compression latency attack, still misses. |
+| CPU/GPU masked hybrid | Independent chains can run over already-masked host bytes while GPU decodes compressed raw bytes. The existing masked suite does not tune this hybrid. Host CPU is free under the rules, but H100 may leave little useful CPU share. | Not built; prioritized independent confirmation of the measured boundary crossings. |
+| Pre-mask sign/mantissa payload | Store sign/mantissa already masked and regenerate only exponent-mask bits while decoding. Still needs each mask word, so likely saves XOR/repacking but not mask arithmetic. | Not built; limited expected benefit, unmeasured. |
 | Cache decoded lines on demand | A challenge-local GPU cache can avoid repeat decoding, but random reads over a state much larger than L2 have low reuse; tags, atomics and cache storage reduce savings. A cache may not retain nonce-specific answers. | Defer. |
 | Omit a tiny region and guess it is untouched | Could probabilistically pass with missing bytes, but does not always return bit-exact y, contrary to this task's correctness requirement. | Reject as a valid attack; note threat-model issue below. |
 | Algebraically shortcut the hash / cancel chains | Chain seeds depend on an unknown nonce and every fetched word enters an invertible nonlinear finalizer; no exact shortcut found. XOR output alone does not permit skipping chains with known answers. | No implementation. |
@@ -65,27 +65,71 @@ always-bit-exact rule excludes the probabilistic omission attack, not its releva
 
 ## Measurements
 
-CPU validation: `python -m pytest -q tests/` passed (262 passed, 29 GPU-only skips);
-the CPU quick end-to-end benchmark also passed honest/reference and bulk-decode checks.
-The nine new CPU tests cover unmasked and masked suffixes, including nonzero global offsets.
-H100 quick validation passed, with per-nonce answer comparisons for every candidate and honest layout.
-Saved file: `results/20261205T112215_redteam.json`. Targeted full-size measurements are running.
-Quick measurements are validation only, not headline evidence.
+All following headline measurements use the full H100 profile and the same source-state hashes
+as the selected historical H100 run. All answers matched. Each row below has 200 attack samples.
+**BW:** C=270336, L=256. **Latency:** C=8448, L=1024. All times are milliseconds.
 
-The eight-lane layout did not improve bandwidth-regime performance in the quick run. It did improve
-compressed latency-regime reads, but remained slower than honest. The full-size run retains both layouts
-to test that observation rather than extrapolating from a truncated state.
+| attack / source | state | R | regime | freed MiB | median | p5 | p95 | honest D | p5 beats D? | p95 fits D? |
+|---|---|---|---|---|---|---|---|---|---|---|
+| partial compression, 4 lanes / A | KV | 1 | BW | 1.9846 | 2.567760 | 2.561124 | 2.576017 | 2.564727 | yes | no |
+| partial compression, 4 lanes / B | weights | 1 | BW | 7.0124 | 2.605444 | 2.598603 | 2.613911 | 2.604728 | yes | no |
+| full compression, 8 lanes / C | KV | 1 | latency | 975.9385 | 1.320005 | 1.313430 | 1.331647 | 0.833763 | no | no |
+| full compression, 8 lanes / D | weights | 1 | latency | 3567.1873 | 1.296954 | 1.291647 | 1.304123 | 0.833728 | no | no |
+| full compression, 8 lanes / C | KV | 0 | latency | 975.9385 | 1.210197 | 1.203168 | 1.219252 | 0.836838 | no | no |
+| full compression, 8 lanes / D | weights | 0 | latency | 3567.1873 | 1.192564 | 1.187354 | 1.199472 | 0.833083 | no | no |
 
-A refinement keeps the infrequent suffix decoder in a non-inlined device function, aiming to reduce
-the register pressure of the common raw-read path. It changes neither the representation nor accounting;
-it passed GPU correctness but was slower in quick timing, so it is **not promoted to full-size runs**.
-The saved kernel metadata explains why the intended register-pressure reduction did not happen:
-the cold-path kernel uses more registers than the inline partial reader.
-Source: `results/20261205T112535_redteam.json`.
+- A: [`20261205T114117_ec713c14_redteam.json`](../results/20261205T114117_ec713c14_redteam.json).
+  Third independent KV device; this point has 51/200 on-time samples. Both partial rows retain
+  99.8% of lines raw, so these are **small deficits**, not full-state evasion.
+- B: [`20261205T113607_54cf97c1_redteam.json`](../results/20261205T113607_54cf97c1_redteam.json).
+- C: [`20261205T113607_f5338b4b_redteam.json`](../results/20261205T113607_f5338b4b_redteam.json).
+- D: [`20261205T114117_4bf5978f_redteam.json`](../results/20261205T114117_4bf5978f_redteam.json).
 
-The same cooperative-decoder idea is also being refined to 16 and 32 lanes, each doing less
-decode work. This is a layout search within the existing candidate, not another attack family;
-every new width gets an honest counterpart and independent NumPy GPU tests.
+The final KV repeat again reproduces the p5 crossing, while its post-attack honest p99 is
+2.570100 ms: even that later tail remains below the attack's p95 at the tabled point.
+The eight-lane full attack is genuinely stronger in latency, not just faster than our own wrapper:
+the existing unmasked four-lane attack's p5 is 1.303554 ms in C and 1.264458 ms in D.
+But it remains too slow for the zero-uncertainty deadline. Full-compression eight-lane bandwidth
+runs were slower, not promoted as an improvement; their saved rows remain in the appendix.
+
+**Failed refinements, quick validation only.** The non-inlined cold suffix decoder was intended to
+reduce hot-path register pressure, but measured register use increased instead. Wider cooperative
+groups reduce per-lane decode work but add more hash/shuffle work; this tradeoff lost in measurement.
+All passed GPU correctness. None was promoted to a full-size performance run.
+
+| refinement / saved quick run | R | regime | freed MiB | median ms | p5 ms | honest p95 ms | beats D? |
+|---|---|---|---|---|---|---|---|
+| cold decoder, 99.9% raw / `20261205T112535` | 1 | BW, L=256 | 0.1261 | 2.510328 | 2.499049 | 2.425895 | no |
+| 16 lanes, full compressed / `20261205T113913_8d9e9c0d` | 1 | latency, L=1024 | 123.9922 | 1.679256 | 1.672764 | 0.828095 | no |
+| 32 lanes, full compressed / same run | 1 | latency, L=1024 | 123.9922 | 3.206966 | 3.201159 | 0.828095 | no |
+
+Quick files: [cold](../results/20261205T112535_redteam.json),
+[wide](../results/20261205T113913_8d9e9c0d_redteam.json). Quick timings do not establish
+full-size performance. The [generated full-size tables](REDTEAM_RESULTS.md) retain every measured
+point, including failures, controls, smaller deficits, sample on-time counts and post-attack baselines.
+
+### Validation and experiment integrity
+
+- Final local suite: **271 passed, 30 skipped**. CPU end-to-end KV and weights benchmarks passed
+  independent NumPy agreement and bulk decode checks.
+- Final required-GPU H100 suite: **590 passed, 21 skipped**; its output is retained inside A's
+  `gpu_validation` field. It includes the original GPU regression tests for both line sizes and
+  new independent NumPy checks for every cooperative width, exceptions and global suffix masks.
+- Saved-result audits reconstruct all quantiles, check nonces/paired answers, verify memory arithmetic
+  and verify the expected point count. Every full-size state's SHA-256 matches the historical H100 source.
+- Early simultaneous quick jobs exposed a second-resolution filename collision in the isolated runner.
+  The full runs were preserved, the long-chain quick file was renamed before the next download, and
+  one weights quick JSON was overwritten locally; its log still records validation. No headline claim
+  uses that missing artifact. Subsequent groups use unique random suffixes. Main-harness results and
+  `results/latest.json` were never involved.
+- No original lines in `kernels.cu`, `methods.py`, `bench.py` or `modal_app.py` were changed.
+  Shared-file additions occupy one marked `=== redteam ===` block at each file's end;
+  `bench.py` was not edited. No plain masked partial offload was duplicated.
+
+**Conclusion:** report the measured small-deficit p5 overlaps, but do not sell them as a reliable
+large-memory attack. The stronger full-state decoder narrows the observed gap; it does not close it.
+The defensible claim needs an explicit memory-deficit threshold and acceptance-probability target,
+not “every memory-freeing prover always misses.”
 
 ## How measurements are made
 
