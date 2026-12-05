@@ -265,7 +265,7 @@ def build():
         number += 1
     spot = game_line("Above that, chain spot checks")
     if spot:
-        lines.append(f"{number}. **Above that slice, spot checks give proof.** "
+        lines.append(f"{number}. **Above the hideable slice, spot checks give proof.** "
                      + spot.replace("Above that, chain", "Chain", 1))
         number += 1
     lines.append(f"{number}. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and "

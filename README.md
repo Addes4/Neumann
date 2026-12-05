@@ -7,7 +7,7 @@ Team Neumann · Norrsken Fixathon 2026 · AI Safety Track 1 (VCF). Deck: https:/
 If countries limit AI, someone must check what GPUs hold without entering the datacentre. VCF's memory challenge is
 the leading idea, and we attacked it on real GPUs.
 
-<!-- START:HERE (numbers match the deck; tests/test_start_here.py checks each against the saved results) -->
+<!-- START:HERE (tests/test_start_here.py checks each number against the saved results) -->
 | Attack | What we found | Report |
 |---|---|---|
 | **Compression** | Caught: frees 24% but answers 1.5× too slowly (H100, large challenges). | [H100 results](docs/H100.md) |
@@ -61,7 +61,7 @@ All numbers below are generated from saved result files by `python -m scripts.ke
    - Own mask per GPU at D_int + 0.5 ms: bandwidth H100 8.4%, H200 10.9%; latency H100 whole state, H200 whole state.
    - Slower mask, R = 4, own mask per GPU, bandwidth regime: H100 0.2% at D_int + 0.05 ms, H100 1.8% at D_int + 0.5 ms; reading and unmasking the state then runs at 60% of memory bandwidth.
    - Slower mask, R = 16, own mask per GPU, bandwidth regime: H100 0.0% at D_int + 0.05 ms, H100 0.5% at D_int + 0.5 ms; reading and unmasking the state then runs at 17% of memory bandwidth.
-6. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
+6. **Above the hideable slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
 7. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 to 5), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
 <!-- /KEY:FINDINGS -->
 
@@ -73,7 +73,7 @@ only for the attacks we tested, under the stated assumptions.
 - **The challenge works against wholesale cheating.** Offloading or compressing the whole state cannot meet a deadline
   set just above the honest prover's tail.
 - **Masking closes the compression route.** Masked state does not compress, and the honest prover can afford the mask.
-- **What remains is a small partial offload to host RAM.** Its size is set by the machine's host-to-GPU read path and
+- **On a single GPU, what remains is a small partial offload to host RAM.** Its size is set by the machine's host-to-GPU read path and
   by how much slack the deadline allows, so each machine needs its own measured tolerance; until it has one, use the
   upper end of the range measured for its GPU model, and the verifier must time answers precisely (same datacentre or closer).
 - **A nearby GPU can lend more than host RAM.** Over NVLink a second GPU adds read bandwidth. Under a loose deadline
@@ -845,8 +845,10 @@ under the stated assumptions.
 - **Per-GPU masks, few pairs.** The [per-GPU mask study](docs/peer-remask-report.md) used one 2-GPU container per
   model and regime (H100 and H200, KV state, one-way lending); the slower masks (R = 4, 16) ran on another H100 pair
   in the bandwidth regime only, without a same-pair R = 1 control. B200 and repeat pairs were not measured. In the
-  bandwidth regime every separate-mask case already failed at 1%, the smallest tested share, so the values below 1%
-  are interpolated. The two GPUs are challenged back to back from one host clock (alternating order), not
+  bandwidth regime every both-GPUs-challenged separate-mask case already failed at 1%, the smallest tested share, so
+  the values below 1% are interpolated. We quote D_int, as item 4 does for busy runs. Against the standalone deadline
+  D instead, the H100 bandwidth pair shows no drop (its same-mask case also fails below the smallest tested share,
+  because that pair's standalone honest p99 was low) and H200's separate-mask share is larger; see the report tables. The two GPUs are challenged back to back from one host clock (alternating order), not
   hardware-synchronised. GPU 1's mask seed is GPU 0's seed XOR a constant, which makes its mask a shifted copy of
   GPU 0's; our cheater does not exploit that, but a deployment should derive each GPU's mask from an independent
   key (for example ChaCha8, which keeps up with memory: [crypto mask](docs/crypto-mask-report.md)).
