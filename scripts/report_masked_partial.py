@@ -142,6 +142,24 @@ def build_report(paths):
               "that every smaller share passes. Raw-response audits pass: complete requested grid, "
               "exact answers, retained pairings, fresh timed nonces, source-byte hashes, line-rounded "
               "shares and independently recomputed timing percentiles.", ""]
+    lines += ["## Provenance and reproduction", ""]
+    for result in results:
+        env = result["env"]
+        lines.append(f"- `{result['run_id']}`: {env['gpu']}; GPU UUID `{env.get('gpu_uuid')}`; "
+                     f"code `{env.get('git_commit')}`; quick={result['quick']}.")
+        for state in result["states"]:
+            lines.append(f"  - {state['kind']}: {state['bytes']} bytes; "
+                         f"source SHA-256 `{state['sha256']}`; cache={state.get('state_cache')}.")
+    lines += [
+        "", "Runner: `modal run --detach modal_app.py::masked_partial --args "
+        "'--shares <comma-separated fractions> --mask-rounds <rounds> --runs 100 --honest-runs 200'` "
+        "(run in the shell background; H100, 196608 MiB host memory, 16 CPUs). "
+        "The function has a 15-minute ceiling and the child process a 14-minute ceiling.",
+        "", "Regenerate and audit this report with `python -m scripts.report_masked_partial "
+        "<result files> --out docs/masked-partial-report.md`. "
+        "`results/latest.json` and README headline blocks are not modified. "
+        "No T4 extrapolation, certified acceptance probability, or bound against untested attacks "
+        "is claimed.", ""]
     return "\n".join(lines)
 
 
