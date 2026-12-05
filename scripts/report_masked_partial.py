@@ -132,9 +132,8 @@ def build_report(paths):
     for path, result in zip(paths, results, strict=True):
         lines.append(f"- **{run_labels[result['run_id']]}:** `{path}` "
                      f"(SHA-256 `{hashlib.sha256(path.read_bytes()).hexdigest()}`)")
-    for result in results:
-        for path, checksum in result.get("source_sha256", {}).items():
-            lines.append(f"  - Immutable source `{path}` (SHA-256 `{checksum}`)")
+        for source_path, checksum in result.get("source_sha256", {}).items():
+            lines.append(f"  - Immutable source `{source_path}` (SHA-256 `{checksum}`)")
     lines += [
         "", "## Method and interpretation", "",
         "Targeted H100 measurements, not a full sweep. Native cached Qwen state is split at a line "
@@ -193,7 +192,8 @@ def build_report(paths):
     summary = []
     no_miss_summary = []
     common_masked_shares = {slack: None for slack in (0, 0.05, 0.5)}
-    for key, records in sorted(grouped.items()):
+    ordered_groups = sorted(grouped.items(), key=lambda item: (item[0][:5], run_labels[item[0][5]]))
+    for key, records in ordered_groups:
         state, rounds, regime, chains, length, run_id = key
         run_label = run_labels[run_id]
         baseline = deadline_baseline(records)
