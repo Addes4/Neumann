@@ -171,7 +171,7 @@ def describe_result(result, archive, source):
             f"({new['timing_ms']['n']}) | "
             f"{old['honest_paired_ms']['median']:.3f} / {new['honest_paired_ms']['median']:.3f} | "
             f"{old_edge - honest_edge:.3f} → {new_edge - honest_edge:.3f} | "
-            f"{old_edge - new_edge:.3f} |"
+            f"{old_edge - new_edge:.6f} |"
         )
     rows.extend(["", "Archived all-attack comparison (different physical GPUs; not used for same-GPU shrink):", ""])
     rows.extend([
@@ -194,7 +194,7 @@ def describe_result(result, archive, source):
     if max(shrinks) > 0:
         verdict = (
             f"**Verdict:** The fallback shrinks the observed same-device compression window "
-            f"by up to {max(shrinks):.3f} ms over these points; see each row for the change."
+            f"by up to {max(shrinks):.6f} ms over these points; see each row for the change."
         )
     else:
         verdict = "**Verdict:** The fallback does not shrink the observed same-device compression window at these points."
