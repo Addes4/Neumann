@@ -23,8 +23,8 @@ Historical interrupted runs remain archived, not selected.
 - **kv, latency regime, C = 1280, L = 1024**: honest p99 0.985 ms; fastest full cheat (compress_cooperative/s4, frees 25% of the state's GPU memory) p5 1.439 ms, 1.5x honest. No chain length we measured has a window at 0.5 ms network uncertainty.
 - **weights, bandwidth regime, C = 40960, L = 1024**: honest p99 21.678 ms; fastest full cheat (hybrid_compress_perread, frees 25% of the state's GPU memory) p5 24.491 ms, 1.1x honest. Shortest measured chain with a window at 0.5 ms network uncertainty: L = 1024.
 - **weights, latency regime, C = 1280, L = 1024**: honest p99 0.975 ms; fastest full cheat (compress_cooperative/s4, frees 25% of the state's GPU memory) p5 1.390 ms, 1.4x honest. No chain length we measured has a window at 0.5 ms network uncertainty.
-- Mask window on Tesla T4 (kv, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline
-- Mask window on Tesla T4 (weights, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline
+- Mask window on Tesla T4 (kv, vs strongest_tested_attack): window at R = [1] of tested R = [1, 4, 16, 64]; every tested valid memory-freeing attack must miss its matched deadline
+- Mask window on Tesla T4 (weights, vs strongest_tested_attack): window at R = [1] of tested R = [1, 4, 16, 64]; every tested valid memory-freeing attack must miss its matched deadline
 
 These are measured attack costs, not security lower bounds. A better cheater may be faster; the observed separating windows apply only to the attacks tested.
 <!-- /RESULTS:HEADLINE -->
@@ -491,20 +491,20 @@ Fixed per-challenge overhead (honest, L = 0): kv C=1280: 32.5 µs, kv C=40960: 3
 | weights | 16 | 87.5 | 27% | 5.454 | 27.092 | 243.269 | 6771.076 | 9.806 | 74.619 | 12.766 |
 | weights | 64 | 27.9 | 9% | 5.451 | 26.995 | 243.047 | 6878.364 | 28.854 | 163.251 | 37.705 |
 
-- `Mask window on Tesla T4 (kv, vs mask_cpu_compute): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs mask_offload_zerocopy): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs mask_regen_bulk): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs mask_regen_cooperative): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs mask_regen_gpu_bulk): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs mask_regen_perread): tested R = [1]`
-- `Mask window on Tesla T4 (kv, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline`
-- `Mask window on Tesla T4 (weights, vs mask_cpu_compute): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs mask_offload_zerocopy): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs mask_regen_bulk): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs mask_regen_cooperative): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs mask_regen_gpu_bulk): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs mask_regen_perread): tested R = [1]`
-- `Mask window on Tesla T4 (weights, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline`
+- `Mask window on Tesla T4 (kv, vs mask_cpu_compute): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs mask_offload_zerocopy): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_bulk): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_cooperative): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_gpu_bulk): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_perread): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (kv, vs strongest_tested_attack): window at R = [1] of tested R = [1, 4, 16, 64]; every tested valid memory-freeing attack must miss its matched deadline`
+- `Mask window on Tesla T4 (weights, vs mask_cpu_compute): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs mask_offload_zerocopy): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_bulk): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_cooperative): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_gpu_bulk): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_perread): window at R = [1] of tested R = [1, 4, 16, 64]`
+- `Mask window on Tesla T4 (weights, vs strongest_tested_attack): window at R = [1] of tested R = [1, 4, 16, 64]; every tested valid memory-freeing attack must miss its matched deadline`
 
 **Honest kernel vs the random-read ceiling on Tesla T4** (ceiling = same reads with independent addresses)
 

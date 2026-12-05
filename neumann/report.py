@@ -281,7 +281,8 @@ def mask_windows(res, hon):
             if not rows:
                 continue
             if good:
-                line = f"Mask window on {gpu} ({kind}, vs {cheat}): tested R = {good}"
+                tested = [row["R"] for row in rows]
+                line = f"Mask window on {gpu} ({kind}, vs {cheat}): window at R = {good} of tested R = {tested}"
             else:
                 why = []
                 if not any(r["keeps_up"] for r in rows):
