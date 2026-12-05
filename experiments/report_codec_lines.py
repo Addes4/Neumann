@@ -213,7 +213,9 @@ def main():
         "The reported gap is attack p5 minus honest p99; subtract any network-uncertainty margin from "
         "the gap to get the usable window. A negative gap is not a usable window. These are empirical "
         "sample quantiles, not a security guarantee. Memory freed is logical persistent GPU state, "
-        "not total allocator usage; host RAM is unpriced and encoding/setup is outside the challenge.",
+        "not total allocator usage; host RAM is unpriced and encoding/setup is outside the challenge. "
+        "Any positive saving qualifies here: if the fallback frees fewer bytes, this is not a "
+        "fixed-memory-budget comparison. Selecting the fastest method adds sample-selection noise.",
         "",
     ]
     for path in args.results:
