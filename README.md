@@ -1,6 +1,23 @@
 # Can you fake a memory challenge?
 
-**Team Neumann** · Norrsken Fixathon 2026 · AI Safety, Track 1: Verifiable Compute Foundation
+## Start here
+
+Team Neumann · Norrsken Fixathon 2026 · AI Safety Track 1 (VCF). Deck: https://docs.google.com/presentation/d/1XkTmBzyWEAMh0Y6f_H10HcY7RYoKDl0YTIg9eI3MOOI/edit?usp=sharing
+
+If countries limit AI, someone must check what GPUs hold without entering the datacentre. VCF's memory challenge is
+the leading idea, and we attacked it on real GPUs.
+
+<!-- START:HERE (numbers match the deck; tests/test_start_here.py checks each against the saved results) -->
+| Attack | What we found | Report |
+|---|---|---|
+| **Compression** | Caught: frees 24% but answers 1.5× too slowly (H100, large challenges). | [H100 results](docs/H100.md) |
+| **Masking** | Holds: rebuilding the mask on the fly is 1.8× too slow (H100, large challenges); a cryptographic mask is also affordable, since ChaCha8 generates it at 125% of H100 peak memory bandwidth. | [Mask speed](docs/crypto-mask-report.md), [H100 results](docs/H100.md) |
+| **Host-RAM offload** | About 1–3% of the state hides on 10 GPUs (6 H100, 2 H200, 2 B200) at deadline + 0.05 ms; up to ~9% on one B200 whose slow honest tail loosened its deadline. | [Masked partial offload](docs/masked-partial-report.md) |
+| **Neighbour GPU over NVLink** | Both GPUs challenged at once, large challenges, D_int + 0.05 ms: H100 8–10%, H200 ~20%, B200 ~1% of GPU 0's state is still read from the neighbour in time. This is a timing result: the lending GPU kept its own copy plus the borrowed slice, so it needs spare memory (or the same state as GPU 0). | [Peer-GPU partial offload](docs/peer-partial-report.md) |
+| **What it means** | Certify each machine's measured tolerance, including its neighbours, then spot-check above it. | [What this means for VCF](#what-this-means-for-vcf) |
+<!-- /START:HERE -->
+
+## The challenge
 
 If labs or countries agree to limit AI compute, someone has to check what datacenter GPUs actually hold, ideally
 without inspectors on site. The Verifiable Compute Foundation (VCF) proposes a remote **memory-state challenge**:
@@ -50,8 +67,8 @@ only for the attacks we tested, under the stated assumptions.
   set just above the honest prover's tail.
 - **Masking closes the compression route.** Masked state does not compress, and the honest prover can afford the mask.
 - **What remains is a small partial offload to host RAM.** Its size is set by the machine's host-to-GPU read path and
-  by how much slack the deadline allows, so a deadline must be set per GPU model with the upper end of the measured
-  range, and the verifier must time answers precisely (same datacentre or closer).
+  by how much slack the deadline allows, so each machine needs its own measured tolerance; until it has one, use the
+  upper end of the range measured for its GPU model, and the verifier must time answers precisely (same datacentre or closer).
 - **A nearby GPU can lend more than host RAM.** Over NVLink a second GPU adds read bandwidth. Under a loose deadline
   a cheater can keep a large slice there in the bandwidth regime, and all of it in the latency regime;
   under a tight deadline, H100 and H200 still leak more to a warm peer than to host RAM (item 4). Challenging every
