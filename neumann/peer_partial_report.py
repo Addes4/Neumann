@@ -120,7 +120,7 @@ def load(paths):
         files = sorted(path.rglob("*.json")) if path.is_dir() else [path]
         for file in files:
             result = json.loads(file.read_text())
-            if result.get("experiment") != "peer-partial" or result.get("quick"):
+            if result.get("experiment") != "peer-partial" or result.get("quick") or result["run_status"] != "completed":
                 continue
             rows += container_rows(result, file)
     return rows

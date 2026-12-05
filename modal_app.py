@@ -466,7 +466,7 @@ def masked_partial_replicates(args: str = "--mask-rounds 0,1 --layouts 4 --lengt
 # === peer-partial ===
 # The "nearby capacity" attack: part of GPU 0's state sits in GPU 1's memory and is read over NVLink. One container
 # per (GPU pair, state, regime); "H100!" pins H100 (a plain "H100" request can be served by an H200).
-PEER_GRID = "0,0.005,0.01,0.02,0.03,0.05,0.075,0.1,0.15,0.2,0.3,0.5,0.75,1"
+PEER_GRID = "0,0.005,0.01,0.02,0.03,0.04,0.05,0.075,0.1,0.125,0.15,0.175,0.2,0.25,0.3,0.5,1"
 
 
 @app.function(gpu="H100!:2", image=full_image, timeout=2400, memory=196608, cpu=16,

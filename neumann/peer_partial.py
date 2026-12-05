@@ -376,7 +376,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--profile", choices=list(bench.PROFILES), default="h100")
     parser.add_argument("--states", default="kv")
-    parser.add_argument("--shares", default="0,0.005,0.01,0.02,0.03,0.05,0.075,0.1,0.15,0.2,0.3,0.5,0.75,1")
+    parser.add_argument("--shares", default="0,0.005,0.01,0.02,0.03,0.04,0.05,0.075,0.1,0.125,0.15,0.175,0.2,0.25,0.3,0.5,1")
     parser.add_argument("--mask-rounds", type=int, default=1)
     parser.add_argument("--chains", default="fill,warps")
     parser.add_argument("--length", type=int, default=256)

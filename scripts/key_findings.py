@@ -162,7 +162,7 @@ def build():
     peer = peer_lines()
     number = 4
     if peer:
-        lines.append(f"{number}. **A second GPU over NVLink is a bigger hole than host RAM.** Largest share of GPU 0's "
+        lines.append(f"{number}. **A second GPU over NVLink is a larger hole than host RAM when the deadline is loose.** Largest share of GPU 0's "
                      "state that can sit in a second GPU's memory, read over NVLink, while GPU 0's p95 still meets the "
                      "deadline; strongest tested cheater per case, usually the one that keeps its NVLink path warm "
                      f"([report](docs/peer-partial-report.md)):")

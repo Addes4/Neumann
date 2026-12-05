@@ -32,8 +32,13 @@ All numbers below are generated from saved result files by `python -m scripts.ke
    - H200 (2 GPUs): 1.1%–2.6% at D + 0.05 ms (the top value is from a GPU whose slow honest tail loosened D); 2.3%–4.8% at D + 0.5 ms (4 of 16 cases still pass at the top of the tested grid).
    - B200 (2 GPUs): 0.4%–9.3% at D + 0.05 ms (the top value is from a GPU whose slow honest tail loosened D); 1.8%–8.5% at D + 0.5 ms (4 of 16 cases still pass at the top of the tested grid).
    - Measured twice on the same GPU (2 GPUs), the crossing moved by at most 0.15 percentage points.
-4. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
-5. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (item 3), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
+4. **A second GPU over NVLink is a larger hole than host RAM when the deadline is loose.** Largest share of GPU 0's state that can sit in a second GPU's memory, read over NVLink, while GPU 0's p95 still meets the deadline; strongest tested cheater per case, usually the one that keeps its NVLink path warm ([report](docs/peer-partial-report.md)):
+   - GPU pairs measured: H100 7, H200 8, B200 7.
+   - Latency regime, D + 0.05 ms: H100 4.7%–5.2%, H200 4.6%–5.7%, B200 0.9%–1.5% with the lender idle; H100 4.1%–4.9%, H200 4.1%–6.2%, B200 1.2%–1.3% with both GPUs challenged at once; at D + 0.5 ms the whole state can sit on the peer.
+   - Bandwidth regime, D + 0.05 ms, lender idle: H100 0.0%–0.3% (some fail at the smallest share), H200 18.1%–20.2%, B200 0.0% (some fail at the smallest share) against the standalone honest deadline D; H100 20.5%–21.1%, H200 21.0%–21.2%, B200 0.2%–0.9% against D_int, the p99 of honest runs interleaved with the cheats. The peer adds read bandwidth: the cheat's median falls to 0.90x the honest median.
+   - Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: H100 7.9%–10.2%, H200 19.7%–20.7%, B200 1.0%–1.0% (the lending GPU must also meet its own deadline).
+5. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
+6. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
 <!-- /KEY:FINDINGS -->
 
 Measured attacks bound the best attack's cost from above: a better cheater may be faster, and every verdict holds
@@ -47,10 +52,11 @@ only for the attacks we tested, under the stated assumptions.
 - **What remains is a small partial offload to host RAM.** Its size is set by the machine's host-to-GPU read path and
   by how much slack the deadline allows, so a deadline must be set per GPU model with the upper end of the measured
   range, and the verifier must time answers precisely (same datacentre or closer).
-- **A nearby GPU lends more than host RAM.** Over NVLink a second GPU adds read bandwidth, so a cheater that keeps its
-  NVLink path warm can hide a larger slice there (item 4). Challenging every GPU at the same moment helps only where
-  the lending GPU's own answer slows down. On NVLink-connected servers, assume the NVLink share, not the host-RAM
-  share.
+- **A nearby GPU can lend more than host RAM.** Over NVLink a second GPU adds read bandwidth. Under a loose deadline
+  a cheater can keep a large slice there in the bandwidth regime, and all of it in the latency regime;
+  under a tight deadline, H100 and H200 still leak more to a warm peer than to host RAM (item 4). Challenging every
+  GPU at the same moment helps only where the lending GPU's own answer slows down. On NVLink-connected servers,
+  assume the NVLink share, not the host-RAM share.
 - **Longer challenges and spot checks are the levers.** Above the hideable share, opening committed chains gives
   proof rather than statistics; see the design rule below.
 
@@ -830,10 +836,13 @@ python -m neumann.masked_partial_replicates results/masked-partial-replicates/*/
     --out results/analysis/20261205_masked-partial-replicates.json
 ```
 
-Partial offload to a second GPU over NVLink (2-GPU containers; idle and simultaneously challenged peer):
+Partial offload to a second GPU over NVLink (2-GPU containers; idle and simultaneously challenged peer; the
+second command rewarms each cheat with itself, which keeps its NVLink path warm):
 
 ```bash
 modal run --detach modal_app.py::peer_partial --gpus "H100!:2,H200:2,B200:2" --replicates 2
+modal run --detach modal_app.py::peer_partial --gpus "H100!:2,H200:2,B200:2" --tag warmself \
+    --args "--profile h100 --mask-rounds 1 --length 256 --runs 100 --honest-runs 200 --warm self"
 python -m neumann.peer_partial_report results/peer-partial --out docs/peer-partial-report.md \
     --json results/analysis/20261205_peer-partial.json
 ```
