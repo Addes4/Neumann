@@ -867,3 +867,7 @@ tests/                  reference, kernels, analyses and report generators
 
 References: Petrie, *Research Priorities for AI Compute Verification* (FLI, 2026). VCF, forthcoming (personal
 communication).
+
+## License
+
+[MIT](LICENSE). Code, results and documentation may be reused and extended; please cite the result files you use.
