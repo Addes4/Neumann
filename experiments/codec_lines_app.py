@@ -262,6 +262,10 @@ def run_experiment(quick, kind, result):
     profile = dict(bench.PROFILES["t4"])
     if quick:
         profile.update(bench.QUICK)
+    else:
+        # Cover the headline length and the shorter window-sensitive point
+        # without letting a single experiment exceed the team's run limit.
+        profile["lengths"] = [256, 1024]
     profile.update(model=MODEL, phases=["sweep"], rewarm_ms=bench.REWARM_MS)
     result["config"] = dict(
         profile, cached_full_state_required=True,
@@ -360,7 +364,7 @@ def run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, hos
 
 
 @app.function(
-    gpu="T4", image=full_image, timeout=3 * 3600, memory=65536, cpu=8,
+    gpu="T4", image=full_image, timeout=14 * 60, memory=65536, cpu=8,
     volumes={"/cache": cache},
 )
 def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False) -> dict:
