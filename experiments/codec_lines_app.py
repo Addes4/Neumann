@@ -367,7 +367,7 @@ def run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, hos
     gpu="T4", image=full_image, timeout=14 * 60, memory=65536, cpu=8,
     volumes={"/cache": cache},
 )
-def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False) -> dict:
+def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False) -> str:
     os.chdir("/repo")
     sys.path.insert(0, "/repo")
     os.environ["NEUMANN_GIT_COMMIT"] = commit
@@ -402,7 +402,9 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
         result["errors"].append(dict(what="codec-lines experiment", error=repr(error),
                                      traceback=traceback.format_exc()))
     result["run_status"] = "completed_with_errors" if result["errors"] else "completed"
-    return result
+    # Torch's version string can be a TorchVersion subclass. JSON prevents
+    # Modal from requiring torch in the local client just to unpickle it.
+    return json.dumps(result)
 
 
 def launch_local(quick, states, gpu, tests_only=False):
@@ -412,9 +414,10 @@ def launch_local(quick, states, gpu, tests_only=False):
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
     ).stdout.strip()
-    result = experiment_remote.with_options(gpu=gpu).remote(
+    encoded_result = experiment_remote.with_options(gpu=gpu).remote(
         quick, states, commit, source_hashes(root), tests_only,
     )
+    result = json.loads(encoded_result)
     category = "experiments"
     if quick or tests_only:
         category = "quick"

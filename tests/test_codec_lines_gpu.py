@@ -183,6 +183,26 @@ def test_source_manifest_is_traceable(experiment_helpers):
     assert all(len(digest) == 64 for digest in hashes.values())
 
 
+def test_remote_result_uses_json_at_modal_boundary(experiment_helpers, monkeypatch):
+    class VersionString(str):
+        pass
+
+    def fake_experiment(quick, kind, result):
+        result["env"]["torch"] = VersionString("test-version")
+
+    monkeypatch.setattr(experiment_helpers.os, "chdir", lambda path: None)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    for name in ("NEUMANN_GIT_COMMIT", "NEUMANN_CACHE", "NEUMANN_REQUIRE_GPU"):
+        monkeypatch.setenv(name, "")
+    monkeypatch.setattr(experiment_helpers, "source_hashes", lambda root: {"test": "hash"})
+    monkeypatch.setattr(experiment_helpers, "run_experiment", fake_experiment)
+    encoded = experiment_helpers.experiment_remote(False, "kv", "commit", {"test": "hash"})
+    assert isinstance(encoded, str)
+    result = json.loads(encoded)
+    assert result["run_status"] == "completed"
+    assert result["env"]["torch"] == "test-version"
+
+
 @pytest.mark.parametrize("family, runs", [("honest", 7), ("compress", 3)])
 def test_experiment_sampling_policy(experiment_helpers, family, runs):
     class FakeMethod:
