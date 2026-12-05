@@ -176,6 +176,26 @@ def test_missing_or_truncated_cache_fails_without_building(experiment_helpers, t
         experiment_helpers.load_cached_state("weights,kv", True, tmp_path)
 
 
+def test_h100_cache_requires_matching_profile(experiment_helpers, tmp_path):
+    from neumann.bench import PROFILES, state_cache_config
+
+    profile = PROFILES["h100"]
+    directory = tmp_path / "v2_kv_Qwen--Qwen2.5-7B_36x2048_mb4_maxNone"
+    directory.mkdir()
+    state = np.arange(256, dtype=np.uint8)
+    np.save(directory / "x.npy", state)
+    info = dict(
+        model=profile["model"], dtype="bfloat16",
+        state_cache_config=state_cache_config("kv", profile),
+    )
+    (directory / "info.json").write_text(json.dumps(info))
+    loaded, metadata = experiment_helpers.load_cached_state("kv", False, tmp_path, "h100")
+    assert np.array_equal(loaded, state)
+    assert metadata["model"] == profile["model"]
+    with pytest.raises(FileNotFoundError):
+        experiment_helpers.load_cached_state("kv", False, tmp_path, "t4")
+
+
 def test_source_manifest_is_traceable(experiment_helpers):
     root = Path(__file__).resolve().parents[1]
     hashes = experiment_helpers.source_hashes(root)
@@ -187,7 +207,7 @@ def test_remote_result_uses_json_at_modal_boundary(experiment_helpers, monkeypat
     class VersionString(str):
         pass
 
-    def fake_experiment(quick, kind, result):
+    def fake_experiment(quick, kind, result, profile_name):
         result["env"]["torch"] = VersionString("test-version")
 
     monkeypatch.setattr(experiment_helpers.os, "chdir", lambda path: None)
@@ -232,7 +252,7 @@ def test_experiment_sampling_policy(experiment_helpers, family, runs):
     profile = dict(chains=[1], lengths=[1], warmup=0, warmup_s=0,
                    runs=3, honest_runs=7, max_seconds=10, honest_max_seconds=10)
     result = dict(
-        states=[{"kind": "weights", "dtype": "bfloat16", "sha256": "a" * 64}],
+        states=[{"kind": "weights", "model": "test", "dtype": "bfloat16", "sha256": "a" * 64}],
         env={"gpu": "synthetic"}, records=[],
     )
     experiment_helpers.time_points(method, honest, np.zeros(64, np.uint8), profile, result)
@@ -376,7 +396,7 @@ def test_lines_hybrid_tuning_and_timed_answers(gpu, lines_module, experiment_hel
         honest_max_seconds=10, rewarm_ms=0,
     )
     result = dict(
-        states=[{"kind": "weights", "dtype": "bfloat16", "sha256": "a" * 64}],
+        states=[{"kind": "weights", "model": "test", "dtype": "bfloat16", "sha256": "a" * 64}],
         env={"gpu": "test"}, records=[],
     )
     try:

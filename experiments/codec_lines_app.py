@@ -29,7 +29,6 @@ full = base.pip_install("torch", index_url="https://download.pytorch.org/whl/cu1
 ignore = [".venv", ".git", "results", "logs", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
 full_image = full.add_local_dir(".", "/repo", ignore=ignore)
 cache = modal.Volume.from_name("neumann-cache", create_if_missing=True)
-MODEL = "Qwen/Qwen2.5-1.5B"
 QUICK_STATE_BYTES = 512 << 20
 SOURCE_FILES = [
     "neumann/codec_lines.py", "neumann/codec_lines_gpu.py",
@@ -46,19 +45,22 @@ def source_hashes(root):
     }
 
 
-def load_cached_state(kind, quick, root="/cache/state"):
+def load_cached_state(kind, quick, root="/cache/state", profile_name="t4"):
     import numpy as np
 
     from neumann.bench import PROFILES, state_cache_config
 
     if kind not in ("weights", "kv"):
         raise ValueError("--states must be weights or kv (one state per experiment)")
-    profile = PROFILES["t4"]
-    stem = f"{kind}_{MODEL.replace('/', '--')}_18x2048"
+    if profile_name not in ("t4", "h100"):
+        raise ValueError("profile must be t4 or h100")
+    profile = PROFILES[profile_name]
+    model = profile["model"]
+    stem = f"{kind}_{model.replace('/', '--')}_{profile['kv_seqs']}x{profile['seq_len']}"
     candidates = [
-        Path(root) / f"v2_{stem}_mb2_maxNone",
+        Path(root) / f"v2_{stem}_mb{profile['micro_batch']}_maxNone",
         Path(root) / f"{stem}_maxNone",
-        Path(root) / f"{stem}_mb2_maxNone",
+        Path(root) / f"{stem}_mb{profile['micro_batch']}_maxNone",
     ]
     rejected = []
     for directory in candidates:
@@ -66,16 +68,16 @@ def load_cached_state(kind, quick, root="/cache/state"):
             info = json.loads((directory / "info.json").read_text())
             if not isinstance(info, dict):
                 raise ValueError("cache metadata must be a JSON object")
-            if info.get("model") != MODEL or info.get("truncated_prefix", False):
-                raise ValueError("not untruncated Qwen2.5-1.5B native state")
+            if info.get("model") != model or info.get("truncated_prefix", False):
+                raise ValueError("not the requested untruncated native model state")
             if info.get("dtype") != "bfloat16":
                 raise ValueError("expected native bfloat16 state")
             versioned = directory.name.startswith("v2_")
             if versioned and info.get("state_cache_config") != state_cache_config(kind, profile):
-                raise ValueError("versioned cache configuration differs from full T4 state")
+                raise ValueError("versioned cache configuration differs from the requested full state")
             if not versioned and kind == "kv":
-                if info.get("sequences") != 18 or info.get("seq_len") != 2048:
-                    raise ValueError("legacy cache is not the full T4 KV configuration")
+                if info.get("sequences") != profile["kv_seqs"] or info.get("seq_len") != profile["seq_len"]:
+                    raise ValueError("legacy cache is not the requested full KV configuration")
             full = np.load(directory / "x.npy", mmap_mode="r", allow_pickle=False)
             if full.dtype != np.uint8 or full.ndim != 1 or not full.size or full.size % 64:
                 raise ValueError("expected nonempty flat uint8 native bytes, divisible by 64")
@@ -167,7 +169,7 @@ def time_points(method, honest, state, profile, result):
             if bench.stats([sample["response_ms"] for sample in samples]) != timing:
                 raise AssertionError("raw samples do not reproduce timing statistics")
             record = dict(
-                state_kind=info["kind"], model=MODEL, state_bytes=int(state.size),
+                state_kind=info["kind"], model=info["model"], state_bytes=int(state.size),
                 state_dtype=info["dtype"], source_state_sha256=info["sha256"],
                 gpu=result["env"]["gpu"], gpu_uuid=result["env"].get("gpu_uuid"),
                 backend="gpu", item_bytes=be.item_bytes,
@@ -254,19 +256,19 @@ def compression_record(state, compressed, kind, codec_name):
     return row
 
 
-def run_experiment(quick, kind, result):
+def run_experiment(quick, kind, result, profile_name):
     from neumann import bench, codec, codec_lines, methods
     from neumann.backend import CPUBackend, GPUBackend
     from neumann.codec_lines_gpu import CompLines, LinesModule, source_sha256
 
-    profile = dict(bench.PROFILES["t4"])
+    profile = dict(bench.PROFILES[profile_name])
     if quick:
         profile.update(bench.QUICK)
     else:
         # Cover the headline length and the shorter window-sensitive point
         # without letting a single experiment exceed the team's run limit.
         profile["lengths"] = [256, 1024]
-    profile.update(model=MODEL, phases=["sweep"], rewarm_ms=bench.REWARM_MS)
+    profile.update(phases=["sweep"], rewarm_ms=bench.REWARM_MS)
     result["config"] = dict(
         profile, cached_full_state_required=True,
         methods=["honest", "compress_lines", "compress_lines_cooperative",
@@ -275,7 +277,7 @@ def run_experiment(quick, kind, result):
                  "hybrid_compress_perread", "hybrid_compress_cooperative"],
         method_strides={"compress_lines_cooperative": [4]},
     )
-    state, info = load_cached_state(kind, quick)
+    state, info = load_cached_state(kind, quick, profile_name=profile_name)
     result["states"].append(info)
     be = GPUBackend(64)
     cpu_be = CPUBackend(64)
@@ -367,7 +369,9 @@ def run_baseline(be, honest, state, profile, result, codec, methods, cpu_be, hos
     gpu="T4", image=full_image, timeout=14 * 60, memory=65536, cpu=8,
     volumes={"/cache": cache},
 )
-def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False) -> str:
+def experiment_remote(
+    quick: bool, states: str, commit: str, hashes: dict, tests_only: bool = False, profile_name: str = "t4",
+) -> str:
     os.chdir("/repo")
     sys.path.insert(0, "/repo")
     os.environ["NEUMANN_GIT_COMMIT"] = commit
@@ -377,7 +381,7 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
     result = dict(
         schema_version=2, experimental=True, latest_eligible=False,
         run_id=f"{created:%Y%m%dT%H%M%S%fZ}_codec-lines_{states}",
-        created_utc=created.isoformat(), quick=quick, profile="t4-cached-experimental",
+        created_utc=created.isoformat(), quick=quick, profile=f"{profile_name}-cached-experimental",
         phases=["sweep"], run_status="running", requested_states=[states],
         source_commit=commit, source_file_sha256=source_hashes("/repo"),
         env={}, config={}, states=[], compression=[], correctness=[], records=[], skipped=[], errors=[],
@@ -397,7 +401,7 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
             if completed.returncode:
                 raise RuntimeError("codec_lines GPU tests failed")
         else:
-            run_experiment(quick, states, result)
+            run_experiment(quick, states, result, profile_name)
     except Exception as error:
         result["errors"].append(dict(what="codec-lines experiment", error=repr(error),
                                      traceback=traceback.format_exc()))
@@ -407,15 +411,19 @@ def experiment_remote(quick: bool, states: str, commit: str, hashes: dict, tests
     return json.dumps(result)
 
 
-def launch_local(quick, states, gpu, tests_only=False):
+def launch_local(quick, states, gpu, tests_only=False, profile_name="t4"):
     if states not in ("weights", "kv"):
         raise ValueError("--states must be weights or kv")
+    if profile_name not in ("t4", "h100") or gpu.upper() != profile_name.upper():
+        raise ValueError("GPU and profile must match: T4/t4 or H100/h100")
     root = Path(__file__).resolve().parents[1]
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
     ).stdout.strip()
-    encoded_result = experiment_remote.with_options(gpu=gpu).remote(
-        quick, states, commit, source_hashes(root), tests_only,
+    memory = 196608 if profile_name == "h100" else 65536
+    cpu = 16 if profile_name == "h100" else 8
+    encoded_result = experiment_remote.with_options(gpu=gpu, memory=memory, cpu=cpu).remote(
+        quick, states, commit, source_hashes(root), tests_only, profile_name,
     )
     result = json.loads(encoded_result)
     category = "experiments"
@@ -432,10 +440,10 @@ def launch_local(quick, states, gpu, tests_only=False):
 
 
 @app.local_entrypoint()
-def gpu_tests(gpu: str = "T4"):
-    launch_local(True, "weights", gpu, tests_only=True)
+def gpu_tests(gpu: str = "T4", profile: str = "t4"):
+    launch_local(True, "weights", gpu, tests_only=True, profile_name=profile)
 
 
 @app.local_entrypoint()
-def main(quick: bool = False, states: str = "weights", gpu: str = "T4"):
-    launch_local(quick, states, gpu)
+def main(quick: bool = False, states: str = "weights", gpu: str = "T4", profile: str = "t4"):
+    launch_local(quick, states, gpu, profile_name=profile)
