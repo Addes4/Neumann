@@ -1,0 +1,102 @@
+{
+  "created_utc": "2026-12-05T10:21:25.116606+00:00",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_uuid": "GPU-c5c4871c-2038-2003-965f-d2067e1d881f",
+  "memory_clock_khz": 2619000,
+  "memory_bus_bits": 5120,
+  "theoretical_mem_bw_GBps": 3352.32,
+  "size_bytes": 4227858432,
+  "l2_bytes": 52428800,
+  "cupy": "14.2.0",
+  "cuda_driver": 13050,
+  "block_threads": 256,
+  "grid_blocks": 4224,
+  "vector_and_checksum_checks_passed": [
+    8,
+    20
+  ],
+  "records": {
+    "mask_word R=1": {
+      "timing_ms": {
+        "generate": [
+          0.575597,
+          0.57268,
+          0.571748,
+          0.571868,
+          0.579121
+        ],
+        "stream": [
+          1.381262,
+          1.382461,
+          1.385547,
+          1.378705,
+          1.375631
+        ]
+      },
+      "checksums": {
+        "generate": 236709403,
+        "stream": 3181131397
+      },
+      "mask_throughput_GBps": 7382.584396172383,
+      "mask_vs_hbm": 2.202231408747489,
+      "stream_unmask_GBps": 3060.8663903010433
+    },
+    "ChaCha8": {
+      "timing_ms": {
+        "generate": [
+          1.011788,
+          1.01289,
+          1.012186,
+          1.01203,
+          1.011352
+        ],
+        "stream": [
+          1.391326,
+          1.398393,
+          1.386201,
+          1.395466,
+          1.403541
+        ]
+      },
+      "checksums": {
+        "generate": 4290416142,
+        "stream": 1447467642
+      },
+      "mask_throughput_GBps": 4177.6018813671535,
+      "mask_vs_hbm": 1.2461823099725424,
+      "stream_unmask_GBps": 3029.71081488191,
+      "generate_registers_per_thread": 48,
+      "generate_local_bytes_per_thread": 0
+    },
+    "ChaCha20": {
+      "timing_ms": {
+        "generate": [
+          2.578161,
+          2.575598,
+          2.576945,
+          2.575913,
+          2.576794
+        ],
+        "stream": [
+          2.625773,
+          2.625119,
+          2.626134,
+          2.618058,
+          2.625028
+        ]
+      },
+      "checksums": {
+        "generate": 1774986328,
+        "stream": 2753614532
+      },
+      "mask_throughput_GBps": 1640.7436651901548,
+      "mask_vs_hbm": 0.4894352762236764,
+      "stream_unmask_GBps": 1610.539724865806,
+      "generate_registers_per_thread": 48,
+      "generate_local_bytes_per_thread": 0
+    }
+  },
+  "git_commit": "799df0ce9c3b367dd80e37260984b2d123734fa1",
+  "profile": "h100",
+  "quick": false
+}
