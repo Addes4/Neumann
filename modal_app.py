@@ -321,6 +321,10 @@ def redteam_remote(arguments: str, group: str, commit: str):
     }
     try:
         subprocess.run(
+            ["python", "-m", "pytest", "-q", "tests/test_redteam.py"],
+            cwd="/repo", env=env, check=True, timeout=120,
+        )
+        subprocess.run(
             ["python", "-m", "neumann.redteam", *shlex.split(arguments), "--out", str(output)],
             cwd="/repo", env=env, check=True, timeout=800,
         )

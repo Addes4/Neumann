@@ -2,6 +2,7 @@
 
 Started 2026-12-05 11:19 Europe/Stockholm. No new GPU result yet.
 This branch does not publish `results/latest.json` or change the README headline.
+Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.
 
 ## Ideas selected in the first ten minutes
 

@@ -474,7 +474,7 @@ _redteam_backend.READERS["redteam_raw8"] = "qq"
 class RedteamPartialCompression(Method):
     name, family, variant = "redteam_partial_compress", "redteam", "masked-prefix-compressed-suffix"
 
-    def __init__(self, be, raw, seed, rounds, honest_fraction, stride=4):
+    def __init__(self, be, raw, seed, rounds, honest_fraction, stride=4, cold=False):
         super().__init__(be)
         self.n = raw.size // be.item_bytes
         self.nd = int(round(self.n * honest_fraction))
@@ -497,12 +497,35 @@ class RedteamPartialCompression(Method):
         if be.kind == "gpu" and be.item_bytes == 64:
             name = "k_redteam_split_q4"
             be.fn[name] = be.mod.get_function(name)
+            if cold:
+                if stride != 4:
+                    raise ValueError("cold decoder requires stride 4")
+                name = "k_redteam_cold_q4"
+                be.fn[name] = be.mod.get_function(name)
+                self.variant += "-cold"
+                self.extra["cold_decoder"] = True
         self.notes = (
             "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. "
             "Only suffix reads decode and regenerate the mask, using global word indices. "
             "No answer reuse, host reads, or challenge-time scratch state."
         )
-        self.extra = dict(compressed_suffix_bytes=compressed.nbytes, raw_prefix_bytes=prefix_bytes)
+        self.extra.update(compressed_suffix_bytes=compressed.nbytes, raw_prefix_bytes=prefix_bytes)
+        self.cold = cold
+
+    def answer(self, nonce, chains, length):
+        if not self.cold or self.be.kind != "gpu":
+            return super().answer(nonce, chains, length)
+        backend = self.be
+        block = backend.block_for(chains * 4)
+        backend.last_block = block
+        grid = max(1, (chains * 4 + block - 1) // block)
+        tail = [
+            np.uint64(nonce), np.uint64(chains), np.uint32(length), np.uint32(4),
+            np.uint64(0), np.uint64(backend.y.data.ptr),
+        ]
+        arguments = _redteam_backend._cast("qqqqqiqiiq", self.args) + tail
+        backend.fn["k_redteam_cold_q4"]((grid,), (block,), tuple(arguments))
+        return backend.result()
 
 
 def redteam_honest8(honest):

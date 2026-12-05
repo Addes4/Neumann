@@ -1,0 +1,79 @@
+"""Render only saved adversarial measurements; never synthesize benchmark numbers."""
+
+import argparse
+import json
+from pathlib import Path
+
+from .bench import stats
+
+
+def validate(result):
+    assert result["run_status"] == "completed"
+    for record in result["records"]:
+        assert record["y_matches_honest"]
+        samples = record["samples"]
+        assert len({sample["nonce"] for sample in samples}) == len(samples)
+        reconstructed = stats([sample["response_ms"] for sample in samples])
+        for name, value in reconstructed.items():
+            assert abs(value - record["timing_ms"][name]) < 1e-9
+        for sample in samples:
+            if record["method"] != "honest":
+                assert sample["answer"] == sample["paired_honest_answer"]
+                assert sample["paired_answer_matches"]
+        state = next(state for state in result["states"] if state["kind"] == record["state_kind"])
+        assert record["gpu_mem_resident_bytes"] + record["gpu_mem_freed_bytes"] == state["bytes"]
+
+
+def render(path):
+    result = json.loads(path.read_text())
+    validate(result)
+    lines = [
+        f"### `{path.name}`",
+        "",
+        f"Quick validation only: **{result['quick']}**. GPU: {result['env']['gpu']}.",
+        f"Source: `{result['env']['git_commit']}`. UUID: `{result['env'].get('gpu_uuid')}`.",
+        "",
+        "Deadline D is the smallest honest p99 across layouts (p95 if fewer than 100 samples),",
+        "within this file, state, mask round and chain count. All values below come from saved samples.",
+        "",
+        "| state | R | C | raw fraction | stride | freed MiB | freed % | median ms | p5 ms | p95 ms | D ms | p5 < D | p95 ≤ D |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for record in result["records"]:
+        if record["method"] == "honest":
+            continue
+        baselines = [
+            baseline for baseline in result["records"]
+            if baseline["method"] == "honest"
+            and all(baseline[key] == record[key] for key in
+                    ("state_kind", "mask_rounds", "chains", "chain_length"))
+        ]
+        deadline = min(
+            baseline["timing_ms"]["p99"] if baseline["timing_ms"]["n"] >= 100
+            else baseline["timing_ms"]["p95"]
+            for baseline in baselines
+        )
+        timing = record["timing_ms"]
+        early = "yes" if timing["p5"] < deadline else "no"
+        reliable = "yes" if timing["p95"] <= deadline else "no"
+        lines.append(
+            f"| {record['state_kind']} | {record['mask_rounds']} | {record['chains']} | "
+            f"{record['honest_fraction']:.6g} | {record['stride']} | "
+            f"{record['gpu_mem_freed_bytes'] / 2**20:.4f} | "
+            f"{100 * record['gpu_mem_freed_fraction']:.6f} | "
+            f"{timing['median']:.6f} | {timing['p5']:.6f} | {timing['p95']:.6f} | "
+            f"{deadline:.6f} | {early} | {reliable} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("paths", nargs="+", type=Path)
+    args = parser.parse_args()
+    for path in args.paths:
+        print(render(path))
+
+
+if __name__ == "__main__":
+    main()

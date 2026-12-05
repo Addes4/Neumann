@@ -766,6 +766,30 @@ extern "C" __global__ void k_redteam_split_q4(REDTEAM_ARGS, TAIL) {
   RUNQ(reader);
 }
 
+// Keep the rarely used decoder out of the hot raw-load path.
+__device__ __noinline__ ulonglong2 redteam_decode_cold(
+    RedteamSplitMasked reader, u64 line, u32 quarter) {
+  return reader.quarter(line, quarter);
+}
+
+struct RedteamColdSplit : RedteamSplitMasked {
+  QUARTER(u64 i, u32 q) {
+    if (i < n_dev) return load_quarter(dev, i, q);
+    return redteam_decode_cold(*this, i, q);
+  }
+};
+
+extern "C" __global__ void k_redteam_cold_q4(REDTEAM_ARGS, TAIL) {
+  RedteamColdSplit reader;
+  MAKE_COMP(compressed);
+  reader.dev = (const u64*)dev;
+  reader.compressed = compressed;
+  reader.n_dev = n_dev;
+  reader.seed = seed;
+  reader.rounds = rounds;
+  RUNQ(reader);
+}
+
 struct RedteamRawWord {
   const u64* dev;
   HD u64 word(u64 i, u32 word_index) const { return LD64(dev + i * 8 + word_index); }

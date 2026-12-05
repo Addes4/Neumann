@@ -4,13 +4,12 @@ import argparse
 import gc
 import hashlib
 import json
-import os
 import secrets
 from pathlib import Path
 
 import numpy as np
 
-from . import bench, methods, ref
+from . import bench, methods
 from .backend import CPUBackend, GPUBackend
 
 
@@ -67,6 +66,7 @@ def main():
     parser.add_argument("--chains", default="fill,warps")
     parser.add_argument("--length", type=int, default=256)
     parser.add_argument("--runs", type=int, default=30)
+    parser.add_argument("--cold", action="store_true")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     profile = dict(bench.PROFILES[args.profile])
@@ -119,7 +119,7 @@ def main():
                     if backend.kind == "cpu" and stride != 1:
                         continue
                     method = methods.RedteamPartialCompression(
-                        backend, raw, profile["mask_seed"], rounds, fraction, stride
+                        backend, raw, profile["mask_seed"], rounds, fraction, stride, cold=args.cold
                     )
                     try:
                         for chains in chain_counts:
@@ -134,6 +134,8 @@ def main():
                             backend.cp.get_default_memory_pool().free_all_blocks()
             honest.close()
     result["run_status"] = "completed"
+    if backend.kind == "gpu":
+        result["env"]["kernels"] = backend.kernel_info()
     save_result(output, result)
 
 
