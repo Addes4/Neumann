@@ -1,6 +1,6 @@
 import pytest
 
-from neumann.report import MASK_ATTACKS, annotate, headline, honest_records, markdown, plots, summary
+from neumann.report import MASK_ATTACKS, annotate, fill_readme, headline, honest_records, markdown, plots, summary
 
 
 def honest(shard, stride, runs, median):
@@ -51,6 +51,23 @@ def result(records, **attributes):
     value = {"records": records, "env": {"gpu": "test GPU"}, "run_id": "synthetic"}
     value.update(attributes)
     return value
+
+
+@pytest.mark.parametrize("attributes, message", [
+    ({"quick": True}, "quick validation"),
+    ({"analysis": {"blocked": True}}, "incompatible"),
+    ({"sharded": {"complete": False}}, "incomplete or legacy"),
+])
+def test_readme_rejects_unreviewable_results(tmp_path, attributes, message):
+    readme = tmp_path / "README.md"
+    readme.write_text("unchanged")
+    with pytest.raises(ValueError, match=message):
+        fill_readme(result([], **attributes), readme)
+    assert readme.read_text() == "unchanged"
+
+
+def test_blocked_comparisons_do_not_generate_plots(tmp_path):
+    assert plots(result([], analysis={"blocked": True}), tmp_path) == []
 
 
 @pytest.mark.parametrize("freed", [0, -100])

@@ -68,6 +68,25 @@ HD u32 mask_word(u64 g, u32 seed, u32 rounds) {
   return m;
 }
 
+#if defined(__CUDACC__)
+HD uint4 mask_words4(u64 first_word, u32 seed, u32 rounds) {
+  // Cast before adding so consecutive word indices also wrap modulo 2^32.
+  u32 word = (u32)first_word;
+  u32 mask_x = mix32(word ^ seed);
+  u32 mask_y = mix32((word + 1u) ^ seed);
+  u32 mask_z = mix32((word + 2u) ^ seed);
+  u32 mask_w = mix32((word + 3u) ^ seed);
+  // Advance independent dependency chains together instead of running four loops.
+  for (u32 round = 1; round < rounds; round++) {
+    mask_x = mix32(mask_x ^ round);
+    mask_y = mix32(mask_y ^ round);
+    mask_z = mix32(mask_z ^ round);
+    mask_w = mix32(mask_w ^ round);
+  }
+  return make_uint4(mask_x, mask_y, mask_z, mask_w);
+}
+#endif
+
 struct Item {
   u64 w[ITEM_U64];
 };
@@ -269,10 +288,9 @@ struct CompMasked {
   QUARTER(u64 line_index, u32 quarter_index) {
     ulonglong2 decoded = c.quarter(line_index, quarter_index);
     u64 first_word = line_index * 16 + quarter_index * 4;
-    decoded.x ^= (u64)mask_word(first_word, seed, rounds) |
-                 ((u64)mask_word(first_word + 1, seed, rounds) << 32);
-    decoded.y ^= (u64)mask_word(first_word + 2, seed, rounds) |
-                 ((u64)mask_word(first_word + 3, seed, rounds) << 32);
+    uint4 mask = mask_words4(first_word, seed, rounds);
+    decoded.x ^= (u64)mask.x | ((u64)mask.y << 32);
+    decoded.y ^= (u64)mask.z | ((u64)mask.w << 32);
     return decoded;
   }
 #endif
@@ -457,16 +475,34 @@ extern "C" __global__ void k_decompress(COMP_ARGS, u64 n_items, u64 dst) {
 
 // XOR the mask into a buffer of n_words 32-bit words, in place (masking and unmasking are the same op).
 extern "C" __global__ void k_mask_apply(u64 buf, u64 n_words, u32 seed, u32 rounds) {
-  u32* b = (u32*)buf;
-  for (u64 g = (u64)blockIdx.x * blockDim.x + threadIdx.x; g < n_words; g += (u64)gridDim.x * blockDim.x)
-    b[g] ^= mask_word(g, seed, rounds);
+  uint4* b = (uint4*)buf;
+  u64 thread = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 n4 = n_words / 4;
+  for (u64 q = thread; q < n4; q += (u64)gridDim.x * blockDim.x) {
+    uint4 value = b[q];
+    uint4 mask = mask_words4(4 * q, seed, rounds);
+    value.x ^= mask.x;
+    value.y ^= mask.y;
+    value.z ^= mask.z;
+    value.w ^= mask.w;
+    b[q] = value;
+  }
+  if (thread < n_words % 4) {
+    u64 word = 4 * n4 + thread;
+    ((u32*)buf)[word] ^= mask_word(word, seed, rounds);
+  }
 }
 
 // Mask generation throughput, compute only (no state traffic): XOR of all mask words -> *out.
 extern "C" __global__ void k_mask_gen(u64 n_words, u32 seed, u32 rounds, u64 out) {
   u32 acc = 0;
-  for (u64 g = (u64)blockIdx.x * blockDim.x + threadIdx.x; g < n_words; g += (u64)gridDim.x * blockDim.x)
-    acc ^= mask_word(g, seed, rounds);
+  u64 thread = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 n4 = n_words / 4;
+  for (u64 q = thread; q < n4; q += (u64)gridDim.x * blockDim.x) {
+    uint4 mask = mask_words4(4 * q, seed, rounds);
+    acc ^= mask.x ^ mask.y ^ mask.z ^ mask.w;
+  }
+  if (thread < n_words % 4) acc ^= mask_word(4 * n4 + thread, seed, rounds);
   UNROLL
   for (int off = 16; off > 0; off >>= 1) acc ^= __shfl_xor_sync(0xffffffffu, acc, off);
   if ((threadIdx.x & 31) == 0) atomicXor((u32*)out, acc);
@@ -476,12 +512,20 @@ extern "C" __global__ void k_mask_gen(u64 n_words, u32 seed, u32 rounds, u64 out
 extern "C" __global__ void k_mask_stream(u64 buf, u64 n_words, u32 seed, u32 rounds, u64 out) {
   const uint4* b = (const uint4*)buf;
   u32 acc = 0;
+  u64 thread = (u64)blockIdx.x * blockDim.x + threadIdx.x;
   u64 n4 = n_words / 4;
-  for (u64 q = (u64)blockIdx.x * blockDim.x + threadIdx.x; q < n4; q += (u64)gridDim.x * blockDim.x) {
+  for (u64 q = thread; q < n4; q += (u64)gridDim.x * blockDim.x) {
     uint4 v = __ldcs(b + q);
-    u64 g = 4 * q;
-    acc ^= (v.x ^ mask_word(g, seed, rounds)) + (v.y ^ mask_word(g + 1, seed, rounds)) +
-           (v.z ^ mask_word(g + 2, seed, rounds)) + (v.w ^ mask_word(g + 3, seed, rounds));
+    uint4 mask = mask_words4(4 * q, seed, rounds);
+    acc ^= (v.x ^ mask.x) + (v.y ^ mask.y) + (v.z ^ mask.z) + (v.w ^ mask.w);
+  }
+  // Treat a partial final group like a full group padded with unmasked zeros.
+  if (thread == 0 && n_words % 4) {
+    u32 tail_sum = 0;
+    for (u64 word = 4 * n4; word < n_words; word++) {
+      tail_sum += ((const u32*)buf)[word] ^ mask_word(word, seed, rounds);
+    }
+    acc ^= tail_sum;
   }
   UNROLL
   for (int off = 16; off > 0; off >>= 1) acc ^= __shfl_xor_sync(0xffffffffu, acc, off);

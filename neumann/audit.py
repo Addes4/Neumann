@@ -5,6 +5,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 
@@ -14,6 +15,37 @@ def record_key(record):
         record.get("chain_length"), record.get("stride"), record.get("honest_fraction"),
         record.get("host_fraction"), record.get("mask_rounds") or 0,
     )
+
+
+def audit_samples(record):
+    samples = record.get("samples")
+    if samples is None:
+        return []
+    errors = []
+    timing = record["timing_ms"]
+    if len(samples) != timing["n"]:
+        errors.append("sample count differs from timing n")
+    values = [sample["response_ms"] for sample in samples]
+    if not values or not all(math.isfinite(value) and value >= 0 for value in values):
+        return errors + ["missing or invalid response samples"]
+    ordered = sorted(values)
+    for name, fraction in (("p1", 0.01), ("p5", 0.05), ("median", 0.5), ("p95", 0.95), ("p99", 0.99)):
+        position = (len(ordered) - 1) * fraction
+        lower = int(position)
+        upper = min(lower + 1, len(ordered) - 1)
+        expected = ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
+        if timing.get(name) is not None and not math.isclose(timing[name], expected, rel_tol=1e-10, abs_tol=1e-9):
+            errors.append(f"{name} differs from raw response samples")
+    nonces = [sample["nonce"] for sample in samples]
+    if len(set(nonces)) != len(nonces):
+        errors.append("repeated timed nonce within a point")
+    for sample in samples:
+        paired_answer = sample.get("paired_honest_answer")
+        if paired_answer is not None:
+            if paired_answer != sample["answer"] or sample.get("paired_answer_matches") is not True:
+                errors.append("paired raw answer mismatch")
+                break
+    return errors
 
 
 def expected_keys(result):
@@ -127,6 +159,14 @@ def audit(result):
         requested_states = requested_states.split(",")
     missing_states = sorted(set(requested_states) - {state["kind"] for state in result["states"]})
     unfinished = result.get("run_status") not in (None, "completed")
+    sample_errors = []
+    sample_records_checked = 0
+    for record in result["records"]:
+        if record.get("samples") is not None:
+            sample_records_checked += 1
+            errors = audit_samples(record)
+            if errors:
+                sample_errors.append(dict(record=record_key(record), errors=errors))
     return {
         "run_id": result["run_id"],
         "shard": result.get("shard"),
@@ -140,8 +180,11 @@ def audit(result):
         "failed_checks": failed_checks,
         "wrong_answers": wrong_answers,
         "honest_drift": result.get("analysis", {}).get("honest_drift"),
+        "sample_records_checked": sample_records_checked,
+        "sample_errors": sample_errors,
         "ok": bool(result["states"]) and not (
             missing or missing_states or failed_checks or wrong_answers or result.get("errors") or unfinished
+            or sample_errors
         ),
     }
 

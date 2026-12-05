@@ -116,6 +116,33 @@ Full local suite passes; new GPU quicks will validate the combined snapshot befo
 The first H100 mid-run pull found no recorded errors in the snapshots, but several shards were still
 running/missing; it remains explicitly partial and has not changed `latest.json`.
 
+Combined candidate checkpoint `23e1665` is under GPU validation:
+- T4: group `20261205T024733_T4_t4_quick_overnight-candidates`,
+  app `ap-adEQcKUz1NYTrKCKUATrVq`, `logs/t4-candidates-quick.log`.
+- H100: group `20261205T024733_H100_h100_quick_overnight-candidates`,
+  app `ap-4WIXTLWf7xs5CQyOCFtdwt`, `logs/h100-candidates-quick.log`.
+- Required-GPU smoke: app `ap-PFEDciS4B6crrup58vUFKK`, `logs/final-policy-gpu-smoke.log`.
+These quicks cover compression, CPU/hybrid, and masked families, not headline performance.
+
+Two further scoped improvements are being implemented in parallel before the final full sweeps:
+independent mask words in one loop (applied equally to generation/streaming/bulk and the smart reader),
+and retention of raw timed nonces/answers/timings for auditability. Both require checks before use.
+No second full H100 sweep has been started.
+
+The H100 combined candidate quick passed its complete group audit, with no missing shards, failed checks,
+wrong answers or recorded errors. The same-configuration `compress_split` experiment and cooperative
+decoder both produce exact answers; keep both in the full sweep rather than assuming scalar decode is
+representative. Required-GPU smoke for `23e1665` also passed.
+
+The next snapshot retains per-response nonce/answer/timing samples and checks recorded percentiles against
+them during audit; this supports independent reproduction of individual responses. Known incompatible
+results no longer generate comparison plots, and quick/incomplete sweeps cannot fill README headline blocks.
+
+T4 combined candidate group also passed its complete group audit. Raw-sample CPU end-to-end check and
+quantile reproduction audit passed:
+`results/quick/cpu-samples/20261205T015318Z_cpu_cpu_quick.json`.
+Mask-loop ILP changes compile in the CPU build and pass local tests; their CUDA validation is next.
+
 Review notes started in `docs/FAIRNESS.md`. Deliberate wording correction: the addendum calls measured attack
 costs a lower bound, but this is mathematically reversed. README/report now avoid implying a security
 lower bound; stronger attacks can close any observed window.

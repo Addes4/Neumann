@@ -254,7 +254,9 @@ def is_honest(m):
 
 def time_method(m, honest, C, L, prof, n_runs, max_seconds):
     """Warm up (by count and by time), then time n_runs fresh nonces. Cheaters are paired with an honest run
-    on the same nonce (order alternated): y must match, and both times are kept."""
+    on the same nonce (order alternated): y must match, and both times are kept.
+    Raw timed samples are retained in m.last_samples; warmup and rewarm runs are excluded."""
+    m.last_samples = []
     t_end, k = time.perf_counter() + prof["warmup_s"], 0
     while k < prof["warmup"] or (time.perf_counter() < t_end and k < 200):
         m.prepare()
@@ -285,8 +287,9 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
     try:
         for i in range(n_runs):
             nonce = secrets.randbits(64)
+            yh, th = None, None
             if is_honest(m):
-                _, t = timed(m, nonce)
+                y, t = timed(m, nonce)
             else:
                 if i % 2 == 0:
                     y, t = timed(m, nonce)
@@ -298,6 +301,12 @@ def time_method(m, honest, C, L, prof, n_runs, max_seconds):
                 checked += 1
                 htimes.append(th)
                 diffs.append(t - th)
+            sample = dict(nonce=f"{nonce:016x}", answer=f"{y:016x}", response_ms=t,
+                          paired_honest_answer=None, paired_honest_ms=th, paired_difference_ms=None)
+            if not is_honest(m):
+                sample.update(paired_honest_answer=f"{yh:016x}", paired_difference_ms=t - th,
+                              paired_answer_matches=bool(y == yh))
+            m.last_samples.append(sample)
             times.append(t)
             spent += t / 1e3
             if not is_honest(m):
@@ -495,7 +504,8 @@ def run_state(kind, prof, be, cpu_be, env, res, method_names, a, guarded):
         rec = dict(base, method=m.name, family=m.family, variant=m.variant, chains=C, chain_length=L, stride=m.stride,
                    block=be.last_block, regime=regime(C, be), honest_fraction=m.honest_fraction,
                     mask_rounds=m.mask_rounds, mask_seed=prof["mask_seed"] if m.mask_rounds else None,
-                    timing_ms=st, honest_paired_ms=hst, extra_ms_paired=dst,
+                     timing_ms=st, honest_paired_ms=hst, extra_ms_paired=dst,
+                    samples=[dict(sample) for sample in m.last_samples],
                    y_matches_honest=bool(ok), n_checked=None if is_h else checked,
                    gpu_mem_resident_bytes=int(m.resident), gpu_mem_freed_bytes=int(freed),
                    gpu_mem_freed_fraction=freed / x.size,

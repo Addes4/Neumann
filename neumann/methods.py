@@ -414,6 +414,10 @@ class MaskRegenBulk(Method):
             self.multi = True
         except Exception:
             self.multi = False
+        self.extra["zstd_multi_buffer"] = self.multi
+        self.extra["zstd_decompression_workers"] = self.workers if self.multi else 1
+        if not self.multi:
+            self.notes += " Multi-buffer API unavailable; serial frame decompression fallback."
 
     def _decompress(self):
         view = self.stage.view

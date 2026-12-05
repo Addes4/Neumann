@@ -327,6 +327,8 @@ STYLE = {
 
 
 def plots(res: dict, out_dir) -> list[Path]:
+    if res.get("analysis", {}).get("blocked"):
+        return []
     import matplotlib
 
     matplotlib.use("Agg")
@@ -511,6 +513,11 @@ def markdown(res: dict) -> str:
     if a.get("blocked"):
         out.append(f"**Analysis blocked:** {a['reason']}. Raw records are preserved.")
         return "\n".join(out)
+    if res.get("quick"):
+        out.append("**Quick validation only—not headline performance.**")
+    group_audit = res.get("group_audit")
+    if group_audit is not None and not group_audit["ok"]:
+        out.append("**Incomplete or legacy sweep:** coverage is not certified; these are subset comparisons.")
     recs = res["records"]
     for st in res["states"]:
         out.append(f"- **{st['kind']}** state: {st['model']}, {st['bytes'] / 2**30:.2f} GiB, dtype {st.get('dtype')}"
@@ -619,6 +626,11 @@ def headline(res: dict) -> str:
     if a.get("blocked"):
         out.append(f"**Analysis blocked:** {a['reason']}. Raw records are preserved.")
         return "\n".join(out)
+    if res.get("quick"):
+        out.append("**Quick validation only—not headline performance.**")
+    group_audit = res.get("group_audit")
+    if group_audit is not None and not group_audit["ok"]:
+        out.append("**Incomplete or legacy sweep:** coverage is not certified; these are subset comparisons.")
     ws = [w for w in a.get("windows", []) if "gap_ms" in w and not w["mask_rounds"]]
     for kind in sorted({w["state_kind"] for w in ws}):
         for C in sorted({w["chains"] for w in ws if w["state_kind"] == kind}, reverse=True):
@@ -642,6 +654,12 @@ def headline(res: dict) -> str:
 def fill_readme(res: dict, readme: Path):
     """Replace the generated blocks between <!-- RESULTS:X --> and <!-- /RESULTS:X --> markers."""
     import re
+    if res.get("quick"):
+        raise ValueError("quick validation results cannot populate headline README results")
+    if res.get("analysis", {}).get("blocked"):
+        raise ValueError("incompatible results cannot populate the README")
+    if res.get("sharded") and not res["sharded"].get("complete"):
+        raise ValueError("incomplete or legacy sweep cannot populate the README")
     s = readme.read_text()
     plot_body = (
         f"Source: [`results/{res['run_id']}.json`](results/{res['run_id']}.json).\n\n"

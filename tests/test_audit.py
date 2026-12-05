@@ -2,7 +2,41 @@ import copy
 
 import pytest
 
-from neumann.audit import audit, audit_group, expected_keys, main
+from neumann.audit import audit, audit_group, audit_samples, expected_keys, main
+
+
+def sampled_record():
+    from neumann.bench import stats
+
+    values = [1.0, 2.0, 3.0, 4.0, 8.0]
+    return {
+        "timing_ms": stats(values),
+        "samples": [
+            {"nonce": f"{index:016x}", "answer": f"{index:016x}", "response_ms": value,
+             "paired_honest_answer": None}
+            for index, value in enumerate(values)
+        ],
+    }
+
+
+def test_raw_samples_reproduce_saved_quantiles():
+    assert audit_samples(sampled_record()) == []
+
+
+def test_raw_sample_corruption_is_detected():
+    record = sampled_record()
+    record["samples"][-1]["response_ms"] = 9.0
+    assert any("differs from raw" in error for error in audit_samples(record))
+    record = sampled_record()
+    record["samples"][1]["nonce"] = record["samples"][0]["nonce"]
+    assert "repeated timed nonce within a point" in audit_samples(record)
+
+
+def test_raw_pair_mismatch_cannot_hide_behind_summary_flag():
+    record = sampled_record()
+    record["samples"][0]["paired_honest_answer"] = "ffffffffffffffff"
+    record["samples"][0]["paired_answer_matches"] = True
+    assert "paired raw answer mismatch" in audit_samples(record)
 
 
 def result_with_records(records):
