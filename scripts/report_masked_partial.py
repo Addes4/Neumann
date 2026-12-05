@@ -75,9 +75,10 @@ def boundary_rows(records, state, rounds, regime):
             if boundary["control_passes"]:
                 largest = "0% (control only)"
                 status = "control passes; first positive share fails"
+                next_fail = first_fail
             else:
                 status = "no passing endpoint; zero-share control also misses"
-            next_fail = first_fail
+                next_fail = "not bracketed"
         elif boundary["next_fail"] is None:
             status = "upper boundary not reached"
         else:
