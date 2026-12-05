@@ -305,3 +305,29 @@ def main(gpu: str = "T4", args: str = "--profile t4", memory: int = 65536, cpu: 
     for name, data in files.items():
         (out / name).write_bytes(data)
         print("wrote", out / name)
+
+
+# === crypto-mask ===
+@app.function(image=smoke_image, gpu="T4", timeout=300, retries=0)
+def crypto_mask_remote(size_mib: int) -> dict:
+    """Only the generator and streaming kernels; no model or challenge sweep."""
+    output = subprocess.check_output(["python", "-m", "experiments.crypto_mask", str(size_mib)],
+                                     cwd="/repo", text=True)
+    return json.loads(output)
+
+
+@app.local_entrypoint()
+def crypto_mask(gpu: str = "T4", profile: str = "t4", memory: int = 65536, cpu: float = 8.0,
+                quick: bool = False):
+    """Use the full KV profile's byte count for a data-independent throughput comparison."""
+    size_mib = {"h100": 4032, "t4": 1008}[profile]
+    if quick:
+        size_mib = 64
+    commit = _commit()
+    result = crypto_mask_remote.with_options(gpu=gpu, memory=memory, cpu=cpu).remote(size_mib)
+    result.update(git_commit=commit, profile=profile, quick=quick)
+    output = Path("results/quick/crypto-mask" if quick else "results/crypto-mask")
+    output.mkdir(exist_ok=True, parents=True)
+    path = output / f"{profile}-{result['created_utc'].split('.')[0].replace(':', '')}.json"
+    path.write_text(json.dumps(result, indent=2) + "\n")
+    print("wrote", path)
