@@ -5893,7 +5893,7 @@
   "Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31\u20131.45 ms.",
   "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131\u2013138 \u00b5s.",
   "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90\u20132.07 ms.",
-  "OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6\u201345 \u00b5s (short) / 1.30\u20131.50 ms (large).",
+  "In the H100 runs that did not measure it, partial offload of masked state is ESTIMATED from unmasked runs, which would cut masked u* there to 6\u201345 \u00b5s (short) / 1.30\u20131.50 ms (large).",
   "Cost to the honest prover (L = 256): challenges take \u22640.00% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.1x).",
   "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
  ]

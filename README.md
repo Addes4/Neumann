@@ -1,16 +1,79 @@
 # Can you fake a memory challenge?
 
-A benchmark for the **memory-state challenge** that the Verifiable Compute Foundation (VCF) proposes for
-checking what datacenter GPUs hold: the prover claims a GPU holds state *x* (model weights or a KV cache), the
-verifier sends a nonce, and the prover must return *y = f(x, nonce)* before a deadline. *f* is a set of chains
-of dependent random reads over *x*, intended to make offloading or compression costly.
+**Team Neumann** · Norrsken Fixathon 2026 · AI Safety, Track 1: Verifiable Compute Foundation
 
-We measure, on real model state, **how much GPU memory a cheater can free and how much extra response time that
-costs**, and turn it into an **observed** deadline window per GPU, state type and challenge length.
-Under the stated, deliberately cheater-friendly resource assumptions, measured attacks give
-**upper bounds on the optimal attack cost**, not security lower bounds: a better cheater may be faster.
-Bulk rows grant free eviction and require extra response-time VRAM; those costs are not certified physical
-attack budgets.
+If labs or countries agree to limit AI compute, someone has to check what datacenter GPUs actually hold, ideally
+without inspectors on site. The Verifiable Compute Foundation (VCF) proposes a remote **memory-state challenge**:
+
+1. The prover claims a GPU holds some state *x* in fast memory (model weights or a KV cache).
+2. The verifier sends a random nonce.
+3. The prover must return *y = f(x, nonce)* before a short deadline.
+4. *f* walks many chains of dependent random reads over *x*, so it is only fast if *x* really sits in GPU memory.
+
+The open question (Petrie, *Research Priorities for AI Compute Verification*, FLI 2026): can a cheater keep *x*
+somewhere cheaper, or compressed, free the GPU memory for secret work, and still answer in time?
+
+**This repository is an open benchmark that attacks the challenge on real model state and real GPUs.** It implements
+*f*, a fast honest prover and every cheat we could build (offload to host RAM, compression, CPU+GPU hybrids, partial
+offload, recompute, mask regeneration). Every cheat must return the honest *y* exactly. It measures how much GPU memory
+each cheat frees and how much response time that costs, on Tesla T4 and H100 sweeps plus a partial-offload study on 10
+separate H100, H200 and B200 GPUs, and turns the timings into a deadline window and a design rule.
+
+## Key findings
+
+All numbers below are generated from saved result files by `python -m scripts.key_findings --readme README.md`.
+
+<!-- KEY:FINDINGS -->
+1. **Moving or compressing the whole state gets caught.**
+   - H100, L = 1024: the fastest full cheat's p5 is 1.53–1.55x the honest p99 (gap 0.44–5.41 ms; fastest: compress_cooperative/s4, hybrid_compress_cooperative/s4; [H100 sweep](results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json)).
+   - Tesla T4, L = 1024: the fastest full cheat's p5 is 1.11–1.46x the honest p99 (gap 0.42–2.81 ms; fastest: compress_cooperative/s4, hybrid_compress_perread; [Tesla T4 sweep](results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json)).
+2. **The mask makes compression useless.** General-purpose codecs compress masked state at most 1.0000x on H100. Cost to the honest prover (L = 256): challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
+3. **A small slice can hide in host RAM, and the machine sets how much.** Largest share of the state a cheater can keep in host RAM while its p95 still meets the deadline (D = honest p99 on the same GPU), over every state, regime and mask setting ([analysis](results/analysis/20261205_masked-partial-replicates.json)):
+   - H100 (6 GPUs): 0.8%–3.2% at D + 0.05 ms; 1.1%–8.3% at D + 0.5 ms (12 of 64 cases still pass at the top of the tested grid).
+   - H200 (2 GPUs): 1.1%–2.6% at D + 0.05 ms (the top value is from a GPU whose slow honest tail loosened D); 2.3%–4.8% at D + 0.5 ms (4 of 16 cases still pass at the top of the tested grid).
+   - B200 (2 GPUs): 0.4%–9.3% at D + 0.05 ms (the top value is from a GPU whose slow honest tail loosened D); 1.8%–8.5% at D + 0.5 ms (4 of 16 cases still pass at the top of the tested grid).
+   - Measured twice on the same GPU (2 GPUs), the crossing moved by at most 0.15 percentage points.
+4. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
+5. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (item 3), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
+<!-- /KEY:FINDINGS -->
+
+Measured attacks bound the best attack's cost from above: a better cheater may be faster, and every verdict holds
+only for the attacks we tested, under the stated assumptions.
+
+## What this means for VCF
+
+- **The challenge works against wholesale cheating.** Offloading or compressing the whole state cannot meet a deadline
+  set just above the honest prover's tail.
+- **Masking closes the compression route.** Masked state does not compress, and the honest prover can afford the mask.
+- **What remains is a small partial offload.** Its size is set by the machine's host-to-GPU read path and by how much
+  slack the deadline allows, so a deadline must be set per GPU model with the upper end of the measured range, and the
+  verifier must time answers precisely (same datacentre or closer).
+- **Longer challenges and spot checks are the levers.** Above the hideable share, opening committed chains gives
+  proof rather than statistics; see the design rule below.
+
+## Where to look
+
+| Question | Document |
+|---|---|
+| How much state can hide in host RAM, across machines? | [Masked partial offload](docs/masked-partial-report.md) ("Read this first") |
+| Full H100 tables | [H100 results](docs/H100.md) |
+| Stronger, adversarial attacks | [Red team](docs/REDTEAM.md), [full-size results](docs/REDTEAM_RESULTS.md) |
+| Can a cryptographic mask (ChaCha) keep up with memory? | [Crypto mask](docs/crypto-mask-report.md) |
+| Does a smarter codec help the cheater? | [Codec lines](docs/codec-lines-report.md) |
+| Is the comparison fair? Cross-GPU drift? | [Fairness review](docs/FAIRNESS.md), [drift review](docs/DRIFT_REVIEW.md) |
+| What we set out to build | [PRD](docs/PRD.md), [PRD addendum v2 (masked state)](docs/PRD-addendum-v2.md), [build plan](docs/PLAN.md) |
+
+## Quick start
+
+```bash
+python -m pytest -q tests/                                   # CPU reference vs compiled kernels (< 1 min)
+python -m neumann.bench --profile cpu --quick --out /tmp/nm  # whole pipeline on a laptop; timings meaningless
+modal run modal_app.py::smoke                                # GPU kernel tests on a T4
+```
+
+Full runs, regeneration and the results format are under [Run it](#run-it).
+
+## Detailed results
 
 **Results status:** complete T4 and H100 sweeps pass coverage, correctness, source-state identity and raw-sample
 audits. `results/latest.json` (read by the front end) is the H100 sweep, `results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json`; the tables below are from the T4 sweep, `results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json`, and [H100 results](docs/H100.md) has the same tables for H100.
@@ -596,7 +659,7 @@ DESIGN RULE (L = 256; verifier same datacentre, u = 0.1 ms [assumed]): a cheater
   H100 weights, masked, latency: 3.1% [est.; measured-fit 3% measured; PCIe spec bound 4.8%] = 0.48 GB/GPU; 10,000 GPUs ≈ 314 GPUs of memory [est.]
   Tesla T4 bandwidth: 1.2%–1.4% [est.] ⚠ beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)
   Tesla T4 latency: 4.5%–7% [est.]; KV unmasked no verdict (cross-GPU drift)
-Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.
+Masked + partial offload: MEASURED on H100; ESTIMATED from unmasked offload in the H100, Tesla T4 runs that did not measure it.
 Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
 Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.
 Accuse after 82 late answers (at L = 256) in a day of 1440 [est.] (honest: 1% late [measured], ≤1 false accusation/yr across 10,000 GPUs [assumed]).
@@ -610,8 +673,8 @@ Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncert
 Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31–1.45 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (2% freed undetected); Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
 Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131–138 µs; H100 safe if timing uncertainty < 6–7 µs; H100 safe if timing uncertainty < 2–6 µs; H100 safe if timing uncertainty < 24–32 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
 Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90–2.07 ms; H100 pays even with perfect timing (1% freed undetected); H100 pays even with perfect timing (1% freed undetected); H100 safe if timing uncertainty < 0–19 µs; Tesla T4 safe if timing uncertainty < 809–844 µs.
-Partial offload of masked state: MEASURED, and included in the masked u* above.
-OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6–45 µs (short) / 0 µs–1.50 ms (large).
+Partial offload of masked state: MEASURED on H100, and included in the masked u* above.
+In the H100, Tesla T4 runs that did not measure it, partial offload of masked state is ESTIMATED from unmasked runs, which would cut masked u* there to 6–45 µs (short) / 0 µs–1.50 ms (large).
 Cost to the honest prover (L = 256): challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
 Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested.
 ```
@@ -623,8 +686,9 @@ Measured attacks bound the best attack's cost from above; a faster cheater may e
 fit inside the honest prover's slack (honest edge − honest median, measured) plus the timing uncertainty u that
 the verifier must allow for where it sits. We report three numbers per point:
 - the largest *measured* offload share that fits;
-- an *estimate* interpolated between (0, 0) and the measured shares. Our smallest measured share is 1%, so
-  anything below that is interpolated, not measured;
+- an *estimate* interpolated between (0, 0) and the measured shares. On H100 the measured shares are listed in
+  the masked-offload paragraph below; on T4 the smallest measured share is 1%, so anything below that is
+  interpolated, not measured;
 - a *spec* upper bound: even a perfect PCIe link has to move φ·C·L lines.
 
 The fleet figure is 10,000 GPUs × the hideable share, read as "GPUs' worth of memory" if the declared state
@@ -659,8 +723,8 @@ unmasked in both regimes. T4 *weights* unmasked large challenges is not withheld
 honest on the honest edge's own GPU. That points to a slow honest baseline on T4 rather than drift.
 
 **Where must the verifier sit?** For each point, the farthest location whose assumed jitter is still below u\*.
-For masked points we use the estimated masked-offload u\* while that is open. The jitter values are assumptions,
-and they live in `rule.JITTER_MS`.
+For masked points without a masked-offload measurement (T4) we use the estimate. The jitter values are
+assumptions, and they live in `rule.JITTER_MS`.
 
 **Dollars.** The hideable share × $2.92 per H100-hour (Ornn OCPI-H100 index, 1 Oct 2026; sourced) × 8,760 h,
 for 10,000 GPUs. This assumes value is proportional to memory freed, as the game does. The BIS civil penalty is
@@ -719,9 +783,13 @@ under the stated assumptions.
   commitments must be refreshed. Their prover cost was not measured.
 - **The latency regime needs an on-site verifier.** Short-challenge u\* is tens of µs (H100, unmasked), below
   any assumed off-rack jitter. Only large challenges tolerate a verifier in the same datacentre or metro.
-- **Our cheaters are the ones we built.** Hideable shares below 1% offload are interpolated, not measured, and
-  masked offload is not yet measured. A better cheater may hide more, up to the PCIe spec bound and beyond it on
-  NVLink-C2C (Grace) systems.
+- **Our cheaters are the ones we built.** A better cheater may hide more, up to the PCIe spec bound and beyond it
+  on NVLink-C2C (Grace) systems. On T4, hideable shares below 1% offload are interpolated, and masked offload is
+  estimated from unmasked runs.
+- **The hideable share depends on the machine.** H100s of the same model, with the same reported PCIe link, read
+  scattered host memory at different speeds, so their crossings differ (see the
+  [cross-GPU study](docs/masked-partial-report.md)). The container hides NUMA and host topology, so we cannot say
+  which host property decides it.
 - **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, multi-GPU, matrix
   multiplications inside *f*, per-chip mask keys and the "twin GPU" cheat (replicated weights read from a peer
   GPU), detecting faster-than-assumed hardware, and hardware trust between jurisdictions.
@@ -740,6 +808,17 @@ modal run --detach modal_app.py::sweep --gpu H100 --profile h100 --memory 196608
 modal run modal_app.py::pull --group <group> --no-latest
 python -m neumann.audit results/shards/<group>/*.json  # discovers the launch manifest
 python -m neumann.report results/latest.json     # plots + summary; --markdown prints the tables, --readme fills README.md
+python -m neumann.game --readme README.md        # design rule (GAME blocks); writes results/game_latest.json
+python -m scripts.key_findings --readme README.md  # KEY:FINDINGS block at the top
+```
+
+Partial offload across separate GPUs (H100 by default; `--gpu H200` or `B200` also work):
+
+```bash
+modal run --detach modal_app.py::masked_partial_replicates --gpu H100 --replicates 8
+modal volume get neumann-results /<group> results/masked-partial-replicates/
+python -m neumann.masked_partial_replicates results/masked-partial-replicates/*/*/*.json \
+    --out results/analysis/20261205_masked-partial-replicates.json
 ```
 
 Colab: open [colab.ipynb](colab.ipynb) on a T4 runtime.
@@ -766,16 +845,24 @@ explicitly legacy/unknown; they are not silently certified complete.
 ## Layout
 
 ```
-neumann/kernels.cu  challenge f, mask, state readers (raw, split, compressed, masked), CUDA kernels + CPU entry points
-neumann/ref.py      NumPy reference (the spec)
-neumann/codec.py    lossless bf16 random-access codec + compression-ratio report
-neumann/backend.py  GPU (CuPy/NVRTC) and CPU (ctypes) backends
-neumann/state.py    real KV cache and weights as native bytes
-neumann/methods.py  honest prover and every cheater
-neumann/bench.py    correctness, then timing; writes results JSON
-neumann/report.py   window analysis, mask window, plots, README tables
-modal_app.py        Modal runner (T4 / H100); colab.ipynb: Colab runner
-docs/               PRD, addendum, build plan
+neumann/kernels.cu      challenge f, mask, state readers (raw, split, compressed, masked), CUDA kernels + CPU entry points
+neumann/ref.py          NumPy reference (the spec)
+neumann/codec.py        lossless bf16 random-access codec + compression-ratio report
+neumann/backend.py      GPU (CuPy/NVRTC) and CPU (ctypes) backends
+neumann/state.py        real KV cache and weights as native bytes
+neumann/methods.py      honest prover and every cheater
+neumann/bench.py        correctness, then timing; writes results JSON
+neumann/merge.py        merges shard results; neumann/audit.py checks coverage and raw samples
+neumann/report.py       window analysis, mask window, plots, README tables
+neumann/game.py         u* and hideable share per point; neumann/rule.py turns them into the design rule
+neumann/redteam.py      stronger masked attacks (docs/REDTEAM.md)
+neumann/masked_partial*.py  partial offload at small shares, crossing estimates, cross-GPU replicate analysis
+modal_app.py            Modal runners (T4 / H100 / H200 / B200); colab.ipynb: Colab runner
+experiments/            ChaCha mask throughput, codec-lines experiment
+scripts/                report generators, key findings, drift review, agent tooling
+results/                every saved run (JSON with raw samples), plots, analyses
+docs/                   PRD, addendum, build plan, reports; docs/notes/ holds the overnight hand-off notes
+tests/                  reference, kernels, analyses and report generators
 ```
 
 References: Petrie, *Research Priorities for AI Compute Verification* (FLI, 2026). VCF, forthcoming (personal

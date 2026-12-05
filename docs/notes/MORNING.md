@@ -26,8 +26,8 @@ Both pass full manifest/record coverage, source-byte identity, correctness and r
 audits. There are no recorded errors or wrong timed prover answers. Expected skips concern the codec
 expanding masked bytes rather than freeing memory. Calibration rows are explicitly not provers.
 
-Reports: [README](../README.md), [H100](H100.md), [drift sensitivity](DRIFT_REVIEW.md),
-[fairness review](FAIRNESS.md).
+Reports: [README](../../README.md), [H100](../H100.md), [drift sensitivity](../DRIFT_REVIEW.md),
+[fairness review](../FAIRNESS.md).
 
 ### Verification
 

@@ -1959,7 +1959,7 @@
   "Unmasked, large challenges (bandwidth regime, L = 256): H100 pays even with perfect timing (2% freed undetected).",
   "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 24\u201332 \u00b5s.",
   "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 0\u201319 \u00b5s.",
-  "Partial offload of masked state: MEASURED, and included in the masked u* above.",
+  "Partial offload of masked state: MEASURED on H100, and included in the masked u* above.",
   "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
  ]
 }

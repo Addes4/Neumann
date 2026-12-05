@@ -1,7 +1,7 @@
 # Fairness review
 
 This is a review of what the harness actually measures, not a security proof.
-Final experiment status and source filenames are in [MORNING.md](MORNING.md).
+Final experiment status and source filenames are in [notes/MORNING.md](notes/MORNING.md).
 
 ## Fixed during the overnight run
 

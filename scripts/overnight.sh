@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keep an OpenCode agent (Codex model) working through docs/OVERNIGHT.md until a deadline.
+# Keep an OpenCode agent (Codex model) working through docs/notes/OVERNIGHT.md until a deadline.
 #
 #   scripts/overnight.sh                 # 6 hours, openai/gpt-6.1-sol
 #   HOURS=5 MODEL=openai/gpt-6.1-sol scripts/overnight.sh
@@ -32,9 +32,9 @@ while [ "$(date +%s)" -lt "$DEADLINE" ] && [ ! -f logs/overnight.done ]; do
     turn=$(( turn + 1 ))
     minutes_left=$(( (DEADLINE - $(date +%s)) / 60 ))
     if [ "$turn" -eq 1 ]; then
-        prompt="Start the overnight run. Read docs/OVERNIGHT.md and AGENTS.md, then work through the queue. About $minutes_left minutes left."
+        prompt="Start the overnight run. Read docs/notes/OVERNIGHT.md and AGENTS.md, then work through the queue. About $minutes_left minutes left."
     else
-        prompt="Continue the overnight queue in docs/OVERNIGHT.md where you left off (check docs/MORNING.md and git log for what is done). About $minutes_left minutes left. If you are waiting on a Modal job, work on another queue item, or run 'sleep 600' and check again."
+        prompt="Continue the overnight queue in docs/notes/OVERNIGHT.md where you left off (check docs/notes/MORNING.md and git log for what is done). About $minutes_left minutes left. If you are waiting on a Modal job, work on another queue item, or run 'sleep 600' and check again."
     fi
     say "turn $turn ($minutes_left min left)"
     started=$(date +%s)

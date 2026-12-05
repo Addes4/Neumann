@@ -93,7 +93,7 @@ def test_real_rule_is_tagged_and_consistent(real):
 def test_real_summary_and_operator_cost(real):
     lines = rule.summary(real, game.ASSUMPTIONS)
     assert lines[0].startswith("DESIGN RULE")
-    assert any("OPEN" in x or "MEASURED" in x for x in lines)
+    assert any(x.startswith("Masked + partial offload:") and ("ESTIMATED" in x or "MEASURED" in x) for x in lines)
     shares = {(r["gpu"], r["regime"], r["chain_length"]): r["gpu_time_share"]["value"]
               for r in real["operator_cost"]["rows"]}
     assert max(v for k, v in shares.items() if k[2] == 256) <= 0.0001

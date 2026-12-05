@@ -425,9 +425,13 @@ def summary(rule, a):
                    + (" ⚠ beats the PCIe bound: honest baseline is the limit" if any(b for _, b in v) else "")
                    + ("; KV unmasked no verdict (cross-GPU drift)" if any(r["fragile"] and _short(r["gpu"]) == g
                                                                           and r["regime"] == reg for r in pts) else ""))
-    masked = {r["masked_offload"] for r in pts if r["mask_rounds"]}
-    out.append("Masked + partial offload: " + ("MEASURED." if masked == {"measured"} else
-               "OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload."))
+    measured = sorted({_short(r["gpu"]) for r in pts if r["mask_rounds"] and r["masked_offload"] == "measured"})
+    estimated = sorted({_short(r["gpu"]) for r in pts if r["mask_rounds"] and r["masked_offload"] != "measured"})
+    out.append("Masked + partial offload: "
+               + "; ".join(([f"MEASURED on {', '.join(measured)}"] if measured else [])
+                           + ([f"ESTIMATED from unmasked offload in the {', '.join(estimated)} runs that did not "
+                                "measure it"] if estimated else []))
+               + ".")
     h = next((r for r in pts if "H100" in r["gpu"] and r["regime"] == "bandwidth" and not r["fragile"]), pts[0])
     sc = h["spot_check"]
     ex, vc, lk = sc["example"]["value"], sc["verifier_cost"]["value"], sc["leak_if_verifier_can_unmask"]["value"]

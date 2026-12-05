@@ -6295,7 +6295,7 @@
   "Unmasked, large challenges (bandwidth regime, L = 256): Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
   "Masked (R=1), short challenges (latency regime, L = 256): Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
   "Masked (R=1), large challenges (bandwidth regime, L = 256): Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
-  "OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 8 \u00b5s (short) / 0 \u00b5s (large).",
+  "In the Tesla T4 runs that did not measure it, partial offload of masked state is ESTIMATED from unmasked runs, which would cut masked u* there to 8 \u00b5s (short) / 0 \u00b5s (large).",
   "Cost to the honest prover (L = 256): challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
   "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
  ]

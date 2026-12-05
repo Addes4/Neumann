@@ -462,17 +462,24 @@ def slide_summary(runs, a):
             if parts:
                 size = "short" if regime == "latency" else "large"
                 lines.append(f"{label}, {size} challenges ({regime} regime, {lens}): " + "; ".join(parts) + ".")
-    inferred = []
+    inferred, inferred_gpus = [], set()
     for regime in regimes:
-        vals = [h["u_star_ms_with_inferred_partial_offload"] for r in ok for h in r["headline"]
-                if h["regime"] == regime and h.get("u_star_ms_with_inferred_partial_offload") is not None]
-        if vals:
-            inferred.append(f"{_span(vals)} ({'short' if regime == 'latency' else 'large'})")
-    if any(h.get("masked_offload") == "measured" for r in ok for h in r["headline"]):
-        lines.append("Partial offload of masked state: MEASURED, and included in the masked u* above.")
+        rows = [(r, h) for r in ok for h in r["headline"]
+                if h["regime"] == regime and h.get("u_star_ms_with_inferred_partial_offload") is not None
+                and h.get("masked_offload") != "measured"]
+        if rows:
+            inferred.append(f"{_span([h['u_star_ms_with_inferred_partial_offload'] for _, h in rows])} "
+                            f"({'short' if regime == 'latency' else 'large'})")
+            inferred_gpus |= {_gpu_short(r["gpu"]) for r, _ in rows}
+    measured_gpus = sorted({_gpu_short(r["gpu"]) for r in ok for h in r["headline"]
+                            if h.get("masked_offload") == "measured"})
+    if measured_gpus:
+        lines.append(f"Partial offload of masked state: MEASURED on {', '.join(measured_gpus)}, and included in the "
+                     "masked u* above.")
     if inferred:
-        lines.append("OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it "
-                     "would cut masked u* to " + " / ".join(inferred) + ".")
+        lines.append(f"In the {', '.join(sorted(inferred_gpus))} runs that did not measure it, partial offload of masked "
+                     "state is ESTIMATED from unmasked runs, which would cut masked u* there to "
+                     + " / ".join(inferred) + ".")
     spread = economic_spread(ok)
     if spread is not None:
         lines.insert(0, f"Timing decides, not economics: u* ({lens}) "
@@ -657,6 +664,10 @@ def fill_readme(path, printout, masked=None):
     if masked is not None and MASKED_MARKERS[0] in text:
         text = _fill(text, MASKED_MARKERS, masked)
     path.write_text(text)
+
+
+def _gpu_short(gpu):
+    return gpu.replace("NVIDIA ", "").replace(" 80GB HBM3", "")
 
 
 def _gpu_order(run):
