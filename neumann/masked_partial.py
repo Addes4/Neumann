@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bench, methods, ref
+from . import bench, methods, ref, report
 from .backend import CPUBackend, GPUBackend
 
 
@@ -56,7 +56,7 @@ def make_record(method, honest, state_kind, state_info, chains, length, profile,
         raise ValueError("timed answer differs from paired honest answer")
     state_bytes = state_info["bytes"]
     freed_bytes = state_bytes - method.resident
-    return dict(
+    record = dict(
         state_kind=state_kind, model=state_info["model"], state_bytes=state_bytes,
         state_dtype=state_info.get("dtype"), source_state_sha256=state_info["sha256"],
         gpu=env["gpu"], backend=method.be.kind, item_bytes=method.be.item_bytes,
@@ -73,6 +73,7 @@ def make_record(method, honest, state_kind, state_info, chains, length, profile,
         gpu_mem_needed_during_challenge_bytes=int(method.resident + method.challenge_extra),
         gpu_state_after=bench.gpu_snapshot() if method.be.kind == "gpu" else None,
         notes=method.notes, gpu_uuid=env.get("gpu_uuid"), **method.extra)
+    return report.normalize(record)
 
 
 def save_result(result, path):
@@ -180,6 +181,8 @@ def main(argv=None):
     profile.update(runs=arguments.runs, honest_runs=arguments.honest_runs,
                    chains=arguments.chains.split(","), lengths=[arguments.length],
                    mask_rounds=arguments.mask_rounds, host_fractions=arguments.shares,
+                   fractions=[1 - share for share in arguments.shares],
+                   partial_length=arguments.length, methods=["honest", "partial_offload"],
                    max_seconds=30.0, honest_max_seconds=30.0)
     cpu_backend = CPUBackend(profile["item_bytes"])
     backend = cpu_backend
@@ -202,6 +205,7 @@ def main(argv=None):
         for kind in arguments.states.split(","):
             run_state(kind, profile, backend, cpu_backend, env, arguments, result, path)
         result["run_status"] = "completed"
+        report.annotate(result)
     except Exception as error:
         result["run_status"] = "failed"
         result["errors"].append(dict(error=repr(error)))
