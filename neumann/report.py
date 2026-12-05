@@ -542,7 +542,15 @@ def fill_readme(res: dict, readme: Path):
     """Replace the generated blocks between <!-- RESULTS:X --> and <!-- /RESULTS:X --> markers."""
     import re
     s = readme.read_text()
-    for tag, body in (("HEADLINE", headline(res)), ("TABLES", markdown(res))):
+    plot_body = (
+        f"Source: [`results/{res['run_id']}.json`](results/{res['run_id']}.json).\n\n"
+        f"![Response time versus challenge length](results/{res['run_id']}_time_vs_length.png)\n\n"
+        f"![Memory freed versus extra response time](results/{res['run_id']}_freed_vs_time.png)"
+    )
+    blocks = [("HEADLINE", headline(res)), ("TABLES", markdown(res))]
+    if "<!-- RESULTS:PLOTS -->" in s:
+        blocks.append(("PLOTS", plot_body))
+    for tag, body in blocks:
         s, n = re.subn(rf"<!-- RESULTS:{tag} -->.*?<!-- /RESULTS:{tag} -->|<!-- RESULTS:{tag} -->",
                        lambda _: f"<!-- RESULTS:{tag} -->\n{body}\n<!-- /RESULTS:{tag} -->", s, count=1, flags=re.S)
         assert n == 1, f"marker RESULTS:{tag} not found in {readme}"

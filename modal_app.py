@@ -34,7 +34,7 @@ base = (
 full = base.pip_install("torch", index_url="https://download.pytorch.org/whl/cu128").pip_install(
     "transformers", "accelerate", "huggingface_hub"
 )
-IGNORE = [".venv", ".git", "results", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
+IGNORE = [".venv", ".git", "results", "logs", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
 smoke_image = base.add_local_dir(".", "/repo", ignore=IGNORE)
 full_image = full.add_local_dir(".", "/repo", ignore=IGNORE)
 cache = modal.Volume.from_name("neumann-cache", create_if_missing=True)

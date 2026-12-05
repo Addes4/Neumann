@@ -45,7 +45,19 @@ It contains only the KV honest shard; correctness passes, but no cheaters were v
 is required before a full run. Quick results are validation only.
 No full H100 sweep launched yet (budget: at most two).
 
-### 3–5. README, stronger cheaters, fairness review — pending
+New H100 quick sweep is running:
+`20261205T023302_H100_h100_quick_overnight-validation`,
+app `ap-kKoAzjUPERIwK0FT9a5Ndw`, log `logs/h100-validation-quick.log`.
+The concurrent T4 quick failed before starting GPU work because growing `logs/` files were included in
+Modal's source upload. Added `logs` to the upload ignore list; retry only the T4 quick.
+
+### 3. README — narrative updated; final measured blocks pending repair
+
+Corrected attack-bound direction, clarified logical VRAM accounting, cross-device windows, sample-count
+limits, workload labels and reproducible sharded commands. Added generated plot links and collapsible audit
+tables. Headline/table generation awaits complete measurements.
+
+### 4–5. Stronger cheaters and fairness review — pending
 
 ## Decisions and open items
 

@@ -6,9 +6,13 @@ verifier sends a nonce, and the prover must return *y = f(x, nonce)* before a de
 of dependent random reads over *x*, so it is only fast if *x* really sits in GPU memory.
 
 We measure, on real model state, **how much GPU memory a cheater can free and how much extra response time that
-costs**, and turn it into a deadline window per GPU, state type and challenge length. This is the first public
-measurement on real model state that we found. Our cheaters are simple, so every result is a
-**lower bound on what cheating costs**: a better cheater can only be faster.
+costs**, and turn it into an **observed** deadline window per GPU, state type and challenge length.
+Measured attacks give **upper bounds on the optimal attack cost**, not security lower bounds:
+a better cheater may be faster and close the window.
+
+**Results status:** the hand-over T4 run was interrupted with missing points despite an empty error list.
+Repair and independent H100 validation are in progress; see [docs/MORNING.md](docs/MORNING.md).
+Do not use the historical window estimates as a deployment guarantee.
 
 <!-- RESULTS:HEADLINE -->
 <!-- /RESULTS:HEADLINE -->
@@ -17,12 +21,15 @@ measurement on real model state that we found. Our cheaters are simple, so every
 
 | | |
 |---|---|
-| **Challenge f** | C parallel chains × L dependent reads of a 64-byte line chosen by a hash; `y` = XOR of the chains' final hashes. Spec: [neumann/ref.py](neumann/ref.py) (NumPy). One CUDA/C++ source, [neumann/kernels.cu](neumann/kernels.cu), is compiled by NVRTC for the GPU and by the host compiler for the CPU. NumPy, C++ and CUDA agree bit for bit (42 GPU tests, 22 CPU tests). |
+| **Challenge f** | C parallel chains × L dependent reads of a 64-byte line chosen by a hash; `y` = XOR of the chains' final hashes. Spec: [neumann/ref.py](neumann/ref.py) (NumPy). One CUDA/C++ source, [neumann/kernels.cu](neumann/kernels.cu), is compiled by NVRTC for the GPU and by the host compiler for the CPU. Reference agreement is checked before timing; GPU tests require a GPU. |
 | **State** | Real model state in its native bytes (bf16 stays bf16, also on a T4): the **KV cache** from running wikitext-2 through Qwen2.5, and the **weights** of the same model. Never synthetic, tiled or re-encoded. Sizes are far above the GPU's L2 cache. |
 | **Response time** | Host wall clock, from having the nonce to having *y* in host memory: launch, kernel, 8-byte copy. The same clock for every method. |
 | **Honest prover** | One kernel, the whole chain in registers, L2-only loads, no per-step launches, in two thread layouts: one thread per chain, and four lanes per chain that fetch each 64-byte line as one coalesced request. At every point the faster layout is the honest baseline. Its fixed overhead (L = 0) is reported. It is compared with a random-read calibration kernel. |
 | **Cheaters** | Offload (naive per-step round trip, zero-copy reads of host RAM, bulk swap-in, host CPU computes *f*), compression (per-read GPU decode, bulk decode), hybrid CPU+GPU chain split, partial cheating (three families, two warp layouts), recompute of the KV cache, and against a masked state, bulk and per-read mask regeneration. Every cheater must return exactly the honest *y*. |
-| **Window** | Deadline *D* (compute time) with honest p99 ≤ *D* < fastest cheat p5. The verifier adds the round trip; any error in it is time a cheater can use, so we report the gap against 0, 0.05 and 0.5 ms of network uncertainty. |
+| **Window** | Deadline *D* (compute time) with honest p99 ≤ *D* < fastest tested full cheat p5. Below 100 honest samples, use p95 and label it. The verifier adds the round trip; any error in it is time a cheater can use, so we report the gap against assumed 0, 0.05 and 0.5 ms of network uncertainty. |
+
+<!-- RESULTS:PLOTS -->
+<!-- /RESULTS:PLOTS -->
 
 ## The challenge
 
@@ -39,8 +46,10 @@ y = XOR over all chains of h
 `fmix64` is the MurmurHash3 finalizer: integer-only, so it is bit-identical on any CPU and GPU. Every byte of a
 line affects `h`, so a cheater must produce the exact bytes. The chain count C sets the regime:
 
-- **bandwidth-bound**: C = SMs × max threads per SM, i.e. every thread slot filled (40,960 on a T4);
-- **latency-bound**: C = SMs × max warps per SM (1,280 on a T4), so each chain can get its own warp.
+- **bandwidth regime**: C = SMs × max threads per SM, enough chains to fill every hardware thread slot;
+- **latency regime**: C = SMs × max warps per SM, so each chain can get its own warp.
+
+These are workload labels, not a proof of the active bottleneck; the hash also performs integer work.
 
 ### Masked state (PRD addendum v2)
 
@@ -71,10 +80,12 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
   is one rule for every method (blocks shrink until every SM has work). The CPU cheat interleaves 32 chains per
   thread with prefetch. The hybrid cheat autotunes its CPU share per point.
 - **Same GPU state.** Every timed run, honest or cheater, starts right after at least 20 ms of untimed honest GPU
-  work. Without this, a cheat that leaves the GPU idle (host compute, per-step round trips) let the GPU lower its
-  clocks, and the honest run paired after it took about twice as long.
-- **Enough runs.** Warmup by count and by time. 200 timed runs for honest (the window uses p99) and up to 30 for
-  cheaters (8 s cap per point, minimum 5), each with a fresh 64-bit nonce from `secrets`.
+   work. This mitigates clock changes after a cheat leaves the GPU idle (host compute, per-step round trips),
+   but does not guarantee identical clocks or remove cross-GPU variation.
+- **Sampling policy.** Warmup by count and by time. The full profiles request 200 timed runs for honest and up
+   to 30 for cheaters (time caps can reduce these; minimum 5). Each uses a fresh 64-bit nonce from `secrets`.
+   Actual counts are saved. Tail percentiles from small samples are descriptive estimates, not certified
+   false-accept/reject rates.
 - **Recorded environment.** GPU, driver, CUDA runtime, CuPy, torch, transformers, CPU, thread count, git commit,
   kernel register counts, and GPU clocks and temperature after every point go into every results file.
 - **Favourable to the cheater where we had to choose.** Bulk methods get a preallocated destination buffer, so
@@ -83,8 +94,21 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
   `python -m neumann.report results/<run>.json --markdown`. Anything that failed or was skipped is listed with
   its reason.
 
+### How to read the answer
+
+A positive gap separates the selected honest layout from the **tested full cheats** at that point, using
+the reported quantiles. “Full” means no fraction is retained as raw honest state; compression can free only
+part of the memory and still count as a full cheat. Partial-cheat budgets answer a different question:
+how much memory can be freed while a cheat's p95 fits within a deadline plus stated slack/uncertainty?
+The strongest tested cheat, not the naive implementation, sets the full-cheat edge.
+
+<details>
+<summary>Generated audit tables: state, codecs, every method, partial budgets, mask, calibration</summary>
+
 <!-- RESULTS:TABLES -->
 <!-- /RESULTS:TABLES -->
+
+</details>
 
 ## Limits
 
@@ -101,7 +125,13 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
   - KV recompute from hidden states checkpointed every k layers.
 - **Host-side overhead** (Python/CuPy launch plus an 8-byte copy) is part of every response time. It is the same
   for every GPU method and shown as the L = 0 row. A persistent-kernel prover could shave it, and so could a
-  cheater.
+   cheater.
+- **Sharded runs use different physical GPUs.** Every cheater is paired with honest on the same device and
+  nonce, but the headline window uses the designated honest shard and may cross devices. UUIDs, per-shard
+  configuration and drift diagnostics are retained. Small positive gaps are not robust hardware guarantees.
+- **Memory freed is a logical state budget**, not the process's observed VRAM usage: the harness also keeps
+  the honest copy for checking. Bulk cheats need additional challenge-time VRAM, reported separately, and
+  their eviction cost is not timed. Host RAM and CPU work are free resources in this threat model.
 - **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, multi-GPU, matrix
   multiplications inside *f*, per-chip mask keys and the "twin GPU" cheat (replicated weights read from a peer
   GPU), detecting faster-than-assumed hardware, and hardware trust between jurisdictions.
@@ -113,12 +143,18 @@ theoretical memory bandwidth (the rate an honest inference workload would have t
 ```bash
 python -m neumann.bench --profile cpu            # laptop, tiny state; checks the pipeline, timings meaningless
 python -m pytest tests/                          # reference vs compiled kernels (GPU tests run if CuPy finds a GPU)
-modal run modal_app.py::main --gpu T4 --args "--profile t4"
-modal run modal_app.py::main --gpu H100 --args "--profile h100" --memory 196608 --cpu 16
+modal app list                                  # avoid duplicate runs
+modal run --detach modal_app.py::sweep --quick --no-latest
+modal run --detach modal_app.py::sweep --tag full
+modal run --detach modal_app.py::sweep --gpu H100 --profile h100 --memory 196608 --cpu 16 --no-latest
+modal run modal_app.py::pull --group <group> --no-latest
+python -m neumann.audit results/shards/<group>/*.json
 python -m neumann.report results/latest.json     # plots + summary; --markdown prints the tables, --readme fills README.md
 ```
 
 Colab: open [colab.ipynb](colab.ipynb) on a T4 runtime.
+Quick results validate code paths, not headline performance. Run the CPU tests and CPU benchmark before
+GPU quick validation, and only then run full-size measurements. Use `--only <shard,...>` for repairs.
 
 ## Results format
 
