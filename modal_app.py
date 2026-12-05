@@ -320,10 +320,13 @@ def redteam_remote(arguments: str, group: str, commit: str):
         "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit,
     }
     try:
-        subprocess.run(
+        validation = subprocess.run(
             ["python", "-m", "pytest", "-q", "tests/test_redteam.py"],
-            cwd="/repo", env=env, check=True, timeout=120,
+            cwd="/repo", env=env, check=True, timeout=120, capture_output=True, text=True,
         )
+        print(validation.stdout, flush=True)
+        env["NEUMANN_REDTEAM_VALIDATION"] = validation.stdout
+        (output.parent / "gpu_validation.txt").write_text(validation.stdout + validation.stderr)
         subprocess.run(
             ["python", "-m", "neumann.redteam", *shlex.split(arguments), "--out", str(output)],
             cwd="/repo", env=env, check=True, timeout=800,

@@ -64,13 +64,14 @@ def test_gpu_partial_compression_and_honest8():
         masked = ref.apply_mask(raw, 159, rounds) if rounds else raw
         honest = methods.Honest(backend, raw, 159, rounds)
         try:
-            alternative = methods.redteam_honest8(honest)
-            for chains, length in [(1, 0), (33, 1), (257, 17)]:
-                expected, _ = ref.challenge(masked, 93, chains, length, 64)
-                alternative.prepare()
-                assert alternative.answer(93, chains, length) == expected
+            for stride in [8, 16, 32]:
+                alternative = methods.redteam_honest_lanes(honest, stride)
+                for chains, length in [(1, 0), (33, 1), (257, 17)]:
+                    expected, _ = ref.challenge(masked, 93, chains, length, 64)
+                    alternative.prepare()
+                    assert alternative.answer(93, chains, length) == expected
             for fraction in [0.0, 0.5, 0.99]:
-                for stride, cold in [(1, False), (4, False), (8, False), (4, True)]:
+                for stride, cold in [(1, False), (4, False), (8, False), (16, False), (32, False), (4, True)]:
                     method = methods.RedteamPartialCompression(
                         backend, raw, 159, rounds, fraction, stride, cold=cold
                     )

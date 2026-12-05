@@ -741,6 +741,46 @@ struct RedteamSplitMasked {
     }
     return value;
   }
+
+  template <int PartBits>
+  HD u32 part(u64 i, u32 part_index) const {
+    const int values_per_part = PartBits / 16;
+    u32 first = part_index * values_per_part;
+    if (i < n_dev) {
+      u32 packed = LD32((const u32*)dev + i * 16 + first / 2);
+      if (PartBits == 16) return (packed >> (16 * (first & 1))) & 65535u;
+      return packed;
+    }
+    u64 local = i - n_dev;
+    const u32* record = compressed.items + local * REC_U32;
+    u32 payload = LD32(record + first / 4);
+    u32 codes = LD32(record + 8 + first / 8);
+    u64 block = local >> compressed.block_shift;
+    u64 low = LDRO64(compressed.cb + 2 * block);
+    u64 high = LDRO64(compressed.cb + 2 * block + 1);
+    u32 value = 0;
+    UNROLL
+    for (int j = 0; j < values_per_part; j++) {
+      u32 index = first + j;
+      u32 packed = (payload >> (8 * (index & 3))) & 255u;
+      u32 code = (codes >> (4 * (index & 7))) & 15u;
+      u32 exponent;
+      if (code < 15) {
+        u64 book = code < 8 ? low : high;
+        exponent = (book >> (8 * (code & 7))) & 255u;
+      } else {
+        exponent = exc_lookup(compressed.exc, compressed.exc_mask, local * 32 + index);
+      }
+      u32 decoded = ((packed & 128u) << 8) | (exponent << 7) | (packed & 127u);
+      value |= decoded << (16 * j);
+    }
+    if (rounds) {
+      u32 mask = mask_word(i * 16 + first / 2, seed, rounds);
+      if (PartBits == 16) mask = (mask >> (16 * (first & 1))) & 65535u;
+      value ^= mask;
+    }
+    return value;
+  }
 #endif
 };
 
@@ -829,6 +869,71 @@ extern "C" __global__ void k_redteam_raw8(u64 dev, u64 n_items, TAIL) {
   reader.dev = (const u64*)dev;
   redteam_chain8(reader, n_items, nonce, C, L, out, y);
 }
+
+struct RedteamRawPart {
+  const u32* dev;
+  template <int PartBits>
+  HD u32 part(u64 i, u32 part_index) const {
+    if (PartBits == 16) {
+      u32 packed = LD32(dev + i * 16 + part_index / 2);
+      return (packed >> (16 * (part_index & 1))) & 65535u;
+    }
+    return LD32(dev + i * 16 + part_index);
+  }
+};
+
+template <int Lanes, class Reader>
+__device__ __forceinline__ void redteam_chain_wide(
+    const Reader& reader, u64 n_items, u64 nonce, u64 C, u32 L, u64 out, u64 y) {
+  const int part_bits = 512 / Lanes;
+  const int parts_per_word = 64 / part_bits;
+  u64 thread = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 chain = thread / Lanes;
+  u32 lane = threadIdx.x & (Lanes - 1);
+  u32 base = (threadIdx.x & 31) & ~(Lanes - 1);
+  bool active = chain < C;
+  u64 hash = active ? chain_seed(nonce, chain) : 0;
+  for (u32 step = 0; step < L; step++) {
+    u32 part = active ? reader.template part<part_bits>(item_index(hash, n_items), lane) : 0;
+    UNROLL
+    for (int j = 0; j < 8; j++) {
+      u64 word = 0;
+      UNROLL
+      for (int k = 0; k < parts_per_word; k++) {
+        u32 next = __shfl_sync(0xffffffffu, part, base + j * parts_per_word + k);
+        word |= (u64)next << (part_bits * k);
+      }
+      hash = fmix64(hash ^ word);
+    }
+  }
+  if (active && lane == 0 && out) ((u64*)out)[chain] = hash;
+  hash = active && lane == 0 ? hash : 0;
+  UNROLL
+  for (int offset = 16; offset > 0; offset >>= 1) hash ^= __shfl_xor_sync(0xffffffffu, hash, offset);
+  if ((threadIdx.x & 31) == 0 && hash) atomicXor((u64*)y, hash);
+}
+
+extern "C" __global__ void k_redteam_split16(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  redteam_chain_wide<16>(reader, n_items, nonce, C, L, out, y);
+}
+
+extern "C" __global__ void k_redteam_split32(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  redteam_chain_wide<32>(reader, n_items, nonce, C, L, out, y);
+}
+
+extern "C" __global__ void k_redteam_raw16(u64 dev, u64 n_items, TAIL) {
+  RedteamRawPart reader;
+  reader.dev = (const u32*)dev;
+  redteam_chain_wide<16>(reader, n_items, nonce, C, L, out, y);
+}
+
+extern "C" __global__ void k_redteam_raw32(u64 dev, u64 n_items, TAIL) {
+  RedteamRawPart reader;
+  reader.dev = (const u32*)dev;
+  redteam_chain_wide<32>(reader, n_items, nonce, C, L, out, y);
+}
 #else
 extern "C" __global__ void k_redteam_split8(REDTEAM_ARGS, TAIL) {
   REDTEAM_READER;
@@ -836,6 +941,28 @@ extern "C" __global__ void k_redteam_split8(REDTEAM_ARGS, TAIL) {
 }
 
 extern "C" __global__ void k_redteam_raw8(u64 dev, u64 n_items, TAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  RUN(reader);
+}
+
+extern "C" __global__ void k_redteam_split16(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  RUN(reader);
+}
+
+extern "C" __global__ void k_redteam_split32(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  RUN(reader);
+}
+
+extern "C" __global__ void k_redteam_raw16(u64 dev, u64 n_items, TAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  RUN(reader);
+}
+
+extern "C" __global__ void k_redteam_raw32(u64 dev, u64 n_items, TAIL) {
   Raw reader;
   reader.x = (const u64*)dev;
   RUN(reader);
@@ -853,6 +980,28 @@ extern "C" u64 c_redteam_split8(REDTEAM_ARGS, CTAIL) {
 }
 
 extern "C" u64 c_redteam_raw8(u64 dev, u64 n_items, CTAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_split16(REDTEAM_ARGS, CTAIL) {
+  REDTEAM_READER;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_split32(REDTEAM_ARGS, CTAIL) {
+  REDTEAM_READER;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_raw16(u64 dev, u64 n_items, CTAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_raw32(u64 dev, u64 n_items, CTAIL) {
   Raw reader;
   reader.x = (const u64*)dev;
   CRUN(reader);

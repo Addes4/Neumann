@@ -469,6 +469,10 @@ from . import backend as _redteam_backend
 _redteam_backend.READERS["redteam_split"] = "qqqqqiqiiq"
 _redteam_backend.READERS["redteam_split8"] = "qqqqqiqiiq"
 _redteam_backend.READERS["redteam_raw8"] = "qq"
+_redteam_backend.READERS["redteam_split16"] = "qqqqqiqiiq"
+_redteam_backend.READERS["redteam_split32"] = "qqqqqiqiiq"
+_redteam_backend.READERS["redteam_raw16"] = "qq"
+_redteam_backend.READERS["redteam_raw32"] = "qq"
 
 
 class RedteamPartialCompression(Method):
@@ -496,6 +500,8 @@ class RedteamPartialCompression(Method):
             raise ValueError("compressed suffix has the wrong number of lines")
         self.resident = max(prefix_bytes, 16) + compressed.nbytes
         self.reader = "redteam_split8" if stride == 8 else "redteam_split"
+        if stride in (16, 32):
+            self.reader = f"redteam_split{stride}"
         self.args = [self.d.addr, *_upload_comp(self, compressed), self.nd, seed, rounds, self.n]
         if be.kind == "gpu" and be.item_bytes == 64:
             name = "k_redteam_split_q4"
@@ -531,13 +537,17 @@ class RedteamPartialCompression(Method):
         return backend.result()
 
 
-def redteam_honest8(honest):
+def redteam_honest_lanes(honest, stride):
     method = Method(honest.be)
-    method.name, method.family, method.variant = "honest", "honest", "redteam-eight-lane-fetch"
-    method.reader = "redteam_raw8"
+    method.name, method.family, method.variant = "honest", "honest", f"redteam-{stride}-lane-fetch"
+    method.reader = f"redteam_raw{stride}"
     method.args = honest.args
-    method.stride = 8
+    method.stride = stride
     method.resident = honest.resident
     method.mask_rounds = honest.mask_rounds
-    method.notes = "Matched eight-lane honest layout; one u64 load per lane, same hash and reduction."
+    method.notes = f"Matched {stride}-lane honest layout; coalesced line fetch, same hash and reduction."
     return method
+
+
+def redteam_honest8(honest):
+    return redteam_honest_lanes(honest, 8)

@@ -4,6 +4,7 @@ import argparse
 import gc
 import hashlib
 import json
+import os
 import secrets
 from pathlib import Path
 
@@ -71,6 +72,7 @@ def main():
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--controls", action="store_true")
     parser.add_argument("--post-baseline", action="store_true")
+    parser.add_argument("--honest-strides", default="1,4,8")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     profile = dict(bench.PROFILES[args.profile])
@@ -82,6 +84,7 @@ def main():
     result = dict(
         experiment="redteam", quick=args.quick, config=vars(args), profile=profile,
         env=bench.collect_env(backend, cpu), states=[], records=[], correctness=[],
+        gpu_validation=os.environ.get("NEUMANN_REDTEAM_VALIDATION"),
         run_status="running",
     )
     output = Path(args.out)
@@ -102,19 +105,23 @@ def main():
             # Check the actual device's masked prefix independently before measuring.
             actual = backend.download(honest.x, masked_slice.size)
             assert np.array_equal(actual, masked_slice)
+            result["correctness"].append(dict(
+                state_kind=kind, mask_rounds=rounds,
+                what="device_state_prefix_equals_independent_cpu_mask", ok=True,
+            ))
             del actual
             chain_counts = [bench.resolve_chains(value, backend) for value in args.chains.split(",")]
             for chains in chain_counts:
-                layouts = [1]
-                if backend.kind == "gpu":
-                    layouts += [4, 8]
+                layouts = [int(value) for value in args.honest_strides.split(",")]
+                if backend.kind == "cpu":
+                    layouts = [1]
                 for stride in layouts:
                     if stride == 1:
                         method = honest
                     elif stride == 4:
                         method = bench.honest_variant(backend, honest, 4)
                     else:
-                        method = methods.redteam_honest8(honest)
+                        method = methods.redteam_honest_lanes(honest, stride)
                     record = measure(method, honest, chains, args.length, profile)
                     record["state_kind"] = kind
                     result["records"].append(record)

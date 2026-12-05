@@ -76,6 +76,10 @@ The saved kernel metadata explains why the intended register-pressure reduction 
 the cold-path kernel uses more registers than the inline partial reader.
 Source: `results/20261205T112535_redteam.json`.
 
+The same cooperative-decoder idea is also being refined to 16 and 32 lanes, each doing less
+decode work. This is a layout search within the existing candidate, not another attack family;
+every new width gets an honest counterpart and independent NumPy GPU tests.
+
 ## How measurements are made
 
 `neumann/redteam.py` is an isolated entry point, not a change to the production benchmark.
