@@ -92,9 +92,24 @@ def experiment_helpers(monkeypatch):
         def local_entrypoint(self):
             return lambda function: function
 
-    monkeypatch.setitem(sys.modules, "modal", SimpleNamespace(App=LocalApp))
+    class LocalImage:
+        @classmethod
+        def from_registry(cls, *args, **kwargs):
+            return cls()
+
+        def pip_install(self, *args, **kwargs):
+            return self
+
+        def add_local_dir(self, *args, **kwargs):
+            return self
+
+    class LocalVolume:
+        @classmethod
+        def from_name(cls, *args, **kwargs):
+            return cls()
+
     monkeypatch.setitem(
-        sys.modules, "modal_app", SimpleNamespace(cache=object(), full_image=object()),
+        sys.modules, "modal", SimpleNamespace(App=LocalApp, Image=LocalImage, Volume=LocalVolume),
     )
     path = Path(__file__).resolve().parents[1] / "experiments" / "codec_lines_app.py"
     specification = importlib.util.spec_from_file_location("isolated_codec_lines_app_test", path)

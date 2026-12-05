@@ -17,11 +17,17 @@ from pathlib import Path
 
 import modal
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from modal_app import cache, full_image
-
 app = modal.App("neumann-codec-lines-experiment")
+base = (
+    modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu24.04", add_python="3.12")
+    .pip_install("numpy", "cupy-cuda12x", "pytest", "zstandard", "lz4", "matplotlib", "pyarrow")
+)
+full = base.pip_install("torch", index_url="https://download.pytorch.org/whl/cu128").pip_install(
+    "transformers", "accelerate", "huggingface_hub"
+)
+ignore = [".venv", ".git", "results", "logs", "**/__pycache__", ".pytest_cache", "docs", "*.ipynb", ".claude"]
+full_image = full.add_local_dir(".", "/repo", ignore=ignore)
+cache = modal.Volume.from_name("neumann-cache", create_if_missing=True)
 MODEL = "Qwen/Qwen2.5-1.5B"
 QUICK_STATE_BYTES = 512 << 20
 SOURCE_FILES = [
