@@ -10,8 +10,7 @@ without inspectors on site. The Verifiable Compute Foundation (VCF) proposes a r
 3. The prover must return *y = f(x, nonce)* before a short deadline.
 4. *f* walks many chains of dependent random reads over *x*, so it is only fast if *x* really sits in GPU memory.
 
-The open question (Petrie, *Research Priorities for AI Compute Verification*, FLI 2026): can a cheater keep *x*
-somewhere cheaper, or compressed, free the GPU memory for secret work, and still answer in time?
+The open question: can a cheater keep *x* somewhere cheaper, or compressed, free the GPU memory for secret work, and still answer in time?
 
 **This repository is an open benchmark that attacks the challenge on real model state and real GPUs.** It implements
 *f*, a fast honest prover and every cheat we could build (offload to host RAM, compression, CPU+GPU hybrids, partial
@@ -864,9 +863,6 @@ results/                every saved run (JSON with raw samples), plots, analyses
 docs/                   PRD, addendum, build plan, reports; docs/notes/ holds the overnight hand-off notes
 tests/                  reference, kernels, analyses and report generators
 ```
-
-References: Petrie, *Research Priorities for AI Compute Verification* (FLI, 2026). VCF, forthcoming (personal
-communication).
 
 ## License
 
