@@ -101,6 +101,9 @@ def describe_result(result, archive, source):
         f"GPU: {result['env'].get('gpu', 'unknown')}; UUID: `{result['env'].get('gpu_uuid', 'unknown')}`. "
         f"CPU threads: {result['env'].get('cpu_threads_used', 'unknown')}; "
         f"source commit: `{result.get('source_commit', 'unknown')}`.",
+        f"Model: {state.get('model', 'unknown')}; state size: {state['bytes']} bytes. "
+        f"Hybrid CPU shares {result['config'].get('hybrid_shares', [])} were tuned "
+        "using three trial nonces per share, separately at each point.",
         "",
         "| Representation | Ratio | GPU memory freed | Fallback lines |",
         "|---|---:|---:|---:|",
