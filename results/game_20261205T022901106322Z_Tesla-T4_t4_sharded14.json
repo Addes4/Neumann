@@ -6289,15 +6289,14 @@
   }
  ],
  "summary": [
-  "Timing decides, not economics: changing gain/penalty (0.1x\u2013100x), audit budget (0.1x) or false-alarm rate (0.001x) does not change u* at all.",
-  "When does cheating on the GPU memory challenge stop paying? Assumed: 1440 challenges/day, up to 1% of answers recomputed, penalty = 100 days of the cheater's gain.",
-  "Unmasked, short challenges (latency regime): Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
-  "Unmasked, large challenges (bandwidth regime): Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
-  "Masked (R=1), short challenges (latency regime): Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
-  "Masked (R=1), large challenges (bandwidth regime): Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
+  "Timing decides, not economics: u* (L = 256) does not change at all when the economic inputs of the old decision model move 0.1x\u2013100x.",
+  "u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.",
+  "Unmasked, short challenges (latency regime, L = 256): Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
+  "Unmasked, large challenges (bandwidth regime, L = 256): Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
+  "Masked (R=1), short challenges (latency regime, L = 256): Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
+  "Masked (R=1), large challenges (bandwidth regime, L = 256): Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
   "OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 8 \u00b5s (short) / 0 \u00b5s (large).",
-  "Cost to the honest prover: challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
-  "Cost to the verifier: 0.018 recomputed answers per GPU per day already deter guessing.",
-  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested, under these assumptions."
+  "Cost to the honest prover (L = 256): challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
+  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
  ]
 }

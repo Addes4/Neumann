@@ -537,10 +537,16 @@ Fixed per-challenge overhead (honest, L = 0): kv C=1280: 32.5 µs, kv C=40960: 3
 
 ## Is cheating worth it? A design rule from measured numbers
 
+**Chain length: everything in this section is at L = 256**, not the L = 1,024 of the headline at the top of this
+README (where the fastest full cheat is 1.1x honest). Partial-offload cheats and every masked attack were measured
+only at L = 256, so that is the only length where the masked comparison and the hideable shares exist. Each line
+of the printout below names its L.
+
 **Timing decides, not economics.** [neumann/game.py](neumann/game.py) finds u\*, the smallest timing
-uncertainty at which some tested attack pays. u\* does not move when gain/penalty, the audit budget or the
-false-alarm rate change 0.1–100x (`u_star_sensitivity` in `results/game_latest.json`). So the output is a
-design rule built from measured timings, not a game-theory model. [neumann/rule.py](neumann/rule.py) turns u\*
+uncertainty at which some tested attack pays. u\* does not move when the economic inputs of the earlier decision
+model (gain/penalty, audit budget, false-alarm rate) change 0.1–100x (`u_star_sensitivity` in
+`results/game_latest.json`), so we no longer report them. Detection comes from the deadline plus chain spot
+checks. The output is a design rule built from measured timings, not a game-theory model. [neumann/rule.py](neumann/rule.py) turns u\*
 into the questions a deployer asks. Every number below is tagged **measured** (from a saved results file),
 **sourced** (URL in the JSON), **spec** (vendor sheet), **assumed** (editable, in one place at the top of
 `rule.py`) or **estimated** (computed from those with a stated model).
@@ -551,9 +557,9 @@ python -m neumann.game --readme README.md    # inputs found by game.discover(); 
 
 <!-- GAME:SUMMARY -->
 ```
-Timing decides, not economics: changing gain/penalty (0.1x–100x), audit budget (0.1x) or false-alarm rate (0.001x) does not change u* at all.
+Timing decides, not economics: u* (L = 256) does not change at all when the economic inputs of the old decision model move 0.1x–100x.
 
-DESIGN RULE (verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:
+DESIGN RULE (L = 256; verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:
   H100 kv, unmasked, bandwidth: 0.088% [est.; measured-fit 0% measured; PCIe spec bound 0.19%] = 3.7 MB/GPU; 10,000 GPUs ≈ 9 GPUs of memory [est.]
   H100 kv, masked, bandwidth: 0.096% [est.; measured-fit 0% estimated; PCIe spec bound 0.21%] = 4.1 MB/GPU; 10,000 GPUs ≈ 10 GPUs of memory [est.]
   H100 weights, unmasked, bandwidth: 0.084% [est.; measured-fit 0% measured; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs ≈ 8 GPUs of memory [est.]
@@ -565,23 +571,22 @@ DESIGN RULE (verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep
   Tesla T4 bandwidth: 1.2%–1.4% [est.] ⚠ beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)
   Tesla T4 latency: 4.5%–7% [est.]; KV unmasked no verdict (cross-GPU drift)
 Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.
-Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
+Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
 Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.
-Accuse after 82 late answers in a day of 1440 [est.] (honest: 1% late [measured], ≤1 false accusation/yr across 10,000 GPUs [assumed]).
-Where the verifier must sit (farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: metro; H100 bandwidth masked: metro; H100 latency unmasked: on site (same rack); H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.
-Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre: large challenges up to $245k/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.
-Operator cost at 1440/day [assumed]: ≤0.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: PRD: 0.04% of GPU time at one challenge per minute, L = 1,024 is the L=1024 large-challenge case on the T4; ≤0.01% is L=256.
+Accuse after 82 late answers (at L = 256) in a day of 1440 [est.] (honest: 1% late [measured], ≤1 false accusation/yr across 10,000 GPUs [assumed]).
+Where the verifier must sit (L = 256; farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: metro; H100 bandwidth masked: metro; H100 latency unmasked: on site (same rack); H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.
+Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $245k/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.
+Operator cost at 1440/day [assumed]: ≤0.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: the PRD's 0.04% (one challenge per minute, L = 1,024) is the Tesla T4 bandwidth case; ≤0.01% is L = 256.
 
 u* per point (game):
-When does cheating on the GPU memory challenge stop paying? Assumed: 1440 challenges/day, up to 1% of answers recomputed, penalty = 100 days of the cheater's gain.
-Unmasked, short challenges (latency regime): H100 safe if timing uncertainty < 23–45 µs; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 µs.
-Unmasked, large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.31–1.45 ms; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
-Masked (R=1), short challenges (latency regime): H100 safe if timing uncertainty < 131–138 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
-Masked (R=1), large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.90–2.07 ms; Tesla T4 safe if timing uncertainty < 809–844 µs.
+u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.
+Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23–45 µs; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 µs.
+Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31–1.45 ms; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).
+Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131–138 µs; Tesla T4 safe if timing uncertainty < 116–127 µs.
+Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90–2.07 ms; Tesla T4 safe if timing uncertainty < 809–844 µs.
 OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6–45 µs (short) / 0 µs–1.50 ms (large).
-Cost to the honest prover: challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
-Cost to the verifier: 0.018 recomputed answers per GPU per day already deter guessing.
-Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested, under these assumptions.
+Cost to the honest prover (L = 256): challenges take ≤0.01% of GPU time; the R=1 mask keeps up with memory bandwidth (≥2.0x).
+Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested.
 ```
 <!-- /GAME:SUMMARY -->
 
@@ -600,11 +605,9 @@ fills each GPU (assumed). The rule leads with the H100. On T4 large challenges t
 faster than the honest median, so the estimate there is *above* the PCIe bound (flagged ⚠). There the honest
 baseline sets the limit, not PCIe.
 
-**Is masked state safe against partial offload? Open.** Teammates are measuring a 1% offload of masked state.
-Until those records are in a results file, every masked hideable share and masked location verdict is an
-**estimate** from the unmasked offload runs, shifted by the masked–unmasked honest median. When a results file
-holds `partial_offload` records with `mask_rounds > 0`, `game.discover()` picks it up. The estimate is then
-replaced by the measurement and the printout says MEASURED.
+<!-- GAME:MASKED -->
+**Is masked state safe against partial offload? Open.** Adrian is measuring partial offload of masked state now: H100, host shares 0.1%, 0.25%, 0.5% and 1%, on branch `masked-partial`. Until those records are in a results file, every masked hideable share and masked location verdict above is an **estimate** from the unmasked offload runs, shifted by the masked–unmasked honest median. When a results file holds `partial_offload` records with `mask_rounds > 0`, `game.discover()` picks it up, the estimate is replaced by the measurement, and this paragraph is regenerated.
+<!-- /GAME:MASKED -->
 
 **Above the hideable share: spot-check committed chains, don't recompute.** The prover commits to the state
 (Merkle root) and to its per-chain results by the deadline. Afterwards the verifier opens k random chains: the L

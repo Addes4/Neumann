@@ -72,6 +72,9 @@ SOURCES = dict(
     pcie_t4="https://www.nvidia.com/en-us/data-center/tesla-t4/ (PCIe Gen3 x16)",
     pcie_h100="https://www.nvidia.com/en-us/data-center/h100/ (PCIe Gen5 x16: 128 GB/s both directions)",
 )
+MASKED_OFFLOAD_IN_PROGRESS = (  # status text for the README until masked partial-offload records exist (edit as needed)
+    "Adrian is measuring partial offload of masked state now: H100, host shares 0.1%, 0.25%, 0.5% and 1%, "
+    "on branch `masked-partial`")
 HASH_BYTES = 32
 PRD_OPERATOR_COST = dict(claim_share=0.0004, challenges_per_day=1440, chain_length=1024,
                          text="PRD: 0.04% of GPU time at one challenge per minute, L = 1,024")
@@ -242,7 +245,7 @@ def point_rule(res, run, p, a):
     phi_c = phi_h + 0.01
     checks = spot_check(phi_c, phi_h, p["chain_length"], k, N)
     return dict(
-        gpu=gpu, state_kind=p["state_kind"], regime=p["regime"], chains=p["chains"], chain_length=p["chain_length"],
+        gpu=gpu, source=run.get("source"), state_kind=p["state_kind"], regime=p["regime"], chains=p["chains"], chain_length=p["chain_length"],
         mask_rounds=p["mask_rounds"], fragile=p.get("fragile"), masked_offload=p.get("masked_offload"),
         state_bytes=T(state_bytes, "measured"), gpu_memory_bytes=T(hbm, "measured"),
         honest_median_ms=T(p["honest_median_ms"], "measured"), honest_edge_ms=T(p["honest_edge_ms"], "measured"),
@@ -395,8 +398,9 @@ def summary(rule, a):
     loc = DESIGN["headline_location"]
     u = JITTER_MS[loc]
     fleet = DESIGN["fleet_gpus"]
-    out = [f"DESIGN RULE (verifier {loc}, u = {u} ms [assumed]): a cheater can keep this much of the state in host "
-           f"RAM and still meet every deadline:"]
+    lens = ", ".join(f"L = {x:,}" for x in sorted({r["chain_length"] for r in pts}))
+    out = [f"DESIGN RULE ({lens}; verifier {loc}, u = {u} ms [assumed]): a cheater can keep this much of the state "
+           f"in host RAM and still meet every deadline:"]
     others = {}
     for r in pts:
         L = r["by_location"][loc]
@@ -428,13 +432,13 @@ def summary(rule, a):
     sc = h["spot_check"]
     ex, vc, lk = sc["example"]["value"], sc["verifier_cost"]["value"], sc["leak_if_verifier_can_unmask"]["value"]
     out.append(f"Above that, chain spot checks ({sc['openings_per_challenge']['value']} opening/challenge [assumed]), "
-               f"{_short(h['gpu'])} {h['state_kind']} {h['regime']}: hiding {_p(ex['cheater_share'])} means guessing "
+               f"{_short(h['gpu'])} {h['state_kind']} {h['regime']}, L = {h['chain_length']:,}: hiding {_p(ex['cheater_share'])} means guessing "
                f"{_p(ex['guessed_chain_share'])} of chains; caught with proof in ~{ex['expected_hours_to_catch'] * 60:.2g} "
                f"min [est.]. Verifier: {_gb(vc['bytes_per_day'])}/GPU-day, {vc['hashes_per_day']:.2g} hashes [est.].")
     out.append(f"Leak if the verifier could unmask: {_p(lk['share_opened_per_day'])} of the state/day; half in "
                f"{lk['days_to_reveal_half']:.0f} days [est.]. Keep the mask key from the verifier.")
     acc = h["accusation"]
-    out.append(f"Accuse after {acc['late_answers_per_day_to_accuse']['value']} late answers in a day of "
+    out.append(f"Accuse after {acc['late_answers_per_day_to_accuse']['value']} late answers (at {lens}) in a day of "
                f"{a['challenges_per_day']} [est.] (honest: {_p(acc['honest_late_rate']['value'])} late [measured], "
                f"≤{DESIGN['false_accusations_per_fleet_year']:g} false accusation/yr across {fleet:,} GPUs [assumed]).")
     need = {}
@@ -445,7 +449,7 @@ def summary(rule, a):
         k = (_short(r["gpu"]), r["regime"], "masked" if r["mask_rounds"] else "unmasked")
         need.setdefault(k, []).append(ok[-1] if ok else "nowhere")
     order = list(JITTER_MS) + ["nowhere"]
-    out.append("Where the verifier must sit (farthest location where no tested attack pays) [jitter assumed]: " + "; ".join(
+    out.append(f"Where the verifier must sit ({lens}; farthest location where no tested attack pays) [jitter assumed]: " + "; ".join(
         f"{g} {reg} {m}: {max(v, key=order.index)}" for (g, reg, m), v in need.items()) + ".")
     d = rule["dollars"]
     if d["rows"]:
@@ -455,7 +459,7 @@ def summary(rule, a):
             if rows:
                 parts.append(f"{size} challenges up to {_usd(max(x['usd_per_fleet_year']['value'] for x in rows))}/yr")
         out.append(f"Dollars, hideable memory across {fleet:,} H100s at ${d['price']['value']}/GPU-h [sourced], verifier "
-                   f"{DESIGN['price_location']}: " + ", ".join(parts) + " [est.]. With a 2x-transaction penalty [sourced] "
+                   f"{DESIGN['price_location']}, {lens}: " + ", ".join(parts) + " [est.]. With a 2x-transaction penalty [sourced] "
                    f"cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.")
     oc = rule["operator_cost"]
     lo = [x for x in oc["rows"] if x["chain_length"] == 256]
@@ -467,6 +471,36 @@ def summary(rule, a):
         out.append(f"Operator cost at {a['challenges_per_day']}/day [assumed]: ≤{max(x['gpu_time_share']['value'] for x in lo):.2%} "
                    f"of GPU time at L=256; up to {top['gpu_time_share']['value']:.2%} at L=1024 "
                    f"({_short(top['gpu'])}, {top['regime']}) [est. from measured medians]. "
-                   + (f"Both hold: {prd['text']} is the L=1024 large-challenge case on the T4; ≤0.01% is L=256."
+                   + (f"Both hold: the PRD's {prd['claim_share']:.2%} (one challenge per minute, L = 1,024) is the "
+                      f"{_short(top['gpu'])} {top['regime']} case; ≤0.01% is L = 256."
                       if match else f"{prd['text']} does not match the measured L=1024 cost."))
     return out
+
+
+def masked_paragraph(rule):
+    """README paragraph on partial offload of masked state, generated from the data so it changes when the
+    measurement lands."""
+    masked = [r for r in rule["points"] if r["mask_rounds"]]
+    measured = [r for r in masked if r["masked_offload"] == "measured"]
+    if not measured:
+        return ("**Is masked state safe against partial offload? Open.** " + MASKED_OFFLOAD_IN_PROGRESS + ". Until "
+                "those records are in a results file, every masked hideable share and masked location verdict above "
+                "is an **estimate** from the unmasked offload runs, shifted by the masked–unmasked honest median. "
+                "When a results file holds `partial_offload` records with `mask_rounds > 0`, `game.discover()` picks "
+                "it up, the estimate is replaced by the measurement, and this paragraph is regenerated.")
+    by_gpu = {}
+    for r in measured:
+        shares = sorted({c["share"] for c in r["offload_curve"]["value"]})
+        by_gpu.setdefault(_short(r["gpu"]), (set(), set()))
+        by_gpu[_short(r["gpu"])][0].update(shares)
+        by_gpu[_short(r["gpu"])][1].add(r["source"] or "?")
+    parts = [f"{g} at host shares {', '.join(_p(x) for x in sorted(sh))} ({', '.join(sorted(src))})"
+             for g, (sh, src) in by_gpu.items()]
+    rest = sorted({_short(r["gpu"]) for r in masked} - set(by_gpu))
+    loc = DESIGN["headline_location"]
+    rows = "; ".join(f"{_short(r['gpu'])} {r['state_kind']} {r['regime']}: "
+                     f"{_p(r['by_location'][loc]['hideable_share']['value'])}" for r in measured)
+    return ("**Is masked state safe against partial offload? Measured.** Partial offload of masked state was "
+            "measured on " + "; ".join(parts) + ". The masked u* and hideable shares for those points use the "
+            f"measurement (hideable with the verifier {loc}: {rows}; interpolated between measured shares)."
+            + (f" Still estimated from unmasked runs: {', '.join(rest)}." if rest else ""))

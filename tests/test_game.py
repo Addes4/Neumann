@@ -234,3 +234,12 @@ def test_fill_readme_replaces_only_the_marked_block(tmp_path):
     text = p.read_text()
     assert text.startswith("before\n") and text.endswith("after\n")
     assert "old" not in text and "line one\nline two" in text
+
+
+def test_fill_readme_also_fills_the_masked_paragraph(tmp_path):
+    p = tmp_path / "R.md"
+    (a, b), (c, d) = game.README_MARKERS, game.MASKED_MARKERS
+    p.write_text(f"{a}\nold\n{b}\nmid\n{c}\nold masked\n{d}\nend\n")
+    game.fill_readme(p, ["x"], "new masked")
+    text = p.read_text()
+    assert "old" not in text and "new masked" in text and "mid" in text and text.endswith("end\n")

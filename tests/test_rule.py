@@ -98,3 +98,23 @@ def test_real_summary_and_operator_cost(real):
               for r in real["operator_cost"]["rows"]}
     assert max(v for k, v in shares.items() if k[2] == 256) <= 0.0001
     assert max(v for k, v in shares.items() if k[2] == 1024) == pytest.approx(0.0004, abs=0.00005)
+
+
+def test_printout_drops_the_old_decision_model_and_names_L(real):
+    lines = rule.summary(real, game.ASSUMPTIONS)
+    text = "\n".join(lines)
+    assert "recomputed" not in text and "penalty = " not in text
+    assert "L = 256" in lines[0]
+
+
+def test_masked_paragraph_follows_the_data(real):
+    import copy
+    open_ = rule.masked_paragraph(real)
+    assert "Open." in open_ and "masked-partial" in open_
+    done = copy.deepcopy(real)
+    for p in done["points"]:
+        if p["mask_rounds"] and "H100" in p["gpu"]:
+            p["masked_offload"] = "measured"
+            p["source"] = "results/x.json"
+    text = rule.masked_paragraph(done)
+    assert "Measured." in text and "results/x.json" in text and "Tesla T4" in text

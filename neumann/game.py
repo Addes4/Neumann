@@ -436,9 +436,10 @@ def slide_summary(runs, a):
     """At most 10 plain-English lines, every number from the runs."""
     ok = [r for r in runs if not r["blocked"]]
     R = a["headline_mask_rounds"]
-    lines = [f"When does cheating on the GPU memory challenge stop paying? Assumed: {a['challenges_per_day']} "
-             f"challenges/day, up to {a['max_audit_rate']:.0%} of answers recomputed, penalty = "
-             f"{1 / a['gain_penalty_ratio']:g} days of the cheater's gain."]
+    Ls = sorted({h["chain_length"] for r in ok for h in r["headline"]})
+    lens = ", ".join(f"L = {x:,}" for x in Ls)
+    lines = [f"u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). "
+             f"All at chain length {lens}, where partial and masked attacks were measured."]
     regimes = sorted({h["regime"] for r in ok for h in r["headline"]}, key=lambda g: g != "latency")
     for setting, label in (("unmasked", "Unmasked"), (f"mask R={R}", f"Masked (R={R})")):
         for regime in regimes:
@@ -460,7 +461,7 @@ def slide_summary(runs, a):
                     parts.append(f"{gpu} safe if timing uncertainty < {_span([h['u_star_ms'] for h in hs])}")
             if parts:
                 size = "short" if regime == "latency" else "large"
-                lines.append(f"{label}, {size} challenges ({regime} regime): " + "; ".join(parts) + ".")
+                lines.append(f"{label}, {size} challenges ({regime} regime, {lens}): " + "; ".join(parts) + ".")
     inferred = []
     for regime in regimes:
         vals = [h["u_star_ms_with_inferred_partial_offload"] for r in ok for h in r["headline"]
@@ -474,22 +475,18 @@ def slide_summary(runs, a):
                      "would cut masked u* to " + " / ".join(inferred) + ".")
     spread = economic_spread(ok)
     if spread is not None:
-        lines.insert(0, f"Timing decides, not economics: changing gain/penalty (0.1x–100x), audit budget (0.1x) or "
-                     f"false-alarm rate (0.001x) "
-                     + ("does not change u* at all." if spread == 0 else f"moves u* by at most {_ms(spread)}."))
+        lines.insert(0, f"Timing decides, not economics: u* ({lens}) "
+                     + ("does not change at all" if spread == 0 else f"moves by at most {_ms(spread)}")
+                     + " when the economic inputs of the old decision model move 0.1x–100x.")
     masked = [h for r in ok for h in r["headline"] if h.get("mask_vs_hbm") is not None]
     shares = [h["prover_gpu_time_share"] for r in ok for h in r["headline"]]
     if masked and shares:
         lo = min(h["mask_vs_hbm"] for h in masked)
         mask = (f"the R={R} mask keeps up with memory bandwidth (≥{lo:.1f}x)" if lo >= 1 else
                 f"the R={R} mask is slower than memory bandwidth (lowest {lo:.2f}x)")
-        lines.append(f"Cost to the honest prover: challenges take ≤{max(shares):.2%} of GPU time; {mask}.")
-    audits = [h["audits_per_day_at_u0"] for r in ok for h in r["headline"] if h["audits_per_day_at_u0"] is not None]
-    if audits:
-        lines.append(f"Cost to the verifier: {max(audits):.2g} recomputed answers per GPU per day already "
-                     f"deter guessing.")
+        lines.append(f"Cost to the honest prover ({lens}): challenges take ≤{max(shares):.2%} of GPU time; {mask}.")
     lines.append("Measured attacks bound the best attack's cost from above; a faster cheater may exist. "
-                 "Verdicts hold for the attacks we tested, under these assumptions.")
+                 "Verdicts hold for the attacks we tested.")
     return lines[:10]
 
 
@@ -572,8 +569,7 @@ def plot(runs, path, a=ASSUMPTIONS):
                  fontsize=13, fontweight="bold")
     fig.text(0.01, 0.008,
              f"Tested attacks only; measured attacks bound the best attack's cost from above. u* = smallest timing "
-             f"uncertainty at which some tested attack pays. Assumed {a['challenges_per_day']} challenges/day, "
-             f"≤{a['max_audit_rate']:.0%} audited, penalty = {1 / a['gain_penalty_ratio']:g} days of full-memory gain.\n"
+             f"uncertainty at which some tested attack pays (it does not depend on the economic inputs).\n"
              f"Sources: " + ", ".join(f"results/{r['run_id']}.json" for r in ok), fontsize=7, color="#666666")
     fig.tight_layout(rect=(0, 0.045, 1, 0.93))
     fig.savefig(path, dpi=160)
@@ -625,14 +621,21 @@ def discover(folder="results"):
 
 
 README_MARKERS = ("<!-- GAME:SUMMARY -->", "<!-- /GAME:SUMMARY -->")
+MASKED_MARKERS = ("<!-- GAME:MASKED -->", "<!-- /GAME:MASKED -->")
 
 
-def fill_readme(path, printout):
-    text = path.read_text()
-    start, end = README_MARKERS
+def _fill(text, markers, body):
+    start, end = markers
     head, rest = text.split(start, 1)
     _, tail = rest.split(end, 1)
-    path.write_text(head + start + "\n```\n" + "\n".join(printout) + "\n```\n" + end + tail)
+    return head + start + "\n" + body + "\n" + end + tail
+
+
+def fill_readme(path, printout, masked=None):
+    text = _fill(path.read_text(), README_MARKERS, "```\n" + "\n".join(printout) + "\n```")
+    if masked is not None and MASKED_MARKERS[0] in text:
+        text = _fill(text, MASKED_MARKERS, masked)
+    path.write_text(text)
 
 
 def _gpu_order(run):
@@ -677,7 +680,7 @@ def main(argv=None):
     printout = [lines[0], ""] + rule_lines + ["", "u* per point (game):"] + lines[1:]
     print("\n".join(printout))
     if args.readme:
-        fill_readme(Path(args.readme), printout)
+        fill_readme(Path(args.readme), printout, rule.masked_paragraph(design))
     print("\nVerdicts:")
     for run in runs:
         for v in run["verdicts"]:

@@ -12130,16 +12130,15 @@
   }
  ],
  "summary": [
-  "Timing decides, not economics: changing gain/penalty (0.1x\u2013100x), audit budget (0.1x) or false-alarm rate (0.001x) does not change u* at all.",
-  "When does cheating on the GPU memory challenge stop paying? Assumed: 1440 challenges/day, up to 1% of answers recomputed, penalty = 100 days of the cheater's gain.",
-  "Unmasked, short challenges (latency regime): H100 safe if timing uncertainty < 23\u201345 \u00b5s; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
-  "Unmasked, large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.31\u20131.45 ms; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
-  "Masked (R=1), short challenges (latency regime): H100 safe if timing uncertainty < 131\u2013138 \u00b5s; Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
-  "Masked (R=1), large challenges (bandwidth regime): H100 safe if timing uncertainty < 1.90\u20132.07 ms; Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
+  "Timing decides, not economics: u* (L = 256) does not change at all when the economic inputs of the old decision model move 0.1x\u2013100x.",
+  "u* = smallest timing uncertainty at which a tested attack pays (deadline = honest p99 + u). All at chain length L = 256, where partial and masked attacks were measured.",
+  "Unmasked, short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 23\u201345 \u00b5s; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 safe if timing uncertainty < 8 \u00b5s.",
+  "Unmasked, large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.31\u20131.45 ms; Tesla T4 no verdict (the deciding cheat ran on another physical GPU, within drift); Tesla T4 pays even with perfect timing (1% freed undetected).",
+  "Masked (R=1), short challenges (latency regime, L = 256): H100 safe if timing uncertainty < 131\u2013138 \u00b5s; Tesla T4 safe if timing uncertainty < 116\u2013127 \u00b5s.",
+  "Masked (R=1), large challenges (bandwidth regime, L = 256): H100 safe if timing uncertainty < 1.90\u20132.07 ms; Tesla T4 safe if timing uncertainty < 809\u2013844 \u00b5s.",
   "OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it would cut masked u* to 6\u201345 \u00b5s (short) / 0 \u00b5s\u20131.50 ms (large).",
-  "Cost to the honest prover: challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
-  "Cost to the verifier: 0.018 recomputed answers per GPU per day already deter guessing.",
-  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested, under these assumptions."
+  "Cost to the honest prover (L = 256): challenges take \u22640.01% of GPU time; the R=1 mask keeps up with memory bandwidth (\u22652.0x).",
+  "Measured attacks bound the best attack's cost from above; a faster cheater may exist. Verdicts hold for the attacks we tested."
  ],
  "design_rule": {
   "what": "Design rule from measured numbers: hideable state per GPU and fleet, what catches more, and its cost",
@@ -12196,6 +12195,7 @@
   "points": [
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "kv",
     "regime": "bandwidth",
     "chains": 270336,
@@ -12538,6 +12538,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "kv",
     "regime": "bandwidth",
     "chains": 270336,
@@ -12880,6 +12881,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "kv",
     "regime": "latency",
     "chains": 8448,
@@ -13222,6 +13224,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "kv",
     "regime": "latency",
     "chains": 8448,
@@ -13564,6 +13567,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "weights",
     "regime": "bandwidth",
     "chains": 270336,
@@ -13906,6 +13910,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "weights",
     "regime": "bandwidth",
     "chains": 270336,
@@ -14248,6 +14253,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "weights",
     "regime": "latency",
     "chains": 8448,
@@ -14590,6 +14596,7 @@
    },
    {
     "gpu": "NVIDIA H100 80GB HBM3",
+    "source": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "state_kind": "weights",
     "regime": "latency",
     "chains": 8448,
@@ -14932,6 +14939,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "kv",
     "regime": "latency",
     "chains": 1280,
@@ -15274,6 +15282,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "kv",
     "regime": "latency",
     "chains": 1280,
@@ -15616,6 +15625,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "kv",
     "regime": "bandwidth",
     "chains": 40960,
@@ -15958,6 +15968,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "kv",
     "regime": "bandwidth",
     "chains": 40960,
@@ -16300,6 +16311,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "weights",
     "regime": "latency",
     "chains": 1280,
@@ -16642,6 +16654,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "weights",
     "regime": "latency",
     "chains": 1280,
@@ -16984,6 +16997,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "weights",
     "regime": "bandwidth",
     "chains": 40960,
@@ -17326,6 +17340,7 @@
    },
    {
     "gpu": "Tesla T4",
+    "source": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
     "state_kind": "weights",
     "regime": "bandwidth",
     "chains": 40960,
@@ -18074,7 +18089,7 @@
   }
  },
  "design_rule_summary": [
-  "DESIGN RULE (verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:",
+  "DESIGN RULE (L = 256; verifier same datacentre, u = 0.1 ms [assumed]): a cheater can keep this much of the state in host RAM and still meet every deadline:",
   "  H100 kv, unmasked, bandwidth: 0.088% [est.; measured-fit 0% measured; PCIe spec bound 0.19%] = 3.7 MB/GPU; 10,000 GPUs \u2248 9 GPUs of memory [est.]",
   "  H100 kv, masked, bandwidth: 0.096% [est.; measured-fit 0% estimated; PCIe spec bound 0.21%] = 4.1 MB/GPU; 10,000 GPUs \u2248 10 GPUs of memory [est.]",
   "  H100 weights, unmasked, bandwidth: 0.084% [est.; measured-fit 0% measured; PCIe spec bound 0.16%] = 13 MB/GPU; 10,000 GPUs \u2248 8 GPUs of memory [est.]",
@@ -18086,11 +18101,11 @@
   "  Tesla T4 bandwidth: 1.2%\u20131.4% [est.] \u26a0 beats the PCIe bound: honest baseline is the limit; KV unmasked no verdict (cross-GPU drift)",
   "  Tesla T4 latency: 4.5%\u20137% [est.]; KV unmasked no verdict (cross-GPU drift)",
   "Masked + partial offload: OPEN, not measured yet; masked rows above are ESTIMATED from unmasked offload.",
-  "Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].",
+  "Above that, chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].",
   "Leak if the verifier could unmask: 0.56% of the state/day; half in 124 days [est.]. Keep the mask key from the verifier.",
-  "Accuse after 82 late answers in a day of 1440 [est.] (honest: 1% late [measured], \u22641 false accusation/yr across 10,000 GPUs [assumed]).",
-  "Where the verifier must sit (farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: metro; H100 bandwidth masked: metro; H100 latency unmasked: on site (same rack); H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.",
-  "Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre: large challenges up to $245k/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) \u2265 50%: ~0 below the hideable share, ~1 above it.",
-  "Operator cost at 1440/day [assumed]: \u22640.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: PRD: 0.04% of GPU time at one challenge per minute, L = 1,024 is the L=1024 large-challenge case on the T4; \u22640.01% is L=256."
+  "Accuse after 82 late answers (at L = 256) in a day of 1440 [est.] (honest: 1% late [measured], \u22641 false accusation/yr across 10,000 GPUs [assumed]).",
+  "Where the verifier must sit (L = 256; farthest location where no tested attack pays) [jitter assumed]: H100 bandwidth unmasked: metro; H100 bandwidth masked: metro; H100 latency unmasked: on site (same rack); H100 latency masked: nowhere; Tesla T4 bandwidth masked: nowhere; Tesla T4 bandwidth unmasked: nowhere; Tesla T4 latency masked: nowhere; Tesla T4 latency unmasked: nowhere.",
+  "Dollars, hideable memory across 10,000 H100s at $2.92/GPU-h [sourced], verifier same datacentre, L = 256: large challenges up to $245k/yr, short challenges up to $4.98M/yr [est.]. With a 2x-transaction penalty [sourced] cheating pays unless P(caught) \u2265 50%: ~0 below the hideable share, ~1 above it.",
+  "Operator cost at 1440/day [assumed]: \u22640.01% of GPU time at L=256; up to 0.04% at L=1024 (Tesla T4, bandwidth) [est. from measured medians]. Both hold: the PRD's 0.04% (one challenge per minute, L = 1,024) is the Tesla T4 bandwidth case; \u22640.01% is L = 256."
  ]
 }
