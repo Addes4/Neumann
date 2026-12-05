@@ -121,12 +121,13 @@ def describe_result(result, archive, source):
         "",
         "All timings below are milliseconds on the same GPU and full state. "
         "The honest edge is the fastest layout's p99 (p95 if fewer than 100 samples); the attack edge is p5. "
-        "The shrink is the old attack p5 minus the new fastest p5, floored at zero. "
+        "Window shrink compares positive usable widths before and after adding the fallback. "
         "Paired honest medians use the scalar layout and help expose drift between attack measurements.",
         "",
         "| Chains | Length | Honest median / edge (stat, n) | Current best compression: median / p5 (n) | "
-        "Best fallback: median / p5 (n) | Paired honest old / fallback | Gap before → after | Shrink |",
-        "|---:|---:|---:|---|---|---:|---:|---:|",
+        "Best fallback: median / p5 (n) | Paired honest old / fallback | Gap before → after | "
+        "Shrink, 0 ms margin | Shrink, 0.5 ms margin |",
+        "|---:|---:|---:|---|---|---:|---:|---:|---:|",
     ])
     shrinks = []
     points = sorted({(record["chains"], record["chain_length"]) for record in result["records"]})
@@ -162,7 +163,11 @@ def describe_result(result, archive, source):
         new_edge = old_edge
         if new["gpu_mem_freed_bytes"] > 0:
             new_edge = min(old_edge, new["timing_ms"]["p5"])
-        shrinks.append(old_edge - new_edge)
+        old_gap = old_edge - honest_edge
+        new_gap = new_edge - honest_edge
+        shrink = max(0.0, old_gap) - max(0.0, new_gap)
+        margin_shrink = max(0.0, old_gap - 0.5) - max(0.0, new_gap - 0.5)
+        shrinks.append(shrink)
         new_label = label(new)
         if new["gpu_mem_freed_bytes"] <= 0:
             new_label += " (does not free memory)"
@@ -174,8 +179,7 @@ def describe_result(result, archive, source):
             f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} "
             f"({new['timing_ms']['n']}) | "
             f"{old['honest_paired_ms']['median']:.3f} / {new['honest_paired_ms']['median']:.3f} | "
-            f"{old_edge - honest_edge:.3f} → {new_edge - honest_edge:.3f} | "
-            f"{old_edge - new_edge:.6f} |"
+            f"{old_gap:.3f} → {new_gap:.3f} | {shrink:.6f} | {margin_shrink:.6f} |"
         )
     rows.extend(["", "Archived all-attack comparison (different physical GPUs; not used for same-GPU shrink):", ""])
     rows.extend([
@@ -198,7 +202,8 @@ def describe_result(result, archive, source):
     if max(shrinks) > 0:
         verdict = (
             f"**Verdict:** The fallback shrinks the observed same-device compression window "
-            f"by up to {max(shrinks):.6f} ms over these points; see each row for the change."
+            f"by up to {max(shrinks):.6f} ms with no network margin over these points; "
+            "see each row for the change at both margins."
         )
     else:
         verdict = "**Verdict:** The fallback does not shrink the observed same-device compression window at these points."

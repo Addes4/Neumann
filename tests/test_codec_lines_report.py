@@ -84,3 +84,13 @@ def test_no_window_shrink_when_fallback_expands():
     text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
     assert "does not shrink" in text
     assert "does not free memory" in text
+
+
+def test_faster_attack_does_not_shrink_an_already_absent_window():
+    result, archive = make_results()
+    for record in result["records"]:
+        if record["family"] == "honest":
+            record["timing_ms"]["p99"] = 3.0
+    text = "\n".join(report_codec_lines.describe_result(result, archive, "results/test.json"))
+    assert "does not shrink" in text
+    assert "-1.000 → -1.500" in text
