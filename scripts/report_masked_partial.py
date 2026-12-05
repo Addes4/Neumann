@@ -162,10 +162,14 @@ def build_report(paths):
         "The fastest attack layout is selected separately at each measured share by p95; all "
         "layout records remain in the JSON. Shares are percentages of the entire state, rounded "
         "to whole 64-byte lines. No sub-1% interpolation is used.",
+        "",
+        "Paired Δ is the median per-nonce attack-minus-honest difference, using the fastest "
+        "standalone raw-reader layout selected before the share scan. It diagnoses timing drift "
+        "but does not replace the common deadline D.",
         "", "## Per-point results", "",
-        "| state | R | regime | C | L | host share | best layout | n | honest D, ms | attack p95, ms "
+        "| state | R | regime | C | L | host share | best layout | n | honest D, ms | attack p95, ms | paired Δ, ms "
         "| ≤ D | ≤ D+0.05 ms | ≤ D+0.5 ms | responses ≤ D |",
-        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|"]
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---:|"]
     grouped = defaultdict(list)
     for result in results:
         for record in result["records"]:
@@ -189,6 +193,7 @@ def build_report(paths):
             accepted = sum(sample["response_ms"] <= deadline for sample in best["samples"])
             lines.append(f"| {state} | {rounds} | {regime} | {chains} | {length} | {100 * share:g}% "
                          f"| {best['stride']} | {timing['n']} | {deadline:.6f} | {timing['p95']:.6f} "
+                         f"| {best['extra_ms_paired']['median']:+.6f} "
                          f"| {' | '.join(decisions)} | {accepted}/{timing['n']} |")
         largest = []
         for slack in (0, 0.05, 0.5):
