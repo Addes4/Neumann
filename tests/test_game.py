@@ -193,7 +193,34 @@ def test_real_run_summary_and_headline(t4):
     _, run = t4
     assert run["headline"] and run["verdicts"]
     assert all(h["u_star_ms"] is not None for h in run["headline"])
-    assert all(v.endswith("under the stated assumptions.") for v in run["verdicts"])
+    assert all(v.endswith("under the stated assumptions.") or v.endswith("no verdict.") for v in run["verdicts"])
+    # T4 KV unmasked: the 1% offload that sets u* ran on a different physical GPU, within drift: no verdict.
+    # (T4 weights unmasked: the same cheat ran on the honest edge's own GPU, so its verdict stands.)
+    fragile = {(h["state_kind"], h["regime"]) for h in run["headline"] if h["fragile"]}
+    assert fragile == {("kv", "latency"), ("kv", "bandwidth")}
     lines = game.slide_summary([run], game.ASSUMPTIONS)
     assert len(lines) <= 10
     assert all(p["timing_source"] == "samples" for p in run["points"])
+
+
+def test_masked_offload_switches_from_estimated_to_measured_when_measured():
+    """Once a partial offload of masked state is in the results file, the inferred estimate is dropped."""
+    hon = _honest(R=1)
+    base = [_honest(), _cheat("partial_offload", 0.05, 0.01, family="partial", honest_fraction=0.99)]
+    masked = [hon, _cheat("mask_regen_cooperative", 0.2, 0.25, family="mask", R=1)]
+    p = {x["mask_rounds"]: x for x in game.analyse(_result(base + masked))["points"]}[1]
+    assert p["masked_offload"].startswith("open") and "with_inferred_partial_offload" in p
+    measured = masked + [_cheat("partial_offload", 0.05, 0.01, family="partial", honest_fraction=0.99, R=1)]
+    p = {x["mask_rounds"]: x for x in game.analyse(_result(base + measured))["points"]}[1]
+    assert p["masked_offload"] == "measured" and "with_inferred_partial_offload" not in p
+    assert p["u_star_ms"] < 0.2
+
+
+def test_fragile_point_gets_no_verdict():
+    res = _result([_honest(), _cheat("partial_offload", -0.005, 0.01, family="partial", honest_fraction=0.99,
+                                     gpu_uuid="gpu-1")])
+    res["sharded"] = {"note": "test"}
+    run = game.analyse(res)
+    assert run["points"][0]["fragile"]
+    res["sharded"] = None
+    assert game.analyse(res)["points"][0]["fragile"] is None

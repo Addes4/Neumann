@@ -167,7 +167,8 @@ def _attacks(provers, key, a, inferred_from=None, shift_ms=0.0):
             and (r.get("gpu_mem_freed_bytes") or 0) > 0]  # the attack set of report.annotate's cheat budget
     for r in same:
         t, src = response_times(r)
-        out.append(dict(label=report._label(r), freed=r["gpu_mem_freed_fraction"], times=t, source=src, measured=True))
+        out.append(dict(label=report._label(r), freed=r["gpu_mem_freed_fraction"], times=t, source=src, measured=True,
+                        gpu_uuid=r.get("gpu_uuid")))
     for r in inferred_from or []:
         t, src = response_times(r)
         out.append(dict(label=report._label(r) + " (inferred)", freed=r["gpu_mem_freed_fraction"], times=t + shift_ms,
@@ -184,6 +185,7 @@ def evaluate(attacks, edge, q_honest, u, a):
     return dict(u_ms=u, deadline_ms=edge + u, cheating_pays=bool(paying),
                 max_freed_fraction=best[0]["freed"] if best else 0.0,
                 by=best[0]["label"] if best else None, path=best[1]["path"] if best else None,
+                by_gpu_uuid=best[0].get("gpu_uuid") if best else None,
                 paying_attacks=sorted({atk["label"] for atk, _ in paying}),
                 audit_rate_needed=p_need if not paying else None)
 
@@ -201,7 +203,8 @@ def solve(attacks, edge, q_honest, a):
     curve = [evaluate(attacks, edge, q_honest, u, a) for u in breakpoints(attacks, edge)]
     first = next((c for c in curve if c["cheating_pays"]), None)
     return dict(u_star_ms=first["u_ms"] if first else None, pays_at_zero=curve[0]["cheating_pays"],
-                first_paying=dict(by=first["by"], path=first["path"], freed_fraction=first["max_freed_fraction"])
+                first_paying=dict(by=first["by"], path=first["path"], freed_fraction=first["max_freed_fraction"],
+                                  gpu_uuid=first["by_gpu_uuid"])
                 if first else None,
                 curve=_steps(curve))
 
@@ -252,6 +255,7 @@ def analyse(res, a=ASSUMPTIONS):
             partial_attacks_tested=any(x["label"].startswith("partial") for x in attacks),
             u_star_ms=sol["u_star_ms"], cheating_pays_at_zero_uncertainty=sol["pays_at_zero"],
             first_paying_attack=sol["first_paying"], at_u=at_u, curve=sol["curve"],
+            honest_gpu_uuid=h.get("gpu_uuid"),
             cost=dict(prover_gpu_time_share=N * w["honest_median_ms"] / 86_400_000,
                       audit_rate_needed_at_u0=p_need0,
                       audits_per_day_at_u0=p_need0 * N if p_need0 is not None else None,
@@ -265,7 +269,8 @@ def analyse(res, a=ASSUMPTIONS):
             base = windows.get((state, C, L, 0))
             src = [r for r in provers if report._k(r) == (state, C, L, 0) and r["method"] == INFERRED
                    and r["y_matches_honest"] and (r.get("gpu_mem_freed_bytes") or 0) > 0]
-            if base and src:
+            point["masked_offload"] = "measured" if point["partial_attacks_tested"] else "open: not measured"
+            if base and src and not point["partial_attacks_tested"]:
                 shift = w["honest_median_ms"] - base["honest_median_ms"]
                 inf = solve(_attacks(provers, key, a, src, shift), edge, q_h, a)
                 point["with_inferred_partial_offload"] = dict(
@@ -276,6 +281,7 @@ def analyse(res, a=ASSUMPTIONS):
                     first_paying_attack=inf["first_paying"], curve=inf["curve"])
         if L == partial_L and R in (0, a["headline_mask_rounds"]):
             point["sensitivity"] = _sensitivity(attacks, edge, ht, sol["u_star_ms"], a)
+        point["fragile"] = fragility(point, res)
         point["partial_attack_coverage_note"] = (
             None if point["partial_attacks_tested"] or R else
             f"partial cheats were measured only at L = {partial_L}; this point's u* ignores them and overstates security")
@@ -283,6 +289,24 @@ def analyse(res, a=ASSUMPTIONS):
     return dict(run_id=run_id, gpu=gpu, blocked=False, source=f"results/{run_id}.json",
                 hardware_assumption=an["hardware_assumption"], sharded_note=_sharded_note(res),
                 points=points, headline=_headline(points, gpu, a), verdicts=[])
+
+
+DRIFT_SCREEN = 0.05  # illustrative cross-GPU drift screen as a share of the honest edge (docs/DRIFT_REVIEW.md)
+
+
+def fragility(point, res):
+    """Why a point's verdict is too fragile to state, or None. A verdict is withheld when the attack that sets it ran
+    on a different physical GPU than the honest edge (sharded runs) and its margin (u*, or 0 if it pays at u = 0) is
+    within the illustrative drift screen: then the sign of the result may be the GPUs' difference, not the cheat's."""
+    f = point.get("first_paying_attack") or {}
+    if not res.get("sharded") or not f.get("gpu_uuid") or f["gpu_uuid"] == point.get("honest_gpu_uuid"):
+        return None
+    margin = 0.0 if point["cheating_pays_at_zero_uncertainty"] else point["u_star_ms"]
+    screen = DRIFT_SCREEN * point["honest_edge_ms"]
+    if margin > screen:
+        return None
+    return (f"{f['by']} ran on a different physical GPU from the honest edge and its margin ({_ms(margin)}) is within "
+            f"{DRIFT_SCREEN:.0%} of the honest edge ({_ms(screen)}): no verdict")
 
 
 SENSITIVITY = [
@@ -334,7 +358,8 @@ def _headline(points, gpu, a):
                    prover_gpu_time_share=p["cost"]["prover_gpu_time_share"],
                    audits_per_day_at_u0=p["cost"]["audits_per_day_at_u0"],
                    mask_vs_hbm=p["cost"].get("mask_vs_hbm"), mask_keeps_up=p["cost"].get("mask_keeps_up"),
-                   u_star_sensitivity=p.get("sensitivity"))
+                   u_star_sensitivity=p.get("sensitivity"), fragile=p.get("fragile"),
+                   masked_offload=p.get("masked_offload"))
         inf = p.get("with_inferred_partial_offload")
         if inf:
             row["u_star_ms_with_inferred_partial_offload"] = inf["u_star_ms"]
@@ -365,6 +390,9 @@ def verdicts(run):
     for h in run["headline"]:
         where = (f"{run['gpu']}, {_state(h['state_kind'])}, {h['setting']}, {h['regime']} regime "
                  f"(C={h['chains']}, L={h['chain_length']})")
+        if h.get("fragile"):
+            lines.append(f"{where}: {h['fragile']}.")
+            continue
         if h["pays_at_zero"]:
             s = (f"{where}: cheating pays even with exact timing: {h['freed_by_at_zero']} frees "
                  f"{_pct(h['freed_at_zero'])} of the state's GPU memory undetected.")
@@ -420,6 +448,11 @@ def slide_summary(runs, a):
                 if not hs:
                     continue
                 gpu = r["gpu"].replace("NVIDIA ", "").replace(" 80GB HBM3", "")
+                if any(h.get("fragile") for h in hs):
+                    parts.append(f"{gpu} no verdict (the deciding cheat ran on another physical GPU, within drift)")
+                    hs = [h for h in hs if not h.get("fragile")]
+                    if not hs:
+                        continue
                 if all(h["pays_at_zero"] for h in hs):
                     parts.append(f"{gpu} pays even with perfect timing "
                                  f"({_pct(max(h['freed_at_zero'] for h in hs))} freed undetected)")
@@ -434,12 +467,14 @@ def slide_summary(runs, a):
                 if h["regime"] == regime and h.get("u_star_ms_with_inferred_partial_offload") is not None]
         if vals:
             inferred.append(f"{_span(vals)} ({'short' if regime == 'latency' else 'large'})")
+    if any(h.get("masked_offload") == "measured" for r in ok for h in r["headline"]):
+        lines.append("Partial offload of masked state: MEASURED, and included in the masked u* above.")
     if inferred:
-        lines.append("Not yet tested: offloading 1% of masked state. Inferred from unmasked runs, it would cut "
-                     "masked u* to " + " / ".join(inferred) + ".")
+        lines.append("OPEN: partial offload of masked state is not measured yet. ESTIMATED from unmasked runs, it "
+                     "would cut masked u* to " + " / ".join(inferred) + ".")
     spread = economic_spread(ok)
     if spread is not None:
-        lines.append(f"Timing decides, not economics: changing gain/penalty (0.1x–100x), audit budget (0.1x) or "
+        lines.insert(0, f"Timing decides, not economics: changing gain/penalty (0.1x–100x), audit budget (0.1x) or "
                      f"false-alarm rate (0.001x) "
                      + ("does not change u* at all." if spread == 0 else f"moves u* by at most {_ms(spread)}."))
     masked = [h for r in ok for h in r["headline"] if h.get("mask_vs_hbm") is not None]
