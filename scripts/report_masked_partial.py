@@ -178,6 +178,8 @@ def audit_result(result):
                     expected_layouts.add(4)
                     if point[0]["regime"] == "latency":
                         expected_layouts.add(32)
+                if result["config"].get("layouts"):
+                    expected_layouts = set(result["config"]["layouts"])
                 assert {record["stride"] for record in point
                         if record["method"] == "honest"} == expected_layouts
                 for share in result["config"]["host_fractions"]:

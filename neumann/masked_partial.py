@@ -5,7 +5,10 @@ import datetime as dt
 import gc
 import hashlib
 import json
+import os
+import random
 import secrets
+import time
 from pathlib import Path
 
 import numpy as np
@@ -76,6 +79,61 @@ def make_record(method, honest, state_kind, state_info, chains, length, profile,
     return report.normalize(record)
 
 
+def utc_now():
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def host_info():
+    """What we can learn about the machine behind the container (gVisor hides most of it)."""
+    info = {key.lower(): os.environ.get(key) for key in ("MODAL_CLOUD_PROVIDER", "MODAL_REGION", "MODAL_TASK_ID")}
+    try:
+        block = open("/proc/cpuinfo").read().split("\n\n")[0]
+        fields = dict(line.split(":", 1) for line in block.splitlines() if ":" in line)
+        fields = {key.strip(): value.strip() for key, value in fields.items()}
+        info.update(cpu_vendor=fields.get("vendor_id"), cpu_family=fields.get("cpu family"),
+                    cpu_model=fields.get("model"), cpu_model_name=fields.get("model name"),
+                    cpu_flags_amx="amx_tile" in fields.get("flags", ""),
+                    cpu_flags_avx512="avx512f" in fields.get("flags", ""))
+    except OSError:
+        pass
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemTotal"):
+                info["mem_total_kb"] = int(line.split()[1])
+    except OSError:
+        pass
+    return info
+
+
+def host_probe(backend, label, size_mib=256, repeats=7):
+    """Bulk pinned host<->GPU copy speed, so each container's host link can be compared (GB/s, median)."""
+    probe = dict(label=label, utc=utc_now(), size_mib=size_mib)
+    if backend.kind != "gpu":
+        return probe
+    cp = backend.cp
+    nbytes = size_mib << 20
+    host = cp.cuda.alloc_pinned_memory(nbytes)
+    host_view = np.frombuffer(host, dtype=np.uint8, count=nbytes)
+    host_view[:] = 1
+    device = cp.empty(nbytes, dtype=cp.uint8)
+    for direction in ("h2d", "d2h"):
+        speeds = []
+        for _ in range(repeats):
+            start, stop = cp.cuda.Event(), cp.cuda.Event()
+            start.record()
+            if direction == "h2d":
+                device.data.copy_from_host(host_view.ctypes.data, nbytes)
+            else:
+                device.data.copy_to_host(host_view.ctypes.data, nbytes)
+            stop.record()
+            stop.synchronize()
+            speeds.append(nbytes / (cp.cuda.get_elapsed_time(start, stop) / 1e3) / 1e9)
+        probe[f"{direction}_GBps"] = float(np.median(speeds))
+    del device, host_view, host
+    cp.get_default_memory_pool().free_all_blocks()
+    return probe
+
+
 def save_result(result, path):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, indent=1) + "\n")
@@ -117,12 +175,16 @@ def run_state(kind, profile, backend, cpu_backend, env, arguments, result, path)
                     layouts.append(4)
                     if bench.regime(chains, backend) == "latency":
                         layouts.append(32)
+                if arguments.layouts:
+                    layouts = arguments.layouts
                 for stride in layouts:
                     honest.stride = stride
                     checks = validate_method(honest, honest, masked, chains, arguments.length)
                     result["correctness"].append(dict(state_kind=kind, mask_rounds=rounds,
                                                        method="honest", stride=stride, checks=checks))
+                    started = utc_now()
                     record = make_record(honest, honest, kind, info, chains, arguments.length, profile, env)
+                    record.update(t_start_utc=started, t_end_utc=utc_now(), order_index=len(result["records"]))
                     result["records"].append(record)
                     bench.log(kind, "honest", "R", rounds, "C", chains, "stride", stride,
                               "p99", record["timing_ms"]["p99"])
@@ -133,7 +195,13 @@ def run_state(kind, profile, backend, cpu_backend, env, arguments, result, path)
                              and record["chains"] == chains and record["method"] == "honest"]
                 best_honest = min(baselines, key=lambda record: record["timing_ms"]["p99"])
                 honest.stride = best_honest["stride"]
-                for share in arguments.shares:
+                shares = list(arguments.shares)
+                if arguments.shuffle_seed is not None:
+                    # Shuffled share order, so drift or a burst of interference does not line up with share.
+                    random.Random(f"{arguments.shuffle_seed}-{kind}-{rounds}-{chains}").shuffle(shares)
+                result.setdefault("share_order", []).append(dict(state_kind=kind, mask_rounds=rounds,
+                                                                 chains=chains, shares=shares))
+                for share in shares:
                     attack = methods.MaskedPartialOffload(backend, masked, share, rounds)
                     try:
                         for stride in layouts:
@@ -142,7 +210,10 @@ def run_state(kind, profile, backend, cpu_backend, env, arguments, result, path)
                             result["correctness"].append(dict(
                                 state_kind=kind, mask_rounds=rounds, method=attack.name,
                                 host_fraction=share, chains=chains, stride=stride, checks=checks))
+                            started = utc_now()
                             record = make_record(attack, honest, kind, info, chains, arguments.length, profile, env)
+                            record.update(t_start_utc=started, t_end_utc=utc_now(),
+                                          order_index=len(result["records"]))
                             result["records"].append(record)
                             bench.log(kind, "partial", "R", rounds, "C", chains, "share", share,
                                       "stride", stride, "p95", record["timing_ms"]["p95"])
@@ -169,10 +240,13 @@ def main(argv=None):
     parser.add_argument("--runs", type=int, default=100)
     parser.add_argument("--honest-runs", type=int, default=200)
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--layouts", default="", help="comma list of strides for every regime (default: 1,4 and 32 for latency)")
+    parser.add_argument("--shuffle-seed", default=None, help="shuffle the share order with this seed")
     parser.add_argument("--out", default="results/masked-partial")
     arguments = parser.parse_args(argv)
     arguments.shares = [float(value) for value in arguments.shares.split(",")]
     arguments.mask_rounds = [int(value) for value in arguments.mask_rounds.split(",")]
+    arguments.layouts = [int(value) for value in arguments.layouts.split(",")] if arguments.layouts else []
     if any(not 0 <= share <= 1 for share in arguments.shares):
         parser.error("shares must be in [0, 1]")
     profile = dict(bench.PROFILES[arguments.profile])
@@ -183,12 +257,14 @@ def main(argv=None):
                    mask_rounds=arguments.mask_rounds, host_fractions=arguments.shares,
                    fractions=[1 - share for share in arguments.shares],
                    partial_length=arguments.length, methods=["honest", "partial_offload"],
-                   max_seconds=30.0, honest_max_seconds=30.0)
+                   max_seconds=30.0, honest_max_seconds=30.0,
+                   layouts=arguments.layouts or None, shuffle_seed=arguments.shuffle_seed)
     cpu_backend = CPUBackend(profile["item_bytes"])
     backend = cpu_backend
     if arguments.profile != "cpu":
         backend = GPUBackend(profile["item_bytes"])
     env = bench.collect_env(backend, cpu_backend)
+    env["host"] = host_info()
     bench.log("env", json.dumps({key: value for key, value in env.items() if key != "kernels"}))
     created = dt.datetime.now(dt.timezone.utc)
     run_id = f"{created:%Y%m%dT%H%M%SZ}_{arguments.profile}_masked-partial_{arguments.states.replace(',', '-')}"
@@ -197,13 +273,15 @@ def main(argv=None):
                   requested_states=arguments.states.split(","), phases=["partial"],
                   run_status="running", env=env, config=profile, states=[], records=[],
                   correctness=[], compression=[], skipped=[], errors=[],
-                  experiment="masked-partial", source_policy="same GPU, no latest publication")
+                  experiment="masked-partial", source_policy="same GPU, no latest publication",
+                  host_probes=[host_probe(backend, "start")])
     directory = Path(arguments.out)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{run_id}.json"
     try:
         for kind in arguments.states.split(","):
             run_state(kind, profile, backend, cpu_backend, env, arguments, result, path)
+            result["host_probes"].append(host_probe(backend, f"after {kind}"))
         result["run_status"] = "completed"
         report.annotate(result)
     except Exception as error:
