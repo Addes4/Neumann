@@ -367,7 +367,8 @@ def masked_partial_replicate_remote(args: str, commit: str, group: str, replicat
             results_vol.commit()
     finally:
         results_vol.commit()
-    return {path.name: path.read_bytes() for path in directory.glob("*.json")}
+    # Containers that start in the same second write the same file name, so keep the replicate folder.
+    return {f"{replicate}/{path.name}": path.read_bytes() for path in directory.glob("*.json")}
 
 
 @app.local_entrypoint()
@@ -385,5 +386,6 @@ def masked_partial_replicates(args: str = "--mask-rounds 0,1 --layouts 4 --lengt
             print("replicate failed:", repr(files)[:300], flush=True)
             continue
         for name, data in files.items():
+            (directory / name).parent.mkdir(parents=True, exist_ok=True)
             (directory / name).write_bytes(data)
             print("wrote", directory / name, flush=True)
