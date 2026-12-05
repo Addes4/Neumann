@@ -110,8 +110,8 @@ def describe_result(result, archive, source):
         "The honest edge is the fastest layout's p99; the attack edge is p5. "
         "The shrink is the old attack p5 minus the new fastest p5, floored at zero.",
         "",
-        "| Chains | Length | Honest median / p99 | Current best compression: median / p5 | "
-        "Best fallback: median / p5 | Gap before → after | Shrink |",
+        "| Chains | Length | Honest median / p99 (n) | Current best compression: median / p5 (n) | "
+        "Best fallback: median / p5 (n) | Gap before → after | Shrink |",
         "|---:|---:|---:|---|---|---:|---:|",
     ])
     shrinks = []
@@ -135,7 +135,8 @@ def describe_result(result, archive, source):
             raise ValueError(f"missing eligible methods at C={chains}, L={length}")
         if any(record["timing_ms"]["n"] < 100 for record in honest):
             raise ValueError("honest p99 requires at least 100 samples")
-        honest_edge = min(record["timing_ms"]["p99"] for record in honest)
+        honest_edge_record = min(honest, key=lambda record: record["timing_ms"]["p99"])
+        honest_edge = honest_edge_record["timing_ms"]["p99"]
         honest_median = min(record["timing_ms"]["median"] for record in honest)
         old = min(baseline, key=lambda record: record["timing_ms"]["p5"])
         new = min(fallback, key=lambda record: record["timing_ms"]["p5"])
@@ -148,9 +149,12 @@ def describe_result(result, archive, source):
         if new["gpu_mem_freed_bytes"] <= 0:
             new_label += " (does not free memory)"
         rows.append(
-            f"| {chains} | {length} | {honest_median:.3f} / {honest_edge:.3f} | "
-            f"{label(old)}: {old['timing_ms']['median']:.3f} / {old_edge:.3f} | "
-            f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} | "
+            f"| {chains} | {length} | {honest_median:.3f} / {honest_edge:.3f} "
+            f"({honest_edge_record['timing_ms']['n']}) | "
+            f"{label(old)}: {old['timing_ms']['median']:.3f} / {old_edge:.3f} "
+            f"({old['timing_ms']['n']}) | "
+            f"{new_label}: {new['timing_ms']['median']:.3f} / {new['timing_ms']['p5']:.3f} "
+            f"({new['timing_ms']['n']}) | "
             f"{old_edge - honest_edge:.3f} → {new_edge - honest_edge:.3f} | "
             f"{old_edge - new_edge:.3f} |"
         )
