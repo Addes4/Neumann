@@ -24,19 +24,41 @@ def test_hideable_never_rewards_a_larger_share():
     assert fit == 0.0 and interp == pytest.approx(0.0075)
 
 
-def test_spec_bound_is_bytes_over_bandwidth():
+def test_serialized_transfer_estimate_is_bytes_over_bandwidth():
     # 1 ms at 64 GB/s moves 64 MB; C*L*item = 6.4 GB -> 1%
-    assert rule.spec_bound(1.0, 64.0, 100_000, 1_000, 64) == pytest.approx(0.01)
-    assert rule.spec_bound(1e9, 64.0, 1, 1, 64) == 1.0
+    estimate = rule.serialized_transfer_estimate(1.0, 64.0, 100_000, 1_000, 64)
+    assert estimate == pytest.approx(0.01)
+    assert rule.serialized_transfer_estimate(1e9, 64.0, 1, 1, 64) == 1.0
+    assert rule.spec_bound(1.0, 64.0, 100_000, 1_000, 64) == estimate  # legacy numerical compatibility
 
 
 def test_spot_check_catches_more_when_more_is_hidden():
+    # This is the explicitly assumed scheduler scenario, not an observed forced-guessing result.
     assert rule.guessed_share(0.01, 0.01, 256) == 0.0
     small = rule.spot_check(0.011, 0.01, 256, 1, 1440)
     big = rule.spot_check(0.02, 0.01, 256, 1, 1440)
     assert 0 < small["catch_per_challenge"] < big["catch_per_challenge"] <= 1
     assert big["expected_hours_to_catch"] < small["expected_hours_to_catch"]
     assert rule.spot_check(0.02, 0.01, 256, 4, 1440)["catch_per_challenge"] > big["catch_per_challenge"]
+
+
+def test_correct_committed_chains_have_no_spot_check_detection():
+    for openings in (0, 1, 4, 100):
+        correct = rule.spot_check_given_wrong_fraction(0.0, openings, 1440)
+        assert correct["catch_per_challenge"] == 0.0
+        assert correct["expected_challenges_to_catch"] is None
+        assert correct["expected_hours_to_catch"] is None
+    wrong = rule.spot_check_given_wrong_fraction(0.25, 4, 1440)
+    assert wrong["catch_per_challenge"] == pytest.approx(1 - 0.75 ** 4)
+    assert rule.spot_check_given_wrong_fraction(1.0, 0, 1440)["catch_per_challenge"] == 0.0
+    assert rule.spot_check_given_wrong_fraction(1.0, 1, 1440)["catch_per_challenge"] == 1.0
+
+
+@pytest.mark.parametrize("fraction,k,per_day", [(-0.1, 1, 1440), (1.1, 1, 1440), (0.5, -1, 1440),
+                                              (0.5, 1.5, 1440), (0.5, 1, 0)])
+def test_spot_check_requires_valid_sampling_assumptions(fraction, k, per_day):
+    with pytest.raises(ValueError):
+        rule.spot_check_given_wrong_fraction(fraction, k, per_day)
 
 
 def test_leak_and_opening_cost():
@@ -86,8 +108,30 @@ def test_real_rule_is_tagged_and_consistent(real):
             assert locs[0]["hideable_share_measured"]["tag"] == "estimated"
     h100 = [p for p in real["points"] if "H100" in p["gpu"]]
     assert h100 and not any(p["fragile"] for p in h100)
-    # H100: measured offload never beats a perfect PCIe link
-    assert not any(v["exceeds_spec_bound"]["value"] for p in h100 for v in p["by_location"].values())
+    # Deprecated names preserve numbers, but no computed transfer estimate is tagged as a physical spec bound.
+    for p in real["points"]:
+        assert p["offload_fit_statistic"] == "median"
+        for loc in p["by_location"].values():
+            for old, new in (("hideable_share_spec_bound", "hideable_share_serialized_transfer_estimate"),
+                             ("exceeds_spec_bound", "exceeds_serialized_transfer_estimate"),
+                             ("fleet_gpu_equivalents_spec_bound", "fleet_gpu_equivalents_serialized_transfer_estimate")):
+                assert loc[old]["value"] == loc[new]["value"]
+                assert loc[old]["tag"] == loc[new]["tag"] == "estimated"
+                assert loc[old]["deprecated"] and loc[old]["replacement"] == new
+
+
+def test_response_curve_crossing_does_not_establish_incorrect_chains(real):
+    for p in real["points"]:
+        sc = p["spot_check"]
+        assert sc["example"]["tag"] == "assumed"
+        scenario = sc["example"]["value"]
+        assert not scenario["wrong_fraction_established"] and not scenario["security_bound"]
+        assert sc["wrong_chain_share_lower_bound"]["value"] == 0.0
+        assert not sc["detects_storage_location"]
+        # A positive detection estimate is conditional on the scenario's assumed incorrect-chain fraction.
+        conditional = rule.spot_check_given_wrong_fraction(
+            scenario["wrong_chain_share"], sc["openings_per_challenge"]["value"], game.ASSUMPTIONS["challenges_per_day"])
+        assert scenario["catch_per_challenge"] == conditional["catch_per_challenge"]
 
 
 def test_real_summary_and_operator_cost(real):

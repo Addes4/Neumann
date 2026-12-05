@@ -123,11 +123,16 @@ are diagnostics only, never mixed with host deadlines.
         while pending:
             for index in list(pending):
                 with self.contexts[index]():
-                    if self.events[index][2].query():
+                    if self.events[index][2].done:
                         ready[index] = (time.perf_counter_ns() - start) / 1e6
                         answers[index] = int(self.backends[index].y_host[0])
-                        kernels[index] = float(self.backend.cp.cuda.get_elapsed_time(*self.events[index][:2]))
                         pending.remove(index)
+        # Diagnostics must not delay observation of the other device's response.
+        if self.backend.kind == "gpu":
+            for index in order:
+                if pair[index] is not None:
+                    with self.contexts[index]():
+                        kernels[index] = float(self.backend.cp.cuda.get_elapsed_time(*self.events[index][:2]))
         return dict(nonces=[f"{nonce:016x}" for nonce in nonces],
                     answers=[None if answer is None else f"{answer:016x}" for answer in answers],
                     response_ms=ready[0], peer_response_ms=ready[1], kernel_ms=kernels,
@@ -164,6 +169,8 @@ def sample_pairs(timer, attack, honest, warm, chains, length, runs, warm_ms, sel
                     raise ValueError("a timed answer differs from its paired honest answer")
                 sample.update(paired_honest_ms=reference["response_ms"],
                               paired_honest_peer_ms=reference["peer_response_ms"],
+                              paired_honest_answers=reference["answers"],
+                              paired_honest_nonces=reference["nonces"],
                               paired_answer_matches=True)
             samples.append(sample)
     finally:
@@ -212,7 +219,7 @@ def run_state(kind, profile, backend, cpu, peer, arguments, result, path):
         target = ref.apply_mask(state, target_seed, rounds) if rounds else state
         honest0 = methods.Honest(backend, state, target_seed, rounds)
         honest0.stride = STRIDE
-        if backend.kind == "gpu":
+        if backend.kind == "gpu" and rounds > 0:
             words = state.size // 4
             throughput = []
             for _ in range(5):

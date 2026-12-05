@@ -1,5 +1,5 @@
-"""Design rule from measured numbers: how much state a cheater can hide while meeting the deadline, what catches it
-above that, and what it costs. Not a game-theory model: game.py shows u* does not move when the economic assumptions
+"""Design scenarios from measured numbers: median-fit offload shares, conditional spot checks, and their costs.
+Not a game-theory model: game.py shows u* does not move when the economic assumptions
 move 0.1-100x, so timing decides, and this module turns the measured timings into a rule.
 
     python -m neumann.game            # runs this too; writes results/game_latest.json["design_rule"]
@@ -14,16 +14,19 @@ Every number carries a tag:
 The rule, per measured point (GPU, state, chains C, chain length L, mask rounds R):
   slack          honest edge - honest median (measured). The honest prover's typical answer arrives this early.
   budget(u)      slack + u, where u is the timing uncertainty the verifier must allow for its location.
-  hideable(u)    largest share phi of the state a cheater can keep in host RAM and still answer by the deadline:
-                 its extra time over honest must fit in budget(u). Three numbers:
-                   measured   largest measured offload share whose median extra time fits
-                   estimated  piecewise-linear through (0, 0) and the measured points
-                   spec bound phi <= budget * PCIe bandwidth / (C * L * item bytes): even a perfect PCIe link must move
-                              phi * C * L lines of item bytes. An upper bound on what any offload cheater hides.
+  hideable(u)    sampled offload share whose median extra time fits budget(u). This does not establish a p95
+                 deadline-pass rate or a limit on stronger attacks. Three numbers:
+                   measured   largest sampled offload share whose median extra time fits
+                   estimated  piecewise-linear through (0, 0) and the sampled points
+                   serialized transfer estimate = budget * PCIe bandwidth / (C * L * item bytes). Assumes all
+                              added transfers are serialized after unchanged honest work, no cache/reuse, a
+                              uniform offloaded read fraction, and peak link throughput. Transfers can overlap
+                              computation, so this is not a physical or security upper bound.
   spot checks    prover commits to the state (Merkle root) and to per-chain results; after the deadline the verifier
-                 opens k random chains. A cheater hiding phi > hideable cannot finish every chain that touches host
-                 memory; it must guess a share g = h(phi) * (1 - hideable/phi) of chains, h(phi) = 1 - (1-phi)^L
-                 (cheater-favourable: it spends its whole time budget completing chains). A wrong opening is proof.
+                 opens k random chains. If an assumed fraction g of committed chains is wrong, independent uniform
+                 openings detect one with probability 1-(1-g)^k. Aggregate response timings do not establish g.
+                 The legacy g = [1-(1-phi)^L] * (1-hideable/phi) is an illustrative scheduler assumption only.
+                 Correct openings do not establish where the state was stored; commitments are not implemented.
   accusation     late answers per GPU-day above which the verifier accuses, from the honest late rate's upper bound
                  and a false-accusation target per GPU-day.
 """
@@ -79,6 +82,13 @@ HASH_BYTES = 32
 PRD_OPERATOR_COST = dict(claim_share=0.0004, challenges_per_day=1440, chain_length=1024,
                          text="PRD: 0.04% of GPU time at one challenge per minute, L = 1,024")
 HOURS_PER_YEAR = 8760
+SERIALIZED_TRANSFER_NOTE = (
+    "illustrative incremental-transfer estimate using vendor peak bandwidth; assumes serialized added transfers, "
+    "unchanged honest work, uniform offloaded read fraction and no cache/reuse. Transfers can overlap computation; "
+    "this is not a physical or security upper bound")
+SPOT_CHECK_NOTE = (
+    "illustrative scheduler assumption, not a wrong-chain fraction established by timing; assumes authenticated "
+    "pre-opening commitments, independent uniform chain openings and that guessed chains are incorrect")
 
 
 def T(value, tag, note=None):
@@ -121,8 +131,11 @@ def offload_curve(res, point):
 
 
 def hideable(curve, budget_ms):
-    """(largest measured share that fits, interpolated share) for a time budget. Extra time is made monotone in phi
-    (a larger share never helps), and (0, 0) is the honest prover."""
+    """(largest sampled share that fits the envelope, interpolated share) for a time budget.
+
+    A running-maximum envelope conservatively suppresses measured decreases; monotonicity is an analysis
+    assumption, not a physical law. The synthetic (0, 0) point represents the honest prover.
+    """
     pts, run = [(0.0, 0.0)], 0.0
     for phi, extra in curve:
         run = max(run, extra)
@@ -136,12 +149,22 @@ def hideable(curve, budget_ms):
     return fit, interp
 
 
-def spec_bound(budget_ms, gbps, chains, length, item_bytes):
+def serialized_transfer_estimate(budget_ms, gbps, chains, length, item_bytes):
+    """Convert extra time into ideal serialized transfer volume; no physical/security bound is implied.
+
+    This assumes a fraction phi of C*L reads each adds item_bytes of link traffic after unchanged honest work.
+    Existing kernels can overlap link traffic with computation, and cache/reuse can reduce that traffic.
+    """
     return min(1.0, max(0.0, budget_ms / 1e3 * gbps * 1e9 / (chains * length * item_bytes)))
 
 
+def spec_bound(budget_ms, gbps, chains, length, item_bytes):
+    """Deprecated compatibility alias for serialized_transfer_estimate; this is not an upper bound."""
+    return serialized_transfer_estimate(budget_ms, gbps, chains, length, item_bytes)
+
+
 def effective_host_gbps(curve, chains, length, item_bytes):
-    """Measured effective host-read rate of our best offload cheater at 100% offloaded."""
+    """Traffic divided by full-offload response increment: a derived proxy, not a measured link bandwidth."""
     full = [e for phi, e in curve if phi >= 0.999]
     return chains * length * item_bytes / (full[0] / 1e3) / 1e9 if full and full[0] > 0 else None
 
@@ -149,17 +172,37 @@ def effective_host_gbps(curve, chains, length, item_bytes):
 # ---------------------------------------------------------------- spot checks of committed chains
 
 def guessed_share(phi, phi_hide, length):
+    """Legacy illustrative scheduler model; aggregate timing does not force this guessed/wrong-chain fraction."""
     if phi <= phi_hide:
         return 0.0
     return (1 - (1 - phi) ** length) * (1 - phi_hide / phi)
 
 
-def spot_check(phi, phi_hide, length, k, per_day):
-    g = guessed_share(phi, phi_hide, length)
-    p = 1 - (1 - g) ** k
-    return dict(cheater_share=phi, guessed_chain_share=g, catch_per_challenge=p,
+def spot_check_given_wrong_fraction(wrong_chain_share, k, per_day):
+    """Conditional sampling probability given an externally assumed/established wrong-chain fraction.
+
+    Assumes authenticated commitments before unpredictable, independent uniform openings. It does not derive
+    incorrectness from offloaded memory or response time. In particular correct chains have zero detection chance.
+    """
+    if not 0 <= wrong_chain_share <= 1:
+        raise ValueError("wrong_chain_share must be in [0, 1]")
+    if k < 0 or int(k) != k:
+        raise ValueError("k must be a nonnegative integer")
+    if per_day <= 0:
+        raise ValueError("per_day must be positive")
+    g = wrong_chain_share
+    p = 1.0 if g == 1 and k > 0 else (-math.expm1(k * math.log1p(-g)) if g < 1 else 0.0)
+    return dict(wrong_chain_share=g, catch_per_challenge=p,
                 expected_challenges_to_catch=(1 / p) if p > 0 else None,
                 expected_hours_to_catch=(24 / per_day / p) if p > 0 else None)
+
+
+def spot_check(phi, phi_hide, length, k, per_day):
+    """Legacy scenario: assume the scheduler's guessed-chain fraction is wrong, then calculate sampling cost."""
+    g = guessed_share(phi, phi_hide, length)
+    return dict(spot_check_given_wrong_fraction(g, k, per_day), cheater_share=phi, guessed_chain_share=g,
+                wrong_fraction_source="assumed scheduler model", wrong_fraction_established=False,
+                security_bound=False)
 
 
 def opening_cost(state_bytes, length, item_bytes, k, per_day):
@@ -223,26 +266,36 @@ def point_rule(res, run, p, a):
     for loc, u in JITTER_MS.items():
         budget = slack + u
         fit, interp = hideable(curve, budget)
-        bound = spec_bound(budget, gbps, p["chains"], p["chain_length"], item) if gbps else None
+        transfer = serialized_transfer_estimate(budget, gbps, p["chains"], p["chain_length"], item) if gbps else None
+        exceeds_transfer = transfer is not None and interp > transfer + 1e-12
+        transfer_note = f"{link} at {gbps} GB/s, {item}-byte lines; {SERIALIZED_TRANSFER_NOTE}"
+        comparison_note = "comparison only; overlap, cache/reuse or kernel differences can explain larger shares"
         by_location[loc] = dict(
             u_ms=T(u, "assumed"), budget_ms=T(budget, "estimated", "measured slack + assumed u"),
             no_tested_attack_pays=T(u_star is not None and u < u_star and not p.get("fragile"),
                                     "estimated", f"u < u* ({u_tag}; game.py)"),
-            hideable_share_measured=T(fit, ctag, "largest offload share measured to fit"
+            hideable_share_measured=T(fit, ctag, "largest sampled offload share whose running-maximum median envelope fits"
                                       if ctag == "measured" else "masked: unmasked offload shifted, not measured"),
-            hideable_share=T(interp, "estimated", "interpolated between measured offload shares"),
-            hideable_share_spec_bound=T(bound, "spec", f"{link} at {gbps} GB/s, {item}-byte lines"),
-            exceeds_spec_bound=T(bound is not None and interp > bound + 1e-12, "estimated",
-                                 "measured offload beats a perfect PCIe link: the cheater's resident-line kernel is "
-                                 "faster than the honest baseline here, so the honest baseline, not PCIe, sets this"),
+            hideable_share=T(interp, "estimated", "median-fit interpolation of the running-maximum sampled envelope; "
+                                                 "no tail-pass or stronger-attack guarantee"),
+            hideable_share_serialized_transfer_estimate=T(transfer, "estimated", transfer_note),
+            exceeds_serialized_transfer_estimate=T(exceeds_transfer, "estimated", comparison_note),
+            hideable_share_spec_bound=dict(T(transfer, "estimated", transfer_note), deprecated=True,
+                                           replacement="hideable_share_serialized_transfer_estimate"),
+            exceeds_spec_bound=dict(T(exceeds_transfer, "estimated", comparison_note), deprecated=True,
+                                    replacement="exceeds_serialized_transfer_estimate"),
             hideable_bytes_per_gpu=T(interp * state_bytes, "estimated"),
             fleet_gpu_equivalents=T(interp * fleet, "estimated",
                                     f"{fleet} GPUs x hideable share, if the declared state fills each GPU's memory"),
-            fleet_gpu_equivalents_spec_bound=T(bound * fleet if bound is not None else None, "spec"),
+            fleet_gpu_equivalents_serialized_transfer_estimate=T(
+                transfer * fleet if transfer is not None else None, "estimated", SERIALIZED_TRANSFER_NOTE),
+            fleet_gpu_equivalents_spec_bound=dict(T(transfer * fleet if transfer is not None else None, "estimated",
+                                                    SERIALIZED_TRANSFER_NOTE), deprecated=True,
+                                                  replacement="fleet_gpu_equivalents_serialized_transfer_estimate"),
         )
     loc0 = DESIGN["headline_location"]
     phi_h = by_location[loc0]["hideable_share"]["value"]
-    phi_c = phi_h + 0.01
+    phi_c = min(1.0, phi_h + 0.01)
     checks = spot_check(phi_c, phi_h, p["chain_length"], k, N)
     return dict(
         gpu=gpu, source=run.get("source"), state_kind=p["state_kind"], regime=p["regime"], chains=p["chains"], chain_length=p["chain_length"],
@@ -251,12 +304,16 @@ def point_rule(res, run, p, a):
         honest_median_ms=T(p["honest_median_ms"], "measured"), honest_edge_ms=T(p["honest_edge_ms"], "measured"),
         slack_ms=T(slack, "measured"), u_star_ms=T(p["u_star_ms"], "measured", "game.py, exact over raw samples"),
         u_star_ms_for_location=T(u_star, u_tag, "includes inferred masked offload while that is not measured"),
-        offload_curve=T([dict(share=phi, extra_ms=e) for phi, e in curve], ctag),
-        effective_host_read_GBps=T(eff, ctag, "our offload cheater, 100% offloaded"),
+        offload_curve=T([dict(share=phi, extra_ms=e) for phi, e in curve], ctag), offload_fit_statistic="median",
+        effective_host_read_GBps=T(eff, "estimated", "traffic divided by full-offload response increment; "
+                                  "overlap/kernel differences included; not measured link bandwidth"),
         by_location=by_location,
         spot_check=dict(
             location=loc0, openings_per_challenge=T(k, "assumed"),
-            example=T(checks, "estimated", f"cheater hides 1 percentage point more than hideable ({phi_c:.2%})"),
+            example=T(checks, "assumed", f"illustrative scheduler example at offload share {phi_c:.2%}; {SPOT_CHECK_NOTE}"),
+            wrong_chain_share_lower_bound=T(0.0, "estimated", "no positive wrong-chain fraction follows from the "
+                                             "aggregate timing evidence; this is not an estimate of actual cheating"),
+            detects_storage_location=False,
             verifier_cost=T(opening_cost(state_bytes, p["chain_length"], item, k, N), "estimated",
                             "Merkle proof per opened line, no shared nodes (upper bound); plus per-chain results "
                             "committed in a second tree"),
@@ -317,7 +374,7 @@ def dollars(rules):
         if "H100" not in r["gpu"] or r["fragile"]:
             continue
         phi = r["by_location"][loc]["hideable_share"]["value"]
-        bound = r["by_location"][loc]["hideable_share_spec_bound"]["value"]
+        transfer = r["by_location"][loc]["hideable_share_serialized_transfer_estimate"]["value"]
         per_gpu = phi * price * HOURS_PER_YEAR
         rows.append(dict(
             point=f"{r['state_kind']}, {'masked R=' + str(r['mask_rounds']) if r['mask_rounds'] else 'unmasked'}, "
@@ -326,8 +383,11 @@ def dollars(rules):
             usd_per_gpu_year=T(per_gpu, "estimated", f"hideable share x ${price}/GPU-hour (sourced) x 8760 h; "
                                                      "assumes value is proportional to memory freed"),
             usd_per_fleet_year=T(per_gpu * DESIGN["fleet_gpus"], "estimated"),
-            usd_per_fleet_year_spec_bound=T((bound or 0) * price * HOURS_PER_YEAR * DESIGN["fleet_gpus"], "estimated",
-                                            "PCIe spec bound instead of measured offload"),
+            usd_per_fleet_year_serialized_transfer_estimate=T(
+                (transfer or 0) * price * HOURS_PER_YEAR * DESIGN["fleet_gpus"], "estimated", SERIALIZED_TRANSFER_NOTE),
+            usd_per_fleet_year_spec_bound=dict(T(
+                (transfer or 0) * price * HOURS_PER_YEAR * DESIGN["fleet_gpus"], "estimated", SERIALIZED_TRANSFER_NOTE),
+                deprecated=True, replacement="usd_per_fleet_year_serialized_transfer_estimate"),
         ))
     return dict(
         rows=rows,
@@ -361,10 +421,11 @@ def build(results, runs, a):
                 rules.append(point_rule(res, run, p, a))
         costs += operator_cost(res, a)
     return dict(
-        what="Design rule from measured numbers: hideable state per GPU and fleet, what catches more, and its cost",
+        what="Design scenarios: median-fit sampled offload, conditional spot checks, and their costs",
         model=__doc__.split("The rule, per measured point")[1].strip(),
         tags="measured | sourced | spec | assumed | estimated",
-        inputs=dict(jitter_ms=JITTER_MS, design=DESIGN, pcie_GBps=PCIE_GBPS, prices=PRICES, sources=SOURCES),
+        inputs=dict(jitter_ms=JITTER_MS, design=DESIGN, pcie_GBps=PCIE_GBPS, prices=PRICES, sources=SOURCES,
+                    serialized_transfer_assumptions=SERIALIZED_TRANSFER_NOTE, spot_check_assumptions=SPOT_CHECK_NOTE),
         points=rules, operator_cost=dict(rows=costs, prd=PRD_OPERATOR_COST), dollars=dollars(rules),
     )
 
@@ -399,15 +460,15 @@ def summary(rule, a):
     u = JITTER_MS[loc]
     fleet = DESIGN["fleet_gpus"]
     lens = ", ".join(f"L = {x:,}" for x in sorted({r["chain_length"] for r in pts}))
-    out = [f"DESIGN RULE ({lens}; verifier {loc}, u = {u} ms [assumed]): a cheater can keep this much of the state "
-           f"in host RAM and still meet every deadline:"]
+    out = [f"DESIGN RULE ({lens}; verifier {loc}, u = {u} ms [assumed]): host-RAM median-fit shares from sampled "
+           f"offload curves (no tail-pass or stronger-attack guarantee):"]
     others = {}
     for r in pts:
         L = r["by_location"][loc]
         if "H100" not in r["gpu"]:
             if not r["fragile"]:
                 others.setdefault((_short(r["gpu"]), r["regime"]), []).append(
-                    (L["hideable_share"]["value"], L["exceeds_spec_bound"]["value"]))
+                    (L["hideable_share"]["value"], L["exceeds_serialized_transfer_estimate"]["value"]))
             continue
         name = (f"  {_short(r['gpu'])} {r['state_kind']}, {'masked' if r['mask_rounds'] else 'unmasked'}, "
                 f"{r['regime']}")
@@ -415,14 +476,16 @@ def summary(rule, a):
             out.append(f"{name}: no verdict (deciding cheat on another GPU, within drift)")
             continue
         tag = L["hideable_share_measured"]["tag"]
-        flag = " ⚠ beats the PCIe bound: honest baseline is the limit here" if L["exceeds_spec_bound"]["value"] else ""
+        flag = (" [serialized estimate exceeded; overlap/reuse/kernel differences possible]"
+                if L["exceeds_serialized_transfer_estimate"]["value"] else "")
         out.append(f"{name}: {_p(L['hideable_share']['value'])} [est.; measured-fit {_p(L['hideable_share_measured']['value'])} "
-                   f"{tag}; PCIe spec bound {_p(L['hideable_share_spec_bound']['value'])}] = "
+                   f"{tag}; serialized-transfer estimate {_p(L['hideable_share_serialized_transfer_estimate']['value'])}] = "
                    f"{_gb(L['hideable_bytes_per_gpu']['value'])}/GPU; {fleet:,} GPUs ≈ "
                    f"{L['fleet_gpu_equivalents']['value']:.0f} GPUs of memory [est.]{flag}")
     for (g, reg), v in others.items():
         out.append(f"  {g} {reg}: {_p(min(x for x, _ in v))}–{_p(max(x for x, _ in v))} [est.]"
-                   + (" ⚠ beats the PCIe bound: honest baseline is the limit" if any(b for _, b in v) else "")
+                   + (" [serialized estimate exceeded; overlap/reuse/kernel differences possible]"
+                      if any(b for _, b in v) else "")
                    + ("; KV unmasked no verdict (cross-GPU drift)" if any(r["fragile"] and _short(r["gpu"]) == g
                                                                           and r["regime"] == reg for r in pts) else ""))
     measured = sorted({_short(r["gpu"]) for r in pts if r["mask_rounds"] and r["masked_offload"] == "measured"})
@@ -435,10 +498,18 @@ def summary(rule, a):
     h = next((r for r in pts if "H100" in r["gpu"] and r["regime"] == "bandwidth" and not r["fragile"]), pts[0])
     sc = h["spot_check"]
     ex, vc, lk = sc["example"]["value"], sc["verifier_cost"]["value"], sc["leak_if_verifier_can_unmask"]["value"]
-    out.append(f"Above that, chain spot checks ({sc['openings_per_challenge']['value']} opening/challenge [assumed]), "
-               f"{_short(h['gpu'])} {h['state_kind']} {h['regime']}, L = {h['chain_length']:,}: hiding {_p(ex['cheater_share'])} means guessing "
-               f"{_p(ex['guessed_chain_share'])} of chains; caught with proof in ~{ex['expected_hours_to_catch'] * 60:.2g} "
-               f"min [est.]. Verifier: {_gb(vc['bytes_per_day'])}/GPU-day, {vc['hashes_per_day']:.2g} hashes [est.].")
+    wait = (f"~{ex['expected_hours_to_catch'] * 60:.2g} min" if ex['expected_hours_to_catch'] is not None
+            else "no finite expected detection time")
+    out.append(f"Illustrative spot-check scenario ({sc['openings_per_challenge']['value']} opening/challenge [assumed]), "
+               f"{_short(h['gpu'])} {h['state_kind']} {h['regime']}, L = {h['chain_length']:,}: at offload share "
+               f"{_p(ex['cheater_share'])}, ASSUMING {_p(ex['guessed_chain_share'])} of committed chains are wrong, "
+               f"expected detection time {wait} [est.]. That wrong-chain fraction is not established by timing. "
+               f"Verifier state-opening cost: {_gb(vc['bytes_per_day'])}/GPU-day, {vc['hashes_per_day']:.2g} hashes [est.].")
+    out.append("Spot-check limit: authenticated incorrect openings can show incorrectness under assumed commitments; "
+               "correct openings do not establish storage location. No positive wrong-chain fraction is established "
+               "by the aggregate response-time measurements.")
+    out.append("Serialized-transfer estimate: added traffic is assumed to follow unchanged honest work, without "
+               "overlap or cache/reuse, at vendor peak link bandwidth. This is not a physical or security bound.")
     out.append(f"Leak if the verifier could unmask: {_p(lk['share_opened_per_day'])} of the state/day; half in "
                f"{lk['days_to_reveal_half']:.0f} days [est.]. Keep the mask key from the verifier.")
     acc = h["accusation"]
@@ -463,8 +534,9 @@ def summary(rule, a):
             if rows:
                 parts.append(f"{size} challenges up to {_usd(max(x['usd_per_fleet_year']['value'] for x in rows))}/yr")
         out.append(f"Dollars, hideable memory across {fleet:,} H100s at ${d['price']['value']}/GPU-h [sourced], verifier "
-                   f"{DESIGN['price_location']}, {lens}: " + ", ".join(parts) + " [est.]. With a 2x-transaction penalty [sourced] "
-                   f"cheating pays unless P(caught) ≥ 50%: ~0 below the hideable share, ~1 above it.")
+                   f"{DESIGN['price_location']}, {lens}: " + ", ".join(parts) + " [est.]. The illustrative "
+                   "2x-value penalty model breaks even at P(caught) = 50%; these timings do not establish "
+                   "P(caught) below or above the fitted offload share.")
     oc = rule["operator_cost"]
     lo = [x for x in oc["rows"] if x["chain_length"] == 256]
     hi = [x for x in oc["rows"] if x["chain_length"] == 1024]

@@ -36,7 +36,7 @@ All numbers below are generated from saved result files by `python -m scripts.ke
    - GPU pairs measured: H100 7, H200 8, B200 7.
    - Latency regime, D + 0.05 ms: H100 4.7%–5.2%, H200 4.6%–5.7%, B200 0.9%–1.5% with the lender idle; H100 4.1%–4.9%, H200 4.1%–6.2%, B200 1.2%–1.3% with both GPUs challenged at once; at D + 0.5 ms the whole state can sit on the peer.
    - Bandwidth regime, D + 0.05 ms, lender idle: H100 0.0%–0.3% (some fail at the smallest share), H200 18.1%–20.2%, B200 0.0% (some fail at the smallest share) against the standalone honest deadline D; H100 20.5%–21.1%, H200 21.0%–21.2%, B200 0.2%–0.9% against D_int, the p99 of honest runs interleaved with the cheats. The peer adds read bandwidth: the cheat's median falls to 0.90x the honest median.
-   - Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: H100 7.9%–10.2%, H200 19.7%–20.7%, B200 1.0%–1.0% (the lending GPU must also meet its own deadline).
+   - Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: H100 7.6%–10.1%, H200 19.7%–20.6%, B200 1.0%–1.0% (the lending GPU must also meet its own deadline).
 5. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
 6. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
 <!-- /KEY:FINDINGS -->

@@ -49,8 +49,13 @@ LOCAL_PY = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3
 def smoke_remote() -> str:
     subprocess.run(["nvidia-smi"], check=False)
     r = subprocess.run(["python", "-m", "pytest", "-q", "-x", "tests/"], cwd="/repo", capture_output=True,
-                       text=True, check=True, env={**os.environ, "NEUMANN_REQUIRE_GPU": "1"})
-    return r.stdout[-6000:] + r.stderr[-3000:]
+                       text=True, check=False, env={**os.environ, "NEUMANN_REQUIRE_GPU": "1"})
+    output = r.stdout[-6000:] + r.stderr[-3000:]
+    if r.returncode:
+        print(r.stdout, flush=True)
+        print(r.stderr, flush=True)
+        raise RuntimeError(f"GPU smoke pytest failed (exit {r.returncode}):\n{output}")
+    return output
 
 
 @app.local_entrypoint()

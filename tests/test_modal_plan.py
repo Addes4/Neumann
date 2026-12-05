@@ -3,6 +3,7 @@
 import ast
 import json
 import shlex
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -19,7 +20,7 @@ def helpers():
     path = Path(__file__).resolve().parents[1] / "modal_app.py"
     tree = ast.parse(path.read_text())
     names = {"_merge", "_download_group", "_latest_sweep_group", "_commit", "_sweep_methods", "shard_plan", "sweep_manifest",
-             "peer_partial", "bench_remote"}
+             "peer_partial", "bench_remote", "smoke_remote"}
     selected = []
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name in names:
@@ -153,6 +154,7 @@ def test_default_pull_skips_newer_targeted_results_and_invalid_manifests(helpers
         helpers["_latest_sweep_group"]()
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed (the Modal image has no git)")
 @pytest.mark.parametrize("changed", ["modal_app.py", "experiments/example.py", "tests/test_example.py"])
 def test_source_provenance_detects_changes_outside_neumann(helpers, tmp_path, monkeypatch, changed):
     def git(*args):
@@ -224,3 +226,25 @@ def test_ungrouped_calls_do_not_return_previous_invocation_artifacts(helpers, tm
     assert "latest.json" in first
     assert set(second) == {"run2.json"}
     assert calls[0] != calls[1]
+
+
+def test_failed_smoke_exposes_pytest_diagnostics_in_logs_and_exception(helpers, capsys):
+    failure = "FAILED tests/test_gpu.py::test_reader - AssertionError: wrong answer\n"
+    stderr = "CUDA compiler diagnostic\n"
+
+    def run(command, **kwargs):
+        if command[0] == "nvidia-smi":
+            return SimpleNamespace(returncode=0)
+        assert kwargs["env"]["NEUMANN_REQUIRE_GPU"] == "1"
+        if kwargs.get("check"):
+            raise subprocess.CalledProcessError(1, command, output=failure, stderr=stderr)
+        return SimpleNamespace(returncode=1, stdout=failure, stderr=stderr)
+
+    helpers["subprocess"] = SimpleNamespace(run=run)
+    helpers["os"] = SimpleNamespace(environ={})
+    with pytest.raises(RuntimeError, match="test_reader") as caught:
+        helpers["smoke_remote"]()
+    assert failure in str(caught.value)
+    assert stderr in str(caught.value)
+    log = capsys.readouterr().out
+    assert failure in log and stderr in log
