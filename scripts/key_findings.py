@@ -257,8 +257,9 @@ def build():
     remask = remask_lines()
     if remask:
         lines.append(f"{number}. **{REMASK_HEADING}** Same measure, both GPUs challenged at once, GPU 0 reading from "
-                     "GPU 1's existing copy so the pair saves memory; one GPU pair per model, mask rounds R = 1 "
-                     "unless stated "
+                     "GPU 1's existing copy so the pair saves memory; one GPU pair per model and regime, mask rounds "
+                     "R = 1 unless stated; values below 1%, the smallest tested share, are interpolated; the same-mask "
+                     "baseline is its own run and differs from item 4 "
                      "([report](docs/peer-remask-report.md)):")
         lines += [f"   - {item}." for item in remask]
         number += 1
@@ -268,7 +269,8 @@ def build():
                      + spot.replace("Above that, chain", "Chain", 1))
         number += 1
     lines.append(f"{number}. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and "
-                 "D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the "
+                 f"D + 0.5 ms moves the hideable share by several times (items 3 to {number - 2 if spot else number - 1}), "
+                 "so the deadline and the "
                  "verifier's position matter more than any economic input (see the design rule below).")
     return "\n".join(lines)
 

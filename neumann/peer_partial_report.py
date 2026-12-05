@@ -447,9 +447,8 @@ def render(rows):
               "the standalone baseline; which one a verifier would see in production depends on what the GPU does between "
               "challenges.",
               "- Host RAM ranges come from the cross-GPU replicate run (other machines of the same GPU model).",
-              "- Distinct per-GPU masks are not tested here. If the cheater knows both seeds, each peer word can be "
-              "converted by XORing the lender's mask and the target's mask, without another full copy. Its timing "
-              "cost needs measurement; mask uniqueness alone does not establish zero aggregate gain.", "",
+              "- Distinct per-GPU masks are measured separately in [the per-GPU mask study](peer-remask-report.md): "
+              "own mask per GPU, converted on every read, reusing the lender's existing copy.", "",
               "## Files", ""]
     lines += sorted({f"- `{row['file']}`" for row in rows})
     return "\n".join(lines) + "\n"

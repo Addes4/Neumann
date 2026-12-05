@@ -48,7 +48,7 @@ Adrian extended the cutoff to 13:15 for GPUs and 13:30 for the deliverable.
 | Omit a tiny region and guess it is untouched | Could probabilistically pass with missing bytes, but does not always return bit-exact y, contrary to this task's correctness requirement. | Reject as a valid attack; note threat-model issue below. |
 | Algebraically shortcut the hash / cancel chains | Chain seeds depend on an unknown nonce and every fetched word enters an invertible nonlinear finalizer; no exact shortcut found. XOR output alone does not permit skipping chains with known answers. | No implementation. |
 | Posted-write CPU chain migration | Avoid GPU-initiated PCIe reads by queueing stalled chains to host workers. Potentially stronger offload, but persistent synchronization and host atomics are too risky for the time budget. | Defer. |
-| Grace/NVLink host memory / second GPU | Could change offload costs substantially, but not the rented H100-plus-host measurement, and another GPU violates scope. | Out of scope. |
+| Grace/NVLink host memory / second GPU | Could change offload costs substantially, but not the rented H100-plus-host measurement, and another GPU violates scope. | Out of scope here; later measured separately: [peer-GPU offload](peer-partial-report.md), [per-GPU masks](peer-remask-report.md). |
 
 ## Rules and interpretation
 

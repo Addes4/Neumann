@@ -14,8 +14,8 @@ the leading idea, and we attacked it on real GPUs.
 | **Masking** | Holds: rebuilding the mask on the fly is 1.8× too slow (H100, large challenges); a cryptographic mask is also affordable, since ChaCha8 generates it at 125% of H100 peak memory bandwidth. | [Mask speed](docs/crypto-mask-report.md), [H100 results](docs/H100.md) |
 | **Host-RAM offload** | About 1–3% of the state hides on 10 GPUs (6 H100, 2 H200, 2 B200) at deadline + 0.05 ms; up to ~9% on one B200 whose slow honest tail loosened its deadline. | [Masked partial offload](docs/masked-partial-report.md) |
 | **Neighbour GPU over NVLink** | Both GPUs challenged at once, large challenges, D_int + 0.05 ms: H100 8–10%, H200 ~20%, B200 ~1% of GPU 0's state is still read from the neighbour in time. This is a timing result: the lending GPU kept its own copy plus the borrowed slice, so it needs spare memory (or the same state as GPU 0). | [Peer-GPU partial offload](docs/peer-partial-report.md) |
-| **Own mask per GPU** | Giving each GPU its own mask cuts the neighbour share to 0.7% (H100) and 0.9% (H200) at D_int + 0.05 ms, both GPUs challenged at once, bandwidth regime, one tested pair each; a loose deadline still leaks. | [Per-GPU mask](docs/peer-remask-report.md) |
-| **What it means** | Certify each machine's measured tolerance, including its neighbours, then spot-check above it. | [What this means for VCF](#what-this-means-for-vcf) |
+| **Own mask per GPU** | Giving each GPU its own mask shrinks the neighbour share to 0.7% (H100) and 0.9% (H200) at D_int + 0.05 ms (below the smallest tested share, 1%), both GPUs challenged at once, bandwidth regime, one tested pair each; short challenges still leak about 2%, and a loose deadline leaks far more. | [Per-GPU mask](docs/peer-remask-report.md) |
+| **What it means** | Challenge every GPU at once, give each GPU its own mask, keep the deadline tight; certify each machine's remaining measured tolerance, including its neighbours, and spot-check above it. | [What this means for VCF](#what-this-means-for-vcf) |
 <!-- /START:HERE -->
 
 ## The challenge
@@ -55,14 +55,14 @@ All numbers below are generated from saved result files by `python -m scripts.ke
    - Latency regime, D + 0.05 ms: H100 4.7%–5.2%, H200 4.6%–5.7%, B200 0.9%–1.5% with the lender idle; H100 4.1%–4.9%, H200 4.1%–6.2%, B200 1.2%–1.3% with both GPUs challenged at once; at D + 0.5 ms the whole state can sit on the peer.
    - Bandwidth regime, D + 0.05 ms, lender idle: H100 0.0%–0.3% (some fail at the smallest share), H200 18.1%–20.2%, B200 0.0% (some fail at the smallest share) against the standalone honest deadline D; H100 20.5%–21.1%, H200 21.0%–21.2%, B200 0.2%–0.9% against D_int, the p99 of honest runs interleaved with the cheats. The peer adds read bandwidth: the cheat's median falls to 0.90x the honest median.
    - Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: H100 7.6%–10.1%, H200 19.7%–20.6%, B200 1.0%–1.0% (the lending GPU must also meet its own deadline).
-5. **A separate mask per GPU shrinks the NVLink hole under a tight deadline; a slower mask shrinks it further but slows honest use.** Same measure, both GPUs challenged at once, GPU 0 reading from GPU 1's existing copy so the pair saves memory; one GPU pair per model, mask rounds R = 1 unless stated ([report](docs/peer-remask-report.md)):
-   - Bandwidth regime, D_int + 0.05 ms: same mask H100 9.5%, H200 13.5% (below item 4's 19.7%–20.6% for H200: a different single pair, a coarser share grid that passes at 10% and misses at 20%, and GPU 0 reading GPU 1's existing copy rather than a separate slice); own mask per GPU, converted on every read, H100 0.7%, H200 0.9%; one shared unmasked copy, each GPU rebuilding its own mask, fails outright: the lending GPU, rebuilding its own mask on every read, misses its own deadline before any memory is shared.
+5. **A separate mask per GPU shrinks the NVLink hole under a tight deadline; a slower mask shrinks it further but slows honest use.** Same measure, both GPUs challenged at once, GPU 0 reading from GPU 1's existing copy so the pair saves memory; one GPU pair per model and regime, mask rounds R = 1 unless stated; values below 1%, the smallest tested share, are interpolated; the same-mask baseline is its own run and differs from item 4 ([report](docs/peer-remask-report.md)):
+   - Bandwidth regime, D_int + 0.05 ms: same mask H100 9.1%, H200 13.5% (below item 4's 19.7%–20.6% for H200: a different single pair, a coarser share grid that passes at 10% and misses at 20%, and GPU 0 reading GPU 1's existing copy rather than a separate slice); own mask per GPU, converted on every read, H100 0.7%, H200 0.9%; one shared unmasked copy, each GPU rebuilding its own mask, fails outright: the lending GPU, rebuilding its own mask on every read, misses its own deadline before any memory is shared.
    - Latency regime, D_int + 0.05 ms: same mask H100 4.4%, H200 4.9%; own mask per GPU, converted on every read, H100 1.6%, H200 1.8%; one shared unmasked copy, each GPU rebuilding its own mask, H100 2.0%, H200 1.6%.
    - Own mask per GPU at D_int + 0.5 ms: bandwidth H100 8.4%, H200 10.9%; latency H100 whole state, H200 whole state.
    - Slower mask, R = 4, own mask per GPU, bandwidth regime: H100 0.2% at D_int + 0.05 ms, H100 1.8% at D_int + 0.5 ms; reading and unmasking the state then runs at 60% of memory bandwidth.
    - Slower mask, R = 16, own mask per GPU, bandwidth regime: H100 0.0% at D_int + 0.05 ms, H100 0.5% at D_int + 0.5 ms; reading and unmasking the state then runs at 17% of memory bandwidth.
 6. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
-7. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
+7. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 to 5), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
 <!-- /KEY:FINDINGS -->
 
 Measured attacks bound the best attack's cost from above: a better cheater may be faster, and every verdict holds
@@ -79,16 +79,20 @@ only for the attacks we tested, under the stated assumptions.
 - **A nearby GPU can lend more than host RAM.** Over NVLink a second GPU adds read bandwidth. Under a loose deadline
   a cheater can keep a large slice there in the bandwidth regime, and all of it in the latency regime;
   under a tight deadline, H100 and H200 still leak more to a warm peer than to host RAM (item 4). Challenging every
-  GPU at the same moment helps only where the lending GPU's own answer slows down. On NVLink-connected servers,
-  assume the NVLink share, not the host-RAM share.
-- **How to seal the NVLink hole: three measures together.** (1) Challenge every GPU in the server at the same
-  moment and count every GPU, so a lending GPU must answer its own challenge too. (2) Give each GPU its own mask:
-  a neighbour's copy is then useless unless every borrowed read is converted, which costs time, and sharing one
-  unmasked copy fails because the lender must rebuild its own mask on every read (item 5). A slower mask (more
-  rounds) closes more of the gap, but an honest GPU that has to unmask its state to use it then reads more slowly,
-  so it suits proving that memory is occupied better than proving weights in use. (3) Keep the deadline
-  tight and the verifier close: with the R = 1 mask, a loose deadline still lets a large share through. What
-  is left under a tight deadline is a small slice, which spot checks then cover (item 6).
+  GPU at the same moment helps only where the lending GPU's own answer slows down. On NVLink-connected servers
+  without per-GPU masks, assume the NVLink share, not the host-RAM share.
+- **How to shrink the NVLink hole to about the host-RAM level: three measures together.** (1) Challenge every GPU
+  in the server at the same moment and count every GPU, so a lending GPU must answer its own challenge too.
+  (2) Give each GPU its own mask, from independent keys: a neighbour's copy is then useless unless every borrowed
+  read is converted, which costs time; in large challenges under a tight deadline, sharing one unmasked copy fails
+  because the lender must rebuild its own mask on every read, while in short challenges it leaks about as much as
+  separate masks (item 5). This only matters when the challenged state fills each GPU's memory; a lender with spare
+  memory can simply hold the slice (item 4). A slower mask (more rounds) shrinks the leak further, but an honest GPU
+  that has to unmask its state to use it then reads more slowly, so it suits proving that memory is occupied better
+  than proving weights in use. (3) Keep the deadline tight and the verifier close: with the R = 1 mask, a loose
+  deadline still lets a large share through. What is left is a small slice the timing test cannot see, about the
+  size of the host-RAM leak (the two together were not measured); certify it as the machine's tolerance. Spot checks
+  catch only hiding above it (item 6).
 - **Longer challenges and spot checks are the levers.** Above the hideable share, opening committed chains gives
   proof rather than statistics; see the design rule below.
 
@@ -838,9 +842,14 @@ under the stated assumptions.
   one other inside a 2-GPU container. A cheater with more lending GPUs, or two GPUs lending to each other (the
   "twin GPU" cheat with replicated weights), was not measured; in the symmetric case both GPUs carry both loads,
   so we expect it to hide less than the one-way busy case, but that is not measured.
-- **Per-GPU masks, one pair per model.** The [per-GPU mask study](docs/peer-remask-report.md) ran on one H100 pair
-  and one H200 pair (KV state, one-way lending), with slower masks tried on one H100 pair in the bandwidth regime
-  only. B200 and repeat pairs were not measured.
+- **Per-GPU masks, few pairs.** The [per-GPU mask study](docs/peer-remask-report.md) used one 2-GPU container per
+  model and regime (H100 and H200, KV state, one-way lending); the slower masks (R = 4, 16) ran on another H100 pair
+  in the bandwidth regime only, without a same-pair R = 1 control. B200 and repeat pairs were not measured. In the
+  bandwidth regime every separate-mask case already failed at 1%, the smallest tested share, so the values below 1%
+  are interpolated. The two GPUs are challenged back to back from one host clock (alternating order), not
+  hardware-synchronised. GPU 1's mask seed is GPU 0's seed XOR a constant, which makes its mask a shifted copy of
+  GPU 0's; our cheater does not exploit that, but a deployment should derive each GPU's mask from an independent
+  key (for example ChaCha8, which keeps up with memory: [crypto mask](docs/crypto-mask-report.md)).
 - **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, matrix multiplications
   inside *f*, per-chip mask keys (beyond the two-GPU study above), detecting faster-than-assumed hardware, and
   hardware trust between jurisdictions.

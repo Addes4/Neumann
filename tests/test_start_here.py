@@ -97,5 +97,10 @@ def test_own_mask_row():
     for gpu, found in by_gpu.items():  # "a loose deadline still leaks": clearly more passes at D_int + 0.5 ms
         loose = found[0]["crossings"]["D_int+0.5"]
         assert loose["status"] == "above_grid" or loose["share"] > 5 * tight[gpu]["share"]
+    assert all(item["last_pass"] == 0.0 and abs(item["next_fail"] - 0.01) < 1e-6 for item in tight.values())  # below 1%
+    short = [r["crossings"]["D_int+0.05"]["share"] for r in json.loads(REMASK.read_text())["rows"]
+             if r["case"] == "different" and r["mask_rounds"] == 1 and r["regime"] == "latency" and r["mode"] == "busy"]
+    assert short and all(round(100 * value) == 2 for value in short)  # "short challenges still leak about 2%"
     text = row("Own mask per GPU")
     assert "0.7% (H100) and 0.9% (H200)" in text and "D_int + 0.05 ms" in text and "one tested pair each" in text
+    assert "below the smallest tested share, 1%" in text and "about 2%" in text

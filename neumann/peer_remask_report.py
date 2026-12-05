@@ -2,7 +2,8 @@
 
 For each container, case (same / different / raw), mask rounds R, regime and lender mode (idle / busy), the hideable
 share is the largest grid share whose p95 still meets the deadline (interpolated, `masked_partial_replicates.crossing`).
-Busy needs both GPUs to meet their own deadlines on the same samples. Two deadlines, as in the peer-partial report:
+Busy uses the p95 over paired samples of max(GPU 0 time - GPU 0 deadline, GPU 1 time - GPU 1 deadline), so a share
+passes only if 95% of challenges meet both deadlines together. Two deadlines, as in the peer-partial report:
 D = p99 of the standalone honest runs, D_int = p99 of the honest runs interleaved with the cheats.
 
     python -m neumann.peer_remask_report results/peer-remask --out docs/peer-remask-report.md \
@@ -71,8 +72,9 @@ def group_rows(result, path):
             points.append(point)
         crossings = {}
         for name, (gpu0, gpu1) in deadlines.items():
+            excess = [p95([max(s["response_ms"] - gpu0, s["peer_response_ms"] - gpu1) if busy
+                           else s["response_ms"] - gpu0 for s in record["samples"]]) for record in attacks]
             for slack in SLACKS:
-                excess = [max(p["p95_ms"] - gpu0, (p["peer_p95_ms"] - gpu1) if busy else -np.inf) for p in points]
                 crossings[f"{name}+{slack}"] = crossing(shares, excess, slack)
         rows.append(dict(source=str(path), source_sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest(),
                          run_id=result["run_id"], gpu=gpu_name(result),
@@ -119,15 +121,17 @@ def render(rows, streams):
              "so the pair saves memory without GPU 1 storing anything extra. Cases:", ""]
     lines += [f"- **{case}**: {CASE_TEXT[case]}." for case in CASES]
     lines += ["",
-              "*Idle*: GPU 1 is not challenged. *Busy*: both GPUs are challenged at the same moment and both must meet "
-              "their own deadline (the raw lender also regenerates its own mask). Hideable share = largest share of "
+              "*Idle*: GPU 1 is not challenged. *Busy*: both GPUs are challenged back to back from one host clock "
+              "(alternating order, not hardware-synchronised) and both must meet their own deadline on the same "
+              "challenge (the raw lender also regenerates its own mask). Hideable share = largest share of "
               "GPU 0's state that can sit on GPU 1 while p95 still meets the deadline; \"whole state\" means even 100% "
               "passed. Deadlines: D = p99 of standalone honest runs, D_int = p99 of honest runs interleaved with the "
               "cheats. Mask rounds R: more rounds make the mask slower to compute.", ""]
     for regime in sorted({r["regime"] for r in rows}):
         lines += [f"## {regime.capitalize()} regime", "",
-                  "| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | Cheat/honest median at 100% |",
-                  "|---|---|---:|---|---:|---|---|---|---|"]
+                  "| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | D_int + 0.5 ms | "
+                  "Cheat/honest median at 100% |",
+                  "|---|---|---:|---|---:|---|---|---|---|---|"]
         cells = defaultdict(list)
         for row in rows:
             if row["regime"] == regime:
@@ -137,7 +141,7 @@ def render(rows, streams):
             ratio = range_text([f"{v:.2f}x" for v in full]) if full else "n/a"
             lines.append(f"| {gpu} | {CASES[case_index]} | {rounds} | {mode} | {len(group)} | "
                          + " | ".join(range_text([share_text(r["crossings"][key]) for r in group])
-                                      for key in ("D+0.05", "D_int+0.05", "D+0.5"))
+                                      for key in ("D+0.05", "D_int+0.05", "D+0.5", "D_int+0.5"))
                          + f" | {ratio} |")
         lines.append("")
     if streams:
@@ -154,7 +158,12 @@ def render(rows, streams):
               "the same GPU pair.",
               "- Memory saved is logical attack state only: the honest copies kept as correctness oracles are excluded.",
               "- The cheat keeps its own NVLink path warm before each timed run (`--warm self`), which favours the "
-              "cheater.", ""]
+              "cheater.",
+              "- Shares below the smallest tested share (1%) are interpolated between 0% and 1%.",
+              "- GPU 1's mask seed is GPU 0's seed XOR a constant, so its mask is a shifted copy of GPU 0's; the "
+              "cheater does not exploit this, but a deployment should use independent keys.", "",
+              "## Files", ""] + [f"- [`{source}`](../{source}) (sha256 `{sha[:12]}`)" for source, sha in
+                                sorted({(r["source"], r["source_sha256"]) for r in rows})] + [""]
     return "\n".join(lines)
 
 

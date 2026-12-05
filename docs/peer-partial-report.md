@@ -127,7 +127,7 @@ Each cell gives both GPUs' observed paired successes at the largest passing **te
 - Self-warmed and honest-warmed runs use different physical GPU pairs. Their startup steps differ as shown in the summary, but this comparison does not isolate a causal warming effect. A real cheater using self-warming would need equivalent background peer reads during its secret work, which cost NVLink and memory bandwidth.
 - D comes from 200 consecutive honest runs; D_int pools the honest runs interleaved with the cheats (100 per share). Where they differ, the honest prover's own tail under interleaving is wider than in the standalone baseline; which one a verifier would see in production depends on what the GPU does between challenges.
 - Host RAM ranges come from the cross-GPU replicate run (other machines of the same GPU model).
-- Distinct per-GPU masks are not tested here. If the cheater knows both seeds, each peer word can be converted by XORing the lender's mask and the target's mask, without another full copy. Its timing cost needs measurement; mask uniqueness alone does not establish zero aggregate gain.
+- Distinct per-GPU masks are measured separately in [the per-GPU mask study](peer-remask-report.md): own mask per GPU, converted on every read, reusing the lender's existing copy.
 
 ## Files
 

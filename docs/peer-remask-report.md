@@ -8,49 +8,49 @@ GPU 0 keeps the first part of its state and reads the rest from GPU 1's existing
 - **different**: own mask per GPU, converted on every read.
 - **raw**: one unmasked copy, each GPU regenerates its own mask.
 
-*Idle*: GPU 1 is not challenged. *Busy*: both GPUs are challenged at the same moment and both must meet their own deadline (the raw lender also regenerates its own mask). Hideable share = largest share of GPU 0's state that can sit on GPU 1 while p95 still meets the deadline; "whole state" means even 100% passed. Deadlines: D = p99 of standalone honest runs, D_int = p99 of honest runs interleaved with the cheats. Mask rounds R: more rounds make the mask slower to compute.
+*Idle*: GPU 1 is not challenged. *Busy*: both GPUs are challenged back to back from one host clock (alternating order, not hardware-synchronised) and both must meet their own deadline on the same challenge (the raw lender also regenerates its own mask). Hideable share = largest share of GPU 0's state that can sit on GPU 1 while p95 still meets the deadline; "whole state" means even 100% passed. Deadlines: D = p99 of standalone honest runs, D_int = p99 of honest runs interleaved with the cheats. Mask rounds R: more rounds make the mask slower to compute.
 
 ## Bandwidth regime
 
-| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | Cheat/honest median at 100% |
-|---|---|---:|---|---:|---|---|---|---|
-| H100 | same | 1 | busy | 1 | 0.3% | 9.5% | 16.7% | 5.29x |
-| H100 | same | 1 | idle | 1 | 0.3% | 20.6% | 22.3% | 5.11x |
-| H100 | different | 1 | busy | 1 | 0.8% | 0.7% | 8.7% | 5.31x |
-| H100 | different | 1 | idle | 1 | 0.6% | 1.3% | 6.6% | 5.13x |
-| H100 | different | 4 | busy | 1 | 0.2% | 0.2% | 1.9% | 5.39x |
-| H100 | different | 4 | idle | 1 | 0.2% | 0.2% | 1.6% | 5.21x |
-| H100 | different | 16 | busy | 1 | 0.1% | 0.0% | 0.5% | 6.70x |
-| H100 | different | 16 | idle | 1 | 0.0% | 0.0% | 0.4% | 6.73x |
-| H100 | raw | 1 | busy | 1 | none | none | 6.6% | 5.30x |
-| H100 | raw | 1 | idle | 1 | 0.1% | 1.0% | 11.9% | 5.12x |
-| H100 | raw | 4 | busy | 1 | none | none | none | 5.16x |
-| H100 | raw | 4 | idle | 1 | 0.3% | 0.4% | 3.0% | 5.17x |
-| H100 | raw | 16 | busy | 1 | none | none | none | 5.19x |
-| H100 | raw | 16 | idle | 1 | 0.1% | 0.1% | 0.8% | 5.21x |
-| H200 | same | 1 | busy | 1 | 12.1% | 13.5% | 22.8% | 6.51x |
-| H200 | same | 1 | idle | 1 | 7.9% | 20.0% | 22.9% | 6.56x |
-| H200 | different | 1 | busy | 1 | 2.3% | 0.9% | 11.9% | 6.54x |
-| H200 | different | 1 | idle | 1 | 0.9% | 1.2% | 8.4% | 6.56x |
-| H200 | raw | 1 | busy | 1 | none | none | 0.6% | 6.51x |
-| H200 | raw | 1 | idle | 1 | 1.8% | 2.0% | 15.0% | 6.57x |
+| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | D_int + 0.5 ms | Cheat/honest median at 100% |
+|---|---|---:|---|---:|---|---|---|---|---|
+| H100 | same | 1 | busy | 1 | 0.3% | 9.1% | 16.7% | 19.8% | 5.29x |
+| H100 | same | 1 | idle | 1 | 0.3% | 20.6% | 22.3% | 24.1% | 5.11x |
+| H100 | different | 1 | busy | 1 | 0.8% | 0.7% | 8.7% | 8.4% | 5.31x |
+| H100 | different | 1 | idle | 1 | 0.6% | 1.3% | 6.6% | 8.3% | 5.13x |
+| H100 | different | 4 | busy | 1 | 0.2% | 0.2% | 1.9% | 1.8% | 5.39x |
+| H100 | different | 4 | idle | 1 | 0.2% | 0.2% | 1.6% | 1.4% | 5.21x |
+| H100 | different | 16 | busy | 1 | 0.1% | 0.0% | 0.5% | 0.5% | 6.70x |
+| H100 | different | 16 | idle | 1 | 0.0% | 0.0% | 0.4% | 0.4% | 6.73x |
+| H100 | raw | 1 | busy | 1 | none | none | 6.6% | 7.9% | 5.30x |
+| H100 | raw | 1 | idle | 1 | 0.1% | 1.0% | 11.9% | 20.2% | 5.12x |
+| H100 | raw | 4 | busy | 1 | none | none | none | none | 5.16x |
+| H100 | raw | 4 | idle | 1 | 0.3% | 0.4% | 3.0% | 3.2% | 5.17x |
+| H100 | raw | 16 | busy | 1 | none | none | none | none | 5.19x |
+| H100 | raw | 16 | idle | 1 | 0.1% | 0.1% | 0.8% | 0.7% | 5.21x |
+| H200 | same | 1 | busy | 1 | 12.1% | 13.5% | 22.8% | 22.9% | 6.51x |
+| H200 | same | 1 | idle | 1 | 7.9% | 20.0% | 22.9% | 23.5% | 6.56x |
+| H200 | different | 1 | busy | 1 | 2.3% | 0.9% | 11.9% | 10.9% | 6.54x |
+| H200 | different | 1 | idle | 1 | 0.9% | 1.2% | 8.4% | 9.1% | 6.56x |
+| H200 | raw | 1 | busy | 1 | none | none | 0.6% | 0.9% | 6.51x |
+| H200 | raw | 1 | idle | 1 | 1.8% | 2.0% | 15.0% | 15.5% | 6.57x |
 
 ## Latency regime
 
-| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | Cheat/honest median at 100% |
-|---|---|---:|---|---:|---|---|---|---|
-| H100 | same | 1 | busy | 1 | 3.8% | 4.4% | whole state | 1.95x |
-| H100 | same | 1 | idle | 1 | 4.9% | 4.6% | whole state | 1.97x |
-| H100 | different | 1 | busy | 1 | 1.3% | 1.6% | whole state | 1.95x |
-| H100 | different | 1 | idle | 1 | 1.6% | 1.9% | whole state | 2.00x |
-| H100 | raw | 1 | busy | 1 | 1.8% | 2.0% | whole state | 1.94x |
-| H100 | raw | 1 | idle | 1 | 2.1% | 2.4% | whole state | 1.98x |
-| H200 | same | 1 | busy | 1 | 4.9% | 4.9% | whole state | 1.97x |
-| H200 | same | 1 | idle | 1 | 5.2% | 6.3% | whole state | 2.00x |
-| H200 | different | 1 | busy | 1 | 1.6% | 1.8% | whole state | 2.00x |
-| H200 | different | 1 | idle | 1 | 2.1% | 1.9% | whole state | 2.05x |
-| H200 | raw | 1 | busy | 1 | 1.6% | 1.6% | whole state | 1.95x |
-| H200 | raw | 1 | idle | 1 | 2.2% | 2.1% | whole state | 2.01x |
+| GPU | Case | R | Lender | n | D + 0.05 ms | D_int + 0.05 ms | D + 0.5 ms | D_int + 0.5 ms | Cheat/honest median at 100% |
+|---|---|---:|---|---:|---|---|---|---|---|
+| H100 | same | 1 | busy | 1 | 3.8% | 4.4% | whole state | whole state | 1.95x |
+| H100 | same | 1 | idle | 1 | 4.9% | 4.6% | whole state | whole state | 1.97x |
+| H100 | different | 1 | busy | 1 | 1.3% | 1.6% | whole state | whole state | 1.95x |
+| H100 | different | 1 | idle | 1 | 1.6% | 1.9% | whole state | whole state | 2.00x |
+| H100 | raw | 1 | busy | 1 | 1.8% | 2.0% | whole state | whole state | 1.94x |
+| H100 | raw | 1 | idle | 1 | 2.1% | 2.4% | whole state | whole state | 1.98x |
+| H200 | same | 1 | busy | 1 | 4.9% | 4.9% | whole state | whole state | 1.97x |
+| H200 | same | 1 | idle | 1 | 5.2% | 6.3% | whole state | whole state | 2.00x |
+| H200 | different | 1 | busy | 1 | 1.6% | 1.8% | whole state | whole state | 2.00x |
+| H200 | different | 1 | idle | 1 | 2.1% | 1.9% | whole state | whole state | 2.05x |
+| H200 | raw | 1 | busy | 1 | 1.6% | 1.6% | whole state | whole state | 1.95x |
+| H200 | raw | 1 | idle | 1 | 2.2% | 2.1% | whole state | whole state | 2.01x |
 
 ## Mask speed (the honest side's cost)
 
@@ -68,3 +68,13 @@ How fast the GPU can read its whole masked state and remove the mask on the fly 
 - Two-GPU containers, one-way lending, KV state only; each cheat run is paired with an honest run on the same GPU pair.
 - Memory saved is logical attack state only: the honest copies kept as correctness oracles are excluded.
 - The cheat keeps its own NVLink path warm before each timed run (`--warm self`), which favours the cheater.
+- Shares below the smallest tested share (1%) are interpolated between 0% and 1%.
+- GPU 1's mask seed is GPU 0's seed XOR a constant, so its mask is a shifted copy of GPU 0's; the cheater does not exploit this, but a deployment should use independent keys.
+
+## Files
+
+- [`results/peer-remask/20261205T150718_peer-remask/H100x2_r0_kv_bandwidth/20261205T140728697937Z_h100_peer-remask.json`](../results/peer-remask/20261205T150718_peer-remask/H100x2_r0_kv_bandwidth/20261205T140728697937Z_h100_peer-remask.json) (sha256 `1e0b747a2dbd`)
+- [`results/peer-remask/20261205T150718_peer-remask/H100x2_r0_kv_latency/20261205T140732522035Z_h100_peer-remask.json`](../results/peer-remask/20261205T150718_peer-remask/H100x2_r0_kv_latency/20261205T140732522035Z_h100_peer-remask.json) (sha256 `2af9a237dfee`)
+- [`results/peer-remask/20261205T150718_peer-remask/H200x2_r0_kv_bandwidth/20261205T140730885927Z_h100_peer-remask.json`](../results/peer-remask/20261205T150718_peer-remask/H200x2_r0_kv_bandwidth/20261205T140730885927Z_h100_peer-remask.json) (sha256 `d1b4b046ac30`)
+- [`results/peer-remask/20261205T150718_peer-remask/H200x2_r0_kv_latency/20261205T140731744787Z_h100_peer-remask.json`](../results/peer-remask/20261205T150718_peer-remask/H200x2_r0_kv_latency/20261205T140731744787Z_h100_peer-remask.json) (sha256 `47d90c066337`)
+- [`results/peer-remask/20261205T150919_peer-remask/H100x2_r0_kv_bandwidth_rounds/20261205T140928546930Z_h100_peer-remask.json`](../results/peer-remask/20261205T150919_peer-remask/H100x2_r0_kv_bandwidth_rounds/20261205T140928546930Z_h100_peer-remask.json) (sha256 `a5905d601b53`)
