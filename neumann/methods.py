@@ -151,6 +151,18 @@ class CompPerRead(Method):
         self.resident = comp.nbytes
 
 
+class CompCooperative(CompPerRead):
+    name, family, variant = "compress_cooperative", "compress", "4-lane-decode"
+
+    def __init__(self, be, comp):
+        stride = 1
+        if be.kind == "gpu" and be.item_bytes == 64:
+            stride = 4
+        super().__init__(be, comp, stride=stride)
+        self.notes = ("raw state compressed on GPU; four lanes decode separate quarters of each 64-byte line, "
+                      "then use the same cooperative hash path as honest. Other backends use scalar decode.")
+
+
 class CompBulk(Method):
     name, family, variant = "compress_bulk", "compress", "bulk"
     notes = ("x compressed in GPU memory; on challenge decode all of it on the GPU, then run the honest kernel. "
@@ -312,6 +324,15 @@ class MaskRegenPerRead(Method):
         self.resident = comp_raw.nbytes
         self.notes = (f"masked state R={rounds}: GPU holds the RAW state compressed (bf16 codec) + seed; "
                       "each read decodes one line and regenerates its mask words on the fly.")
+
+
+class MaskRegenCooperative(MaskRegenPerRead):
+    name, family, variant = "mask_regen_cooperative", "mask", "4-lane-decode-and-mask"
+
+    def __init__(self, be, comp_raw, seed, rounds):
+        super().__init__(be, comp_raw, seed, rounds, stride=4)
+        self.notes = (f"masked state R={rounds}: raw compressed state + seed; four lanes each decode "
+                      "and mask one quarter-line, sharing the honest cooperative hash path.")
 
 
 class MaskRegenBulk(Method):

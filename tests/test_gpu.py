@@ -73,7 +73,7 @@ def test_comp_split_decompress(gpu, x):
     gpu.sync()
     assert np.array_equal(gpu.download(dst), x)
     y_ref, _ = ref.challenge(x, 99, 3000, 64, ib)
-    for stride in (1, 32):
+    for stride in (1, 32) + ((4,) if ib == 64 else ()):
         assert run(gpu, "comp", [*cargs, n], 99, 3000, 64, stride) == y_ref
     for frac in (0.0, 0.5, 0.9):
         nd = int(n * frac)
@@ -104,6 +104,8 @@ def test_mask_kernels(gpu, x, rounds):
     assert run(gpu, "raw", [d.addr, n], 5, 2000, 40) == y_ref
     cb_, cargs = _comp(gpu, codec.encode(x, ib, block_shift=8))  # cheater: raw compressed + seed
     assert run(gpu, "comp_masked", [*cargs, seed, rounds, n], 5, 2000, 40) == y_ref
+    if ib == 64:
+        assert run(gpu, "comp_masked", [*cargs, seed, rounds, n], 5, 2000, 40, 4) == y_ref
     acc = np.bitwise_xor.reduce(ref.mask_words(0, nw, seed, rounds))
     assert gpu.mask_gen(nw, seed, rounds) == int(acc)
     gpu.mask_stream(d.addr, nw, seed, rounds)  # runs; value is a reduction, not checked
@@ -142,3 +144,26 @@ def test_naive_helpers(gpu, x):
         gpu.fn["k_mix_index"](grid, (256,), (u(C), u(n), u(items.data.ptr), u(h.data.ptr), u(idx.data.ptr)))
     _, h_ref = ref.challenge(x, 5, C, L, ib)
     assert np.array_equal(h.get(), h_ref)
+
+
+@pytest.mark.parametrize("chains", [1, 7, 33])
+@pytest.mark.parametrize("rounds", [0, 4, 64])
+def test_cooperative_decode_partial_warps(gpu, x, chains, rounds):
+    if gpu.item_bytes != 64:
+        pytest.skip("cooperative decode uses 64-byte lines")
+    sample = x[:64 * 1027]
+    compressed = codec.encode(sample, 64, block_shift=4)
+    buffers, arguments = _comp(gpu, compressed)
+    seed = 0x5EED1234
+    expected = sample
+    reader = "comp"
+    if rounds:
+        reader = "comp_masked"
+        arguments = [*arguments, seed, rounds]
+        expected = ref.apply_mask(sample, seed, rounds)
+    reference_y, reference_chains = ref.challenge(expected, 123, chains, 7, 64)
+    output = cp.zeros(chains, cp.uint64)
+    gpu.prepare()
+    answer = gpu.challenge(reader, [*arguments, sample.size // 64], 123, chains, 7, 4, output.data.ptr)
+    assert answer == reference_y
+    assert np.array_equal(output.get(), reference_chains)

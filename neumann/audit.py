@@ -63,6 +63,8 @@ def expected_keys(result):
                                 layouts.append(4)
                             elif method == "hybrid_offload_zerocopy":
                                 layouts = [4]
+                            elif method in ("compress_cooperative", "hybrid_compress_cooperative"):
+                                layouts = [4]
                         for stride in layouts:
                             add(method, kind, chains, length, stride)
             if "partial" in phases:
@@ -83,6 +85,9 @@ def expected_keys(result):
                 for rounds in config["mask_rounds"]:
                     for method in ("honest", "mask_regen_perread"):
                         add(method, kind, chains, config["partial_length"], rounds=rounds)
+                    if gpu and config["item_bytes"] == 64 and config.get("cooperative_decode"):
+                        for method in ("honest", "mask_regen_cooperative"):
+                            add(method, kind, chains, config["partial_length"], stride=4, rounds=rounds)
         if "mask" in phases:
             for rounds in config["mask_rounds"]:
                 if gpu:

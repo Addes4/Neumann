@@ -198,7 +198,9 @@ def mask_windows(res, hon):
     thr = {(r["state_kind"], r["mask_rounds"]): r for r in res["records"] if r["method"] == "mask_throughput"}
     kinds = sorted({k[0] for k in thr})
     for kind in kinds:
-        for cheat in ("mask_regen_bulk", "mask_regen_perread"):
+        for cheat in ("mask_regen_bulk", "mask_regen_perread", "mask_regen_cooperative"):
+            if not any(r["state_kind"] == kind and r["method"] == cheat for r in res["records"]):
+                continue
             rows, good = [], []
             for (kk, R), t in sorted(thr.items()):
                 if kk != kind:
@@ -240,10 +242,12 @@ STYLE = {
     "offload_naive": ("#aec7e8", "v"),
     "offload_swapin": ("#17becf", "^"),
     "compress_perread": ("#d62728", "D"),
+    "compress_cooperative": ("#e377c2", "d"),
     "compress_bulk": ("#ff9896", "P"),
     "cpu_compute": ("#9467bd", "X"),
     "hybrid_offload_zerocopy": ("#2ca02c", "<"),
     "hybrid_compress_perread": ("#bcbd22", ">"),
+    "hybrid_compress_cooperative": ("#7f7f00", "h"),
     "recompute": ("#8c564b", "*"),
     "gather_ceiling": ("#7f7f7f", "."),
 }
@@ -370,9 +374,16 @@ def plots(res: dict, out_dir) -> list[Path]:
             ax.legend(fontsize=7)
             ax = axes[i][1]
             C0 = max((r["chains"] for r in masked if r["state_kind"] == kind), default=None)
-            for m, color in (("honest", "#222222"), ("mask_regen_perread", "#d62728"), ("mask_regen_bulk", "#1f77b4")):
-                pts = sorted((r for r in masked if r["state_kind"] == kind and r["method"] == m and r["chains"] == C0
-                              and r["stride"] == 1), key=lambda r: r["mask_rounds"])
+            for m, color in (("honest", "#222222"), ("mask_regen_perread", "#d62728"),
+                             ("mask_regen_cooperative", "#e377c2"), ("mask_regen_bulk", "#1f77b4")):
+                best = {}
+                for record in masked:
+                    if record["state_kind"] != kind or record["method"] != m or record["chains"] != C0:
+                        continue
+                    rounds = record["mask_rounds"]
+                    if rounds not in best or record["timing_ms"]["median"] < best[rounds]["timing_ms"]["median"]:
+                        best[rounds] = record
+                pts = [best[rounds] for rounds in sorted(best)]
                 if pts:
                     ax.errorbar([r["mask_rounds"] for r in pts], [r["timing_ms"]["median"] for r in pts],
                                 yerr=[[r["timing_ms"]["median"] - r["timing_ms"]["p5"] for r in pts],
@@ -473,20 +484,23 @@ def markdown(res: dict) -> str:
     thr = [r for r in recs if r["method"] == "mask_throughput"]
     if thr:
         out += ["", f"**Masked state on {gpu}** (L = {L})", "",
-                "| state | R | mask GB/s | % of theoretical memory BW | honest p99 ms | mask_regen_perread p5 ms | mask_regen_bulk p5 ms |",
-                "|---|---|---|---|---|---|---|"]
+                "| state | R | mask GB/s | % of theoretical memory BW | honest edge ms | mask_regen_perread p5 ms | mask_regen_cooperative p5 ms | mask_regen_bulk p5 ms |",
+                "|---|---|---|---|---|---|---|---|"]
         for t in sorted(thr, key=lambda r: (r["state_kind"], r["mask_rounds"])):
             def p(method, stat):
                 rr = [r for r in recs if r["method"] == method and r["state_kind"] == t["state_kind"]
-                      and r.get("mask_rounds") == t["mask_rounds"] and r.get("stride") == 1]
+                      and r.get("mask_rounds") == t["mask_rounds"]]
                 if not rr:
                     return "–"
                 C0 = max(r["chains"] for r in rr)
-                r = next(r for r in rr if r["chains"] == C0)
+                candidates = [r for r in rr if r["chains"] == C0]
+                if method == "honest":
+                    return _f(min(honest_edge(r)[0] for r in candidates))
+                r = min(candidates, key=lambda r: r["timing_ms"][stat])
                 return _f(r["timing_ms"][stat])
             out.append(f"| {t['state_kind']} | {t['mask_rounds']} | {t['mask_throughput_GBps']:.1f} | "
                        f"{100 * t['mask_vs_hbm']:.0f}% | {p('honest', 'p99')} | {p('mask_regen_perread', 'p5')} | "
-                       f"{p('mask_regen_bulk', 'p5')} |")
+                       f"{p('mask_regen_cooperative', 'p5')} | {p('mask_regen_bulk', 'p5')} |")
         out += [""] + [f"- `{m['line']}`" for m in a.get("mask_window", [])]
     g = [r for r in recs if r["method"] == "gather_ceiling"]
     if g:

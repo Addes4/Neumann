@@ -38,3 +38,15 @@ chose, and keep going.
 - Keep `docs/MORNING.md` up to date after every item, so it's useful even if you stop early: what ran (with result
   file names), what changed (commits), what's still open, and anything the team must decide.
 - When the whole queue is done and MORNING.md is final, create the file `logs/overnight.done` to end the run.
+
+## Update from Adrian (Sat 02:40): read this too
+
+1. **Access check, first.** Check you have every access you need tonight: Modal (`modal app list`,
+   `modal volume ls neumann-results`), git commits on `overnight`, the `.venv`. If anything fails or needs a login,
+   key or permission, say so at once in a line starting `NEEDS ADRIAN:` and put it at the top of `docs/MORNING.md`.
+2. **Modal:** run whatever helps. T4 freely; H100 within the budget above.
+3. **Improve beyond the queue.** Keep thinking of improvements (stronger cheats, better measurement, clearer results,
+   anything that makes the result more convincing to a VCF hardware engineer) and try them. Keep what is verified to
+   work; log what didn't (and why) in `docs/MORNING.md`.
+4. **Subagents are allowed** (the task tool) for parallel work: exploring, reviewing, independent experiments. Only
+   one agent edits a given file at a time.

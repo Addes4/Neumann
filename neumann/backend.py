@@ -67,7 +67,7 @@ class GPUBackend:
         names = ["k_" + r for r in READERS] + ["k_decompress", "k_seed_index", "k_mix_index", "k_mask_apply",
                                                "k_mask_gen", "k_mask_stream", "k_gather"]
         if item_bytes == 64:
-            names += ["k_raw_q4", "k_split_q4"]
+            names += ["k_raw_q4", "k_split_q4", "k_comp_q4", "k_comp_masked_q4"]
         self.fn = {n: self.mod.get_function(n) for n in names}
         self.y = cp.zeros(1, dtype=cp.uint64)
         self.y_host = cupyx.empty_pinned((1,), dtype=np.uint64)

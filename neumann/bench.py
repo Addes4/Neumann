@@ -31,6 +31,7 @@ from . import codec, methods as M, ref
 SCHEMA_VERSION = 2
 
 COMMON = dict(item_bytes=64, warmup=3, warmup_s=0.3, max_seconds=8.0, honest_max_seconds=10.0, mask_seed=0x5EED1234,
+              cooperative_decode=True,
               hybrid_shares=[0.02, 0.05, 0.1, 0.2, 0.4], comp_offload_fractions=[0.05, 0.1, 0.2, 0.4])
 PROFILES = {
     "cpu": dict(COMMON, model="Qwen/Qwen2.5-0.5B", kv_seqs=2, seq_len=512, micro_batch=2, max_state_mb=48,
@@ -49,8 +50,10 @@ QUICK = dict(lengths=[0, 64, 256], runs=10, honest_runs=50, max_seconds=2.0, hon
              fractions=[0.0, 0.9], mask_rounds=[4], hybrid_shares=[0.1], comp_offload_fractions=[0.1], max_state_mb=512)
 PHASES = ["calib", "sweep", "partial", "mask", "recompute"]
 SWEEP_METHODS = ["honest", "offload_zerocopy", "offload_naive", "offload_swapin", "compress_perread",
-                 "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy", "hybrid_compress_perread"]
-GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy", "hybrid_compress_perread"}
+                 "compress_cooperative", "compress_bulk", "cpu_compute", "hybrid_offload_zerocopy",
+                 "hybrid_compress_perread", "hybrid_compress_cooperative"]
+GPU_ONLY = {"offload_naive", "offload_swapin", "mask_regen_bulk", "hybrid_offload_zerocopy",
+            "hybrid_compress_perread", "hybrid_compress_cooperative"}
 NAIVE_MAX_LENGTH = 256  # per-step host round trips make longer chains take minutes per run
 REWARM_MS = 20.0  # untimed honest GPU work before every timed run (see time_method)
 MASKED_CODEC_SAMPLE = 64 << 20  # bytes of masked state the bf16 codec ratio is measured on
@@ -697,8 +700,13 @@ def masked_phase(kind, prof, be, cpu_be, x, xh, comp, base, chain_list, res, run
             # 4) honest over the masked state, and the two mask cheats
             for C in chain_list:
                 run_point(hm, C, L, h=hm)
+                if be.kind == "gpu" and ib == 64:
+                    run_point(honest_variant(be, hm, 4), C, L, h=hm)
                 guarded(f"mask_regen_perread R={R} C={C}", lambda C=C: _run_close(
                     M.MaskRegenPerRead(be, comp, seed, R), lambda m: run_point(m, C, L, h=hm)), mbase)
+                if be.kind == "gpu" and ib == 64:
+                    guarded(f"mask_regen_cooperative R={R} C={C}", lambda C=C: _run_close(
+                        M.MaskRegenCooperative(be, comp, seed, R), lambda m: run_point(m, C, L, h=hm)), mbase)
             if be.kind == "gpu":
                 guarded(f"mask_regen_bulk R={R}", lambda: _run_close(
                     M.MaskRegenBulk(be, x, seed, R, frames), lambda m: run_point(m, chain_list[0], L, h=hm)), mbase)
@@ -740,6 +748,8 @@ def make_method(name, be, cpu_be, x, xh, comp, rebuild, **kw):
         return M.SwapIn(be, x)
     if name == "compress_perread":
         return M.CompPerRead(be, comp, **kw)
+    if name == "compress_cooperative":
+        return M.CompCooperative(be, comp)
     if name == "compress_bulk":
         return M.CompBulk(be, comp)
     if name == "cpu_compute":
@@ -748,6 +758,8 @@ def make_method(name, be, cpu_be, x, xh, comp, rebuild, **kw):
         return M.ZeroCopy(be, x)
     if name == "hybrid_compress_perread":
         return M.CompPerRead(be, comp)
+    if name == "hybrid_compress_cooperative":
+        return M.CompCooperative(be, comp)
     if name == "partial_offload":
         return M.PartialOffload(be, x, **kw)
     if name == "partial_compress":

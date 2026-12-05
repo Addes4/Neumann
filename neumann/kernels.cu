@@ -195,6 +195,35 @@ struct Comp {
     return it;
   }
   HD void prefetch(u64 i) const { PREFETCH(items + (u64)REC_U32 * i); }
+#if defined(__CUDACC__) && ITEM_U64 == 8
+  QUARTER(u64 line_index, u32 quarter_index) {
+    const u32* record = items + (u64)REC_U32 * line_index;
+    u32 sign_mantissa[2];
+    sign_mantissa[0] = LD32(record + 2 * quarter_index);
+    sign_mantissa[1] = LD32(record + 2 * quarter_index + 1);
+    u32 codes = LD32(record + 8 + quarter_index);
+    u64 block_index = line_index >> block_shift;
+    u64 codebook_low = LDRO64(cb + 2 * block_index);
+    u64 codebook_high = LDRO64(cb + 2 * block_index + 1);
+    ulonglong2 decoded = make_ulonglong2(0, 0);
+    UNROLL
+    for (int j = 0; j < 8; j++) {
+      u32 packed = (sign_mantissa[j >> 2] >> (8 * (j & 3))) & 0xFFu;
+      u32 code = (codes >> (4 * j)) & 0xFu;
+      u32 exponent;
+      if (code < 15) {
+        u64 codebook = code < 8 ? codebook_low : codebook_high;
+        exponent = (u32)((codebook >> (8 * (code & 7))) & 0xFFu);
+      } else {
+        exponent = exc_lookup(exc, exc_mask, line_index * ITEM_VALUES + 8 * quarter_index + j);
+      }
+      u64 value = ((u64)(packed & 0x80u) << 8) | ((u64)exponent << 7) | (packed & 0x7Fu);
+      if (j < 4) decoded.x |= value << (16 * j);
+      else decoded.y |= value << (16 * (j - 4));
+    }
+    return decoded;
+  }
+#endif
 };
 
 // Partial compression: lines [0, n_dev) raw in GPU memory, the rest compressed in GPU memory.
@@ -236,6 +265,17 @@ struct CompMasked {
     return it;
   }
   HD void prefetch(u64 i) const { c.prefetch(i); }
+#if defined(__CUDACC__) && ITEM_U64 == 8
+  QUARTER(u64 line_index, u32 quarter_index) {
+    ulonglong2 decoded = c.quarter(line_index, quarter_index);
+    u64 first_word = line_index * 16 + quarter_index * 4;
+    decoded.x ^= (u64)mask_word(first_word, seed, rounds) |
+                 ((u64)mask_word(first_word + 1, seed, rounds) << 32);
+    decoded.y ^= (u64)mask_word(first_word + 2, seed, rounds) |
+                 ((u64)mask_word(first_word + 3, seed, rounds) << 32);
+    return decoded;
+  }
+#endif
 };
 
 template <class R>
@@ -342,6 +382,22 @@ extern "C" __global__ void k_comp(COMP_ARGS, u64 n_items, TAIL) {
   MAKE_COMP(r);
   RUN(r);
 }
+
+#if ITEM_U64 == 8
+extern "C" __global__ void k_comp_q4(COMP_ARGS, u64 n_items, TAIL) {
+  MAKE_COMP(reader);
+  RUNQ(reader);
+}
+
+extern "C" __global__ void k_comp_masked_q4(COMP_ARGS, u32 seed, u32 rounds, u64 n_items, TAIL) {
+  CompMasked reader;
+  MAKE_COMP(compressed);
+  reader.c = compressed;
+  reader.seed = seed;
+  reader.rounds = rounds;
+  RUNQ(reader);
+}
+#endif
 
 extern "C" __global__ void k_split_comp(u64 dev, COMP_ARGS, u64 n_dev, u64 n_items, TAIL) {
   SplitComp r;

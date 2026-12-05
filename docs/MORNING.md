@@ -1,3 +1,6 @@
+ACCESS OK: Modal app listing and `neumann-results` volume listing work; local commits on `overnight` work;
+the `.venv` test suite passes. No login, credential or permission blocker (Adrian's access check).
+
 # Overnight hand-off
 
 ## Status
@@ -58,6 +61,12 @@ Atomic-save CPU check also passed:
 `results/quick/cpu-atomic/20261205T013528Z_cpu_cpu_quick.json`.
 Ready for the first full H100 run.
 
+First full H100 sweep is now running (one of at most two full sweeps):
+`20261205T023557_H100_h100_overnight-full1`, app `ap-EVCW1QwjbbRHeGc14ohAXe`,
+log `logs/h100-full1.log`. It uses `--no-latest`, so T4 stays on the front end.
+The T4 policy quick retry is group `20261205T023359_T4_t4_quick_overnight-policy`,
+app `ap-4hFEYTSVquHHaEXIedae6B`, log `logs/t4-policy-quick-retry.log`.
+
 ### 3. README — narrative updated; final measured blocks pending repair
 
 Corrected attack-bound direction, clarified logical VRAM accounting, cross-device windows, sample-count
@@ -65,6 +74,13 @@ limits, workload labels and reproducible sharded commands. Added generated plot 
 tables. Headline/table generation awaits complete measurements.
 
 ### 4–5. Stronger cheaters and fairness review — pending
+
+Candidate in development: four-lane per-read compressed decode and mask regeneration, with scalar methods
+retained as comparisons. Each lane decodes a separate quarter-line, then shares the same cooperative hash
+kernel as honest. Also adds the cooperative honest layout to masked baselines. Local tests compile/pass;
+CPU end-to-end and GPU validation are required before any full run of these changes.
+Two read-only review subagents are examining fairness and independent stronger-attack ideas; they do not
+edit the main agent's files or start GPU runs.
 
 Review notes started in `docs/FAIRNESS.md`. Deliberate wording correction: the addendum calls measured attack
 costs a lower bound, but this is mathematically reversed. README/report now avoid implying a security

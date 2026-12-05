@@ -45,7 +45,8 @@ LOCAL_PY = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python3
 @app.function(gpu="T4", image=smoke_image, timeout=900)
 def smoke_remote() -> str:
     subprocess.run(["nvidia-smi"], check=False)
-    r = subprocess.run(["python", "-m", "pytest", "-q", "-x", "tests/"], cwd="/repo", capture_output=True, text=True)
+    r = subprocess.run(["python", "-m", "pytest", "-q", "-x", "tests/"], cwd="/repo", capture_output=True,
+                       text=True, check=True)
     return r.stdout[-6000:] + r.stderr[-3000:]
 
 
@@ -106,8 +107,8 @@ def _merge(paths, out: Path, latest: bool):
 FAMILIES = {
     "honest": "--phases calib,sweep --methods honest",
     "offload": "--phases sweep --methods offload_zerocopy,offload_naive,offload_swapin",
-    "compress": "--phases sweep --methods compress_perread,compress_bulk",
-    "cpu": "--phases sweep --methods cpu_compute,hybrid_offload_zerocopy,hybrid_compress_perread",
+    "compress": "--phases sweep --methods compress_perread,compress_cooperative,compress_bulk",
+    "cpu": "--phases sweep --methods cpu_compute,hybrid_offload_zerocopy,hybrid_compress_perread,hybrid_compress_cooperative",
     "partial": "--phases partial",
     "mask-lo": "--phases mask --mask-rounds 1,4",
     "mask-hi": "--phases mask --mask-rounds 16,64",
