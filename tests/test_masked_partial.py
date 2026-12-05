@@ -9,7 +9,14 @@ from neumann.backend import CPUBackend
 from neumann.masked_partial import save_result, validate_method
 from neumann.methods import Honest, MaskedPartialOffload
 from neumann.bench import stats
-from scripts.report_masked_partial import audit_result, build_report, bundle_results, deadline_baseline
+from scripts.report_masked_partial import (
+    audit_result,
+    boundary_rows,
+    build_report,
+    bundle_results,
+    deadline_baseline,
+    share_boundaries,
+)
 
 
 @pytest.mark.parametrize("rounds", [0, 1, 4])
@@ -126,6 +133,56 @@ def test_report_distinguishes_independent_repeats(tmp_path):
     assert "pooled with the first run" in report
     assert "D + 0.05 ms: **none**" in report
     assert "D + 0.5 ms: **0.1%**" in report
+
+
+@pytest.mark.parametrize(
+    "points,largest_pass,first_fail,next_fail,nonmonotone",
+    [
+        ([(0.01, 0.9), (0.02, 0.95), (0.03, 1.1)], 0.02, 0.03, 0.03, False),
+        ([(0.01, 1.1), (0.02, 0.9), (0.03, 1.2)], 0.02, 0.01, 0.03, True),
+        ([(0.01, 0.9), (0.02, 0.95)], 0.02, None, None, False),
+        ([(0.01, 1.1), (0.02, 1.2)], None, 0.01, None, False),
+    ],
+)
+def test_share_boundaries_preserve_measured_failures(
+    points, largest_pass, first_fail, next_fail, nonmonotone
+):
+    records = []
+    template = sample_result()["records"][1]
+    for share, response in points:
+        records.append(dict(template, host_fraction=share, timing_ms=stats([response] * 100)))
+    boundary = share_boundaries(records, 1.0)
+    assert boundary["largest_pass"] == largest_pass
+    assert boundary["first_fail"] == first_fail
+    assert boundary["next_fail"] == next_fail
+    assert boundary["nonmonotone"] == nonmonotone
+
+
+def test_boundary_control_is_not_a_positive_offload():
+    result = sample_result()
+    control = dict(result["records"][1], host_fraction=0.0, gpu_mem_freed_bytes=0,
+                   timing_ms=stats([0.9] * 100))
+    records = [*result["records"], control]
+    boundary = share_boundaries(records, 1.0)
+    assert boundary["largest_pass"] is None
+    assert boundary["control_passes"]
+    rows = boundary_rows(records, "kv", 1, "latency")
+    assert "0% (control only)" in rows[0]
+
+
+def test_run_three_boundary_summary_leads_report(tmp_path):
+    paths = []
+    for run_id in ("first", "repeat", "above-one-percent"):
+        result = sample_result()
+        result["run_id"] = run_id
+        path = tmp_path / f"{run_id}.json"
+        path.write_text(json.dumps(result))
+        paths.append(path)
+    report = build_report(paths)
+    assert "| run 3 | kv |" in report
+    assert report.index("## Run 3:") < report.index("## Largest measured host share")
+    assert "next fail above largest pass" in report
+    assert "not pooled with runs 1 or 2" in report
 
 
 @pytest.mark.parametrize("failure", ["quantile", "pair", "grid", "nonce", "source"])

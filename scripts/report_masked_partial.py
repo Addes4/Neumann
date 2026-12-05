@@ -25,6 +25,70 @@ def deadline_baseline(records):
     return min(candidates, key=lambda record: record["timing_ms"]["p99"])
 
 
+def share_boundaries(records, deadline):
+    """Keep failed smaller shares visible instead of forcing a monotone cutoff."""
+    best_by_share = {}
+    for record in records:
+        if record["method"] == "honest":
+            continue
+        share = record["host_fraction"]
+        previous = best_by_share.get(share)
+        if previous is None or record["timing_ms"]["p95"] < previous["timing_ms"]["p95"]:
+            best_by_share[share] = record
+    passing = []
+    failing = []
+    for share, record in sorted(best_by_share.items()):
+        if share == 0:
+            continue
+        if record["timing_ms"]["p95"] <= deadline:
+            passing.append(share)
+        else:
+            failing.append(share)
+    largest_pass = max(passing, default=None)
+    first_fail = min(failing, default=None)
+    next_fail = None
+    if largest_pass is not None:
+        larger_failures = [share for share in failing if share > largest_pass]
+        next_fail = min(larger_failures, default=None)
+    control = best_by_share.get(0)
+    control_passes = control is not None and control["timing_ms"]["p95"] <= deadline
+    nonmonotone = largest_pass is not None and first_fail is not None and first_fail < largest_pass
+    return dict(largest_pass=largest_pass, first_fail=first_fail, next_fail=next_fail,
+                control_passes=control_passes, nonmonotone=nonmonotone)
+
+
+def format_share(share):
+    if share is None:
+        return "none"
+    return f"{100 * share:g}%"
+
+
+def boundary_rows(records, state, rounds, regime):
+    deadline = deadline_baseline(records)["timing_ms"]["p99"]
+    rows = []
+    for slack in (0, 0.05, 0.5):
+        boundary = share_boundaries(records, deadline + slack)
+        largest = format_share(boundary["largest_pass"])
+        first_fail = format_share(boundary["first_fail"])
+        next_fail = format_share(boundary["next_fail"])
+        if boundary["largest_pass"] is None:
+            if boundary["control_passes"]:
+                largest = "0% (control only)"
+                status = "control passes; first positive share fails"
+            else:
+                status = "no passing endpoint; zero-share control also misses"
+            next_fail = first_fail
+        elif boundary["next_fail"] is None:
+            status = "upper boundary not reached"
+        else:
+            status = "bracketed on tested grid"
+        if boundary["nonmonotone"]:
+            status += "; non-monotonic earlier failure"
+        rows.append(f"| {state} | {rounds} | {regime} | D+{slack:g} ms | {deadline + slack:.6f} "
+                    f"| {largest} | {first_fail} | {next_fail} | {status} |")
+    return rows
+
+
 def bundle_results(paths, output):
     """Keep raw shard files immutable and expose one conventional result JSON."""
     results = [json.loads(path.read_text()) for path in paths]
@@ -125,9 +189,10 @@ def build_report(paths):
     repeat_description = "One run is shown; all comparisons use its own same-GPU baselines."
     if len(results) > 1:
         repeat_description = (
-            "Runs are reported separately: each uses its own same-GPU baselines. The repeat checks "
+            "Runs are reported separately: each uses its own same-GPU baselines. Run 2 checks "
             "the zero-share control and the two key positive shares with more samples; it is not "
-            "pooled with the first run or selected as a replacement for less favourable measurements.")
+            "pooled with the first run or selected as a replacement for less favourable measurements. "
+            "Run 3, when present, extends the grid above the original endpoint without pooling runs.")
     lines = ["# Masked partial offload at small shares", "", "Result files:"]
     for path, result in zip(paths, results, strict=True):
         lines.append(f"- **{run_labels[result['run_id']]}:** `{path}` "
@@ -191,11 +256,14 @@ def build_report(paths):
             grouped[key].append(record)
     summary = []
     no_miss_summary = []
+    extension_boundaries = []
     common_masked_shares = {slack: None for slack in (0, 0.05, 0.5)}
     ordered_groups = sorted(grouped.items(), key=lambda item: (item[0][:5], run_labels[item[0][5]]))
     for key, records in ordered_groups:
         state, rounds, regime, chains, length, run_id = key
         run_label = run_labels[run_id]
+        if run_label == "run 3":
+            extension_boundaries.extend(boundary_rows(records, state, rounds, regime))
         baseline = deadline_baseline(records)
         deadline = baseline["timing_ms"]["p99"]
         shares = sorted({record["host_fraction"] for record in records if record["method"] != "honest"})
@@ -250,6 +318,20 @@ def build_report(paths):
     sample_count = sum(len(record["samples"]) for result in results for record in result["records"])
     paired_count = sum(len(record["samples"]) for result in results for record in result["records"]
                        if record["method"] != "honest")
+    if extension_boundaries:
+        lines += [
+            "## Run 3: above-1% deadline boundary", "",
+            "Run 3 is the independent above-1% extension, not pooled with runs 1 or 2. "
+            "D is its own fastest measured all-GPU p99. Passing means the best tested layout "
+            "has attack p95 ≤ the stated deadline.", "",
+            "“First fail” is the smallest failing **positive** share. “Next fail above largest pass” "
+            "is the upper endpoint of the local measured bracket. Both are shown because timing "
+            "variation can make the measurements non-monotonic. A passing final grid point leaves "
+            "the upper boundary unmeasured; a failing zero-share control is not a positive-offload bound.", "",
+            "| state | R | regime | deadline | deadline, ms | largest passing share "
+            "| first failing share | next fail above largest pass | interpretation |",
+            "|---|---:|---|---|---:|---:|---:|---:|---|",
+            *extension_boundaries, ""]
     lines += ["## Largest measured host share meeting each deadline", "",
               f"Audited **{record_count} records**, **{sample_count} saved response samples** and "
               f"**{paired_count} additional paired honest timings**; all answers match.", "",
