@@ -367,19 +367,26 @@ def plots(res: dict, out_dir) -> list[Path]:
                 ls = ":" if m == "gather_ceiling" else "-"
                 ax.plot(Ls, [r["timing_ms"]["median"] for r in pts], ls, marker=marker, color=color, label=m, lw=1.6, ms=5)
                 ax.fill_between(Ls, [r["timing_ms"]["p5"] for r in pts], [r["timing_ms"]["p95"] for r in pts],
-                                color=color, alpha=0.15, lw=0)
+                                color=color, alpha=0.08, lw=0)
             ww = sorted((w for w in win if w["state_kind"] == kind and w["chains"] == C and not w["mask_rounds"]
-                         and w.get("window_exists", {}).get("0.0")), key=lambda w: w["chain_length"])
+                         and "best_full_cheat_p5_ms" in w), key=lambda w: w["chain_length"])
             if ww:
+                positive = [w.get("window_exists", {}).get("0.0", False) for w in ww]
                 ax.fill_between([w["chain_length"] for w in ww], [w["honest_edge_ms"] for w in ww],
-                                [w["best_full_cheat_p5_ms"] for w in ww], color="#2ca02c", alpha=0.18,
-                                label="window: honest tail edge .. fastest cheat p5")
+                                [w["best_full_cheat_p5_ms"] for w in ww], where=positive,
+                                facecolor="none", edgecolor="#542788", hatch="////", linewidth=0.7,
+                                label="deadline window (hatched): honest edge .. cheat p5")
+                measured_windows = [w for w, exists in zip(ww, positive) if exists]
+                ax.vlines([w["chain_length"] for w in measured_windows],
+                          [w["honest_edge_ms"] for w in measured_windows],
+                          [w["best_full_cheat_p5_ms"] for w in measured_windows],
+                          color="#542788", linewidth=2, zorder=4)
             reg = next((r.get("regime") for r in sel if r.get("regime")), None)
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
             ax.set_xlabel("chain length L (dependent reads per chain)")
             ax.set_ylabel("response time, ms (median; band = p5..p95; best layout)")
-            ax.set_title(f"{gpu}: {kind} state, {C} chains" + (f" ({reg}-bound)" if reg else ""), fontsize=10)
+            ax.set_title(f"{gpu}: {kind} state, {C} chains" + (f" ({reg} regime)" if reg else ""), fontsize=10)
             ax.grid(True, which="both", alpha=0.25)
             ax.legend(fontsize=7, loc="upper left")
     fig.suptitle(f"Memory challenge response time on {gpu}, {ib}-byte lines ({res['run_id']})", fontsize=10)
@@ -391,14 +398,15 @@ def plots(res: dict, out_dir) -> list[Path]:
 
     # 2) GPU memory freed vs extra response time (the cheater's trade-off)
     L = res["config"].get("partial_length")
-    fig, axes = plt.subplots(1, len(kinds), figsize=(7.0 * len(kinds), 5.0), squeeze=False)
+    figure_width = max(11.5, 6.8 * len(chains))
+    fig, axes = plt.subplots(len(kinds), len(chains),
+                             figsize=(figure_width, 4.6 * len(kinds) + 2.0), squeeze=False)
     fams = (("partial_offload", "#1f77b4"), ("partial_compress", "#d62728"), ("partial_comp_offload", "#9467bd"))
     for i, kind in enumerate(kinds):
-        ax = axes[0][i]
-        for C in chains:
+        for j, C in enumerate(chains):
+            ax = axes[i][j]
             for fam, color in fams:
-                for s, ls, layout in ((1, "-", "1 chain/thread"), (4, "-.", "4-lane cooperative"),
-                                      (32, "--", "1 chain/warp")):
+                for s, ls in ((1, "-"), (4, "-."), (32, "--")):
                     pts = sorted((r for r in sweep if r["state_kind"] == kind and r["chains"] == C and r["method"] == fam
                                   and r["chain_length"] == L and r["stride"] == s
                                   and "extra_ms_vs_honest" in r), key=lambda r: r["gpu_mem_freed_fraction"])
@@ -406,8 +414,7 @@ def plots(res: dict, out_dir) -> list[Path]:
                         continue
                     ax.plot([r["extra_ms_vs_honest"]["median"] for r in pts],
                              [100 * r["gpu_mem_freed_fraction"] for r in pts], ls, marker="o", color=color,
-                             alpha=1.0 if C == chains[0] else 0.5, ms=4,
-                             label=f"{fam} C={C} /s{s} ({layout})")
+                             ms=4, label=f"{fam} /s{s}")
             best = {}
             for r in sweep:
                 if (r["state_kind"] == kind and r["chains"] == C and r["chain_length"] == L
@@ -419,16 +426,33 @@ def plots(res: dict, out_dir) -> list[Path]:
                 color, marker = STYLE[r["method"]]
                 ax.scatter(r["extra_ms_vs_honest"]["median"], 100 * r["gpu_mem_freed_fraction"],
                            color=color, marker=marker, s=40, zorder=3,
-                           label=f"{r['method']} C={C} /s{r['stride']}")
-        ax.set_xscale("symlog", linthresh=1e-3)
-        ax.axvline(0, color="#222222", ls=":", lw=1, label="zero extra time")
-        ax.set_xlabel(f"extra time, ms (cheater median − fastest honest median; negative = faster; L={L})")
-        ax.set_ylabel("GPU memory freed, % of state")
-        ax.set_title(f"{gpu}: {kind} state, measured cheater trade-off", fontsize=10)
-        ax.grid(True, which="both", alpha=0.25)
-        ax.legend(fontsize=6, loc="lower right")
-    fig.suptitle(f"GPU memory freed vs extra time on {gpu} ({res['run_id']})", fontsize=10)
-    fig.tight_layout()
+                           label=f"{r['method']} /s{r['stride']}")
+            ax.set_xscale("symlog", linthresh=1e-3)
+            ax.axvline(0, color="#222222", ls=":", lw=1, label="zero extra time")
+            ax.set_xlabel("extra time, ms (cheater median − fastest honest median)\nnegative = faster; signed symlog")
+            ax.set_ylabel("GPU memory freed, % of state")
+            reg = next((r.get("regime") for r in sweep if r["state_kind"] == kind
+                        and r["chains"] == C and r.get("regime")), None)
+            ax.set_title(f"{kind} state, C = {C}" + (f" ({reg} regime)" if reg else ""), fontsize=10)
+            ax.grid(True, which="both", alpha=0.25)
+    legend_entries = {}
+    for ax in axes.flat:
+        handles, labels = ax.get_legend_handles_labels()
+        for handle, label in zip(handles, labels):
+            legend_entries.setdefault(label, handle)
+    legend = fig.legend(list(legend_entries.values()), list(legend_entries), loc="lower center",
+                        bbox_to_anchor=(0.5, 0.015), ncol=3, fontsize=8,
+                        title="Curves: partial families; points: fastest median layout per method\n"
+                              "s1: chain/thread · s4: 4-lane cooperative · s32: chain/warp",
+                        title_fontsize=9)
+    fig.suptitle(f"GPU memory freed vs extra time on {gpu}, L = {L}\n{res['run_id']}", fontsize=11)
+    # Reserve the legend's measured height, rather than guessing a margin that clips on full sweeps.
+    fig.canvas.draw()
+    legend_height = legend.get_window_extent(fig.canvas.get_renderer()).height / fig.dpi
+    fig.set_size_inches(figure_width, 4.6 * len(kinds) + legend_height + 0.7)
+    fig.canvas.draw()
+    legend_top = legend.get_window_extent(fig.canvas.get_renderer()).y1 / fig.bbox.height
+    fig.tight_layout(rect=(0, legend_top + 0.025, 1, 0.95))
     p = out_dir / f"{res['run_id']}_freed_vs_time.png"
     fig.savefig(p, dpi=140)
     plt.close(fig)
@@ -516,7 +540,7 @@ def markdown(res: dict) -> str:
     """Tables for the README, generated from one results file (every number traceable to res['run_id'])."""
     a, env = res.get("analysis", {}), res["env"]
     gpu = env.get("gpu", "?")
-    out = [f"_Run `{res['run_id']}` on **{gpu}** (driver/CUDA {env.get('cuda_driver')}/{env.get('cuda_runtime')}, "
+    out = [f"_Run `{res['run_id']}` on **{gpu}** (CUDA driver/runtime API versions {env.get('cuda_driver')}/{env.get('cuda_runtime')}, "
            f"commit `{(env.get('git_commit') or '?')[:12]}`, {env.get('item_bytes')}-byte lines). "
             f"{a.get('hardware_assumption', '')}._", ""]
     if a.get("blocked"):
@@ -646,12 +670,12 @@ def headline(res: dict) -> str:
             sel = sorted((w for w in ws if w["state_kind"] == kind and w["chains"] == C), key=lambda w: w["chain_length"])
             w = sel[-1]
             minL = a.get("min_chain_length_with_window_at_rtt", {}).get(f"{kind}/C={C}")
-            reg = f"{w['regime']}-bound, " if w["regime"] else ""
+            reg = f"{w['regime']} regime, " if w["regime"] else ""
             out.append(f"- **{kind}, {reg}C = {C}, L = {w['chain_length']}**: honest {w['honest_edge_stat']} "
                        f"{w['honest_edge_ms']:.3f} ms; fastest full cheat ({w['best_full_cheat']}, frees "
                        f"{w['best_full_cheat_freed_fraction']:.0%} of the state's GPU memory) p5 "
                        f"{w['best_full_cheat_p5_ms']:.3f} ms, {w['window_ratio']:.1f}x honest. "
-                       + (f"Shortest chain with a window at {RTT_MS} ms network uncertainty: L = {minL}." if minL else
+                        + (f"Shortest measured chain with a window at {RTT_MS} ms network uncertainty: L = {minL}." if minL else
                           f"No chain length we measured has a window at {RTT_MS} ms network uncertainty."))
     mask_summaries = a.get("mask_window", [])
     aggregate_states = {m["state_kind"] for m in mask_summaries if m.get("cheat") == "strongest_tested_attack"}

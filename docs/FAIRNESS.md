@@ -29,7 +29,8 @@ Final experiment status and source filenames are in [MORNING.md](MORNING.md).
 - **Median versus tail baseline:** median extra time uses the fastest honest median; deadline windows use
   the best honest tail edge. These are allowed to be different layouts, and source layouts are recorded.
 - **Cache identity:** the cache key now includes layout version and micro-batch size, and cached metadata is
-  checked against the requested build configuration. New builds record model revision and KV token hash.
+  checked against the requested build configuration. New builds record KV token hash and model revision
+  when exposed by the loader; the final runs' revision fields are unknown, so source-byte hashes identify inputs.
 - **Smoke reliability:** GPU compilation errors are no longer caught as “no GPU” skips. Modal smoke requires
   an actual GPU and propagates test failure status.
 - **Host workers:** new bulk mask rows record an explicit zstd decompression worker count, matched to the
@@ -77,8 +78,13 @@ Final experiment status and source filenames are in [MORNING.md](MORNING.md).
 - Hardware, model, state size and transport matter. PCIe measurements do not imply Grace/NVLink-C2C results.
   Verifier networking, trusted commitments and stronger/adaptive attacks remain outside this harness.
 
-## Validation still pending
+## Final validation status
 
-- Finish GPU validation and audit complete replacement results before finalising the README.
-- Evaluate stronger compressed readers with the same layout engineering as the raw reader.
-- Both independent source reviews are complete; validate their implemented fixes on new GPU results.
+- Main-harness CPU tests, required-GPU smoke, T4/H100 candidate quicks and every-round mask quicks passed.
+- Both complete replacement sweeps pass manifest/coverage, correctness, source-byte identity and saved-sample
+  audits. README/H100 tables and plots come from those immutable saved runs.
+- Both independent source reviews are complete. Drift sensitivity is documented in
+  [DRIFT_REVIEW.md](DRIFT_REVIEW.md), without adjusting the measured times.
+- The additional `codec_lines` prototype is **not GPU validated**. Its isolated Modal container failed
+  during startup with `ModuleNotFoundError: No module named 'modal_app'`; Adrian stopped the restart loop.
+  It contributes no headline measurements and was not retried or fixed during wrap-up.

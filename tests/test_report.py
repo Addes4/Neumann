@@ -55,6 +55,7 @@ def result(records, **attributes):
 
 @pytest.mark.parametrize("attributes, message", [
     ({"experimental": True}, "experimental"),
+    ({"experimental": True}, "experimental"),
     ({"quick": True}, "quick validation"),
     ({"analysis": {"blocked": True}}, "incompatible"),
     ({"sharded": {"complete": False}}, "incomplete or legacy"),
@@ -261,16 +262,16 @@ def test_headline_uses_legacy_mask_summaries_per_state():
 @pytest.fixture
 def plotted_axes(monkeypatch):
     pytest.importorskip("matplotlib")
-    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
     axes = []
-    original = Axes.legend
+    original = Figure.savefig
 
     def capture_axes(self, *args, **kwargs):
-        axes.append(self)
+        axes.extend(self.axes)
         return original(self, *args, **kwargs)
 
-    monkeypatch.setattr(Axes, "legend", capture_axes)
+    monkeypatch.setattr(Figure, "savefig", capture_axes)
     return axes
 
 
@@ -292,7 +293,7 @@ def test_tradeoff_partial_layouts_keep_signed_extra_times(tmp_path, plotted_axes
     for curve in curves:
         assert list(curve.get_xdata()) == [-0.5, 0.0, 1.0]
         assert list(curve.get_ydata()) == [25.0, 50.0, 75.0]
-    assert any("/s4 (4-lane cooperative)" in curve.get_label() for curve in curves)
+    assert any(curve.get_label() == "partial_offload /s4" for curve in curves)
     assert axis.get_xscale() == "symlog"
     assert axis.xaxis.get_transform().linthresh == 1e-3
     zero_line = next(line for line in axis.lines if line.get_label() == "zero extra time")
@@ -321,16 +322,65 @@ def test_tradeoff_scatter_uses_fastest_layout_per_state_and_chains(method, tmp_p
     res = annotate(result(records, config={"partial_length": 256}))
     plots(res, tmp_path)
     axes = [axis for axis in plotted_axes if "extra time, ms" in axis.get_xlabel()]
-    assert len(axes) == 2
+    assert len(axes) == 4
+    assert {axis.get_title() for axis in axes} == {
+        f"{state} state, C = {chains}" for state in ("kv", "weights") for chains in (1280, 2560)
+    }
     for axis in axes:
         points = [point for point in axis.collections if point.get_label().startswith(method)]
-        assert {point.get_label() for point in points} == {
-            f"{method} C=1280 /s4", f"{method} C=2560 /s4",
-        }
-        assert len(points) == 2
+        assert {point.get_label() for point in points} == {f"{method} /s4"}
+        assert len(points) == 1
         for point in points:
             assert point.get_offsets().tolist() == [[-0.5, 50.0]]
         assert axis.get_xlim()[0] < -0.5
+
+
+def test_tradeoff_global_legend_is_deduplicated_below_facets_and_inside_canvas(tmp_path, plotted_axes):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from neumann.report import STYLE
+
+    records = []
+    for state in ("kv", "weights"):
+        for chains, regime in ((1280, "latency"), (40960, "bandwidth")):
+            attributes = {"state_kind": state, "chains": chains, "regime": regime}
+            records.append(record(**attributes))
+            for method in STYLE:
+                if method != "honest":
+                    records.append(record(method, median=2.0, edge=3.0, freed=500, stride=4, **attributes))
+            for method in ("partial_offload", "partial_compress", "partial_comp_offload"):
+                for stride in (1, 4, 32):
+                    records.append(record(method, median=0.5, freed=500, stride=stride, **attributes))
+    res = annotate(result(records, config={"partial_length": 256}))
+    plots(res, tmp_path)
+    axes = [axis for axis in plotted_axes if "extra time, ms" in axis.get_xlabel()]
+    assert len(axes) == 4
+    figure = axes[0].figure
+    assert len(figure.legends) == 1
+    assert all(axis.get_legend() is None for axis in axes)
+    legend = figure.legends[0]
+    labels = [text.get_text() for text in legend.get_texts()]
+    expected = set()
+    for axis in axes:
+        expected.update(axis.get_legend_handles_labels()[1])
+    assert len(labels) == len(expected)
+    assert set(labels) == expected
+    assert not any("C=" in label or "C =" in label for label in labels)
+    assert "s4: 4-lane cooperative" in legend.get_title().get_text()
+    canvas = FigureCanvasAgg(figure)
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    bounds = legend.get_window_extent(renderer)
+    assert figure.bbox.contains(bounds.x0, bounds.y0)
+    assert figure.bbox.contains(bounds.x1, bounds.y1)
+    for axis in axes:
+        assert bounds.y1 < axis.get_tightbbox(renderer).y0
+        assert "regime" in axis.get_title()
+        assert "-bound" not in axis.get_title()
+    assert "latency regime" in headline(res)
+    assert "bandwidth regime" in headline(res)
+    assert "-bound" not in headline(res)
+    assert {measurement["regime"] for measurement in res["records"]} == {"latency", "bandwidth"}
 
 
 def test_window_plot_does_not_mislabel_p95_fallback(tmp_path, plotted_axes):
@@ -342,8 +392,47 @@ def test_window_plot_does_not_mislabel_p95_fallback(tmp_path, plotted_axes):
     plots(res, tmp_path)
     axis = next(axis for axis in plotted_axes if axis.get_xlabel().startswith("chain length"))
     labels = [collection.get_label() for collection in axis.collections]
-    assert "window: honest tail edge .. fastest cheat p5" in labels
+    assert "deadline window (hatched): honest edge .. cheat p5" in labels
     assert not any("p99" in label for label in labels)
+
+
+def test_window_hatching_does_not_bridge_negative_gap(tmp_path, plotted_axes, monkeypatch):
+    from matplotlib.axes import Axes
+
+    records = []
+    for length, cheat_time in ((16, 2.0), (64, 1.0), (256, 2.0)):
+        records.extend([
+            record(chain_length=length),
+            record("compress_perread", median=cheat_time, edge=cheat_time + 0.5,
+                   freed=500, chain_length=length),
+        ])
+    calls = []
+    original = Axes.fill_between
+
+    def capture_window(self, *args, **kwargs):
+        if kwargs.get("label", "").startswith("deadline window"):
+            calls.append((args, kwargs))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Axes, "fill_between", capture_window)
+    res = annotate(result(records, config={"partial_length": 256}))
+    plots(res, tmp_path)
+    assert len(calls) == 1
+    arguments, options = calls[0]
+    assert arguments[0] == [16, 64, 256]
+    assert options["where"] == [True, False, True]
+    assert options["facecolor"] == "none"
+    assert options["hatch"] == "////"
+    axis = next(axis for axis in plotted_axes if axis.get_xlabel().startswith("chain length"))
+    window = next(collection for collection in axis.collections
+                  if collection.get_label().startswith("deadline window"))
+    for path in window.get_paths():
+        assert not (min(path.vertices[:, 0]) < 64 < max(path.vertices[:, 0]))
+    spans = axis.collections[-1].get_segments()
+    assert [segment[0][0] for segment in spans] == [16, 256]
+    assert {entry["chain_length"]: entry["gap_ms"] for entry in res["analysis"]["windows"]} == {
+        16: 0.5, 64: -0.5, 256: 0.5,
+    }
 
 
 def test_mask_tables_and_plots_discover_new_methods(tmp_path, monkeypatch):

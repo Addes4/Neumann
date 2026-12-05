@@ -12,12 +12,29 @@ Under the stated, deliberately cheater-friendly resource assumptions, measured a
 Bulk rows grant free eviction and require extra response-time VRAM; those costs are not certified physical
 attack budgets.
 
-**Results status:** the hand-over T4 run was interrupted with missing points despite an empty error list.
-Repair and independent H100 validation are in progress; see [docs/MORNING.md](docs/MORNING.md).
-Do not use the historical window estimates as a deployment guarantee.
+**Results status:** complete T4 and H100 sweeps pass coverage, correctness, source-state identity and raw-sample
+audits. `results/latest.json` selects T4; [H100 results](docs/H100.md) are separate.
+Historical interrupted runs remain archived, not selected.
 
 <!-- RESULTS:HEADLINE -->
+**Measured on Tesla T4** (run `20261205T022901106322Z_Tesla-T4_t4_sharded14`; assumes prover hardware = Tesla T4). Response time is compute time; the verifier adds the network round trip.
+
+- **kv, bandwidth regime, C = 40960, L = 1024**: honest p99 21.567 ms; fastest full cheat (hybrid_compress_perread, frees 25% of the state's GPU memory) p5 23.974 ms, 1.1x honest. Shortest measured chain with a window at 0.5 ms network uncertainty: L = 256.
+- **kv, latency regime, C = 1280, L = 1024**: honest p99 0.985 ms; fastest full cheat (compress_cooperative/s4, frees 25% of the state's GPU memory) p5 1.439 ms, 1.5x honest. No chain length we measured has a window at 0.5 ms network uncertainty.
+- **weights, bandwidth regime, C = 40960, L = 1024**: honest p99 21.678 ms; fastest full cheat (hybrid_compress_perread, frees 25% of the state's GPU memory) p5 24.491 ms, 1.1x honest. Shortest measured chain with a window at 0.5 ms network uncertainty: L = 1024.
+- **weights, latency regime, C = 1280, L = 1024**: honest p99 0.975 ms; fastest full cheat (compress_cooperative/s4, frees 25% of the state's GPU memory) p5 1.390 ms, 1.4x honest. No chain length we measured has a window at 0.5 ms network uncertainty.
+- Mask window on Tesla T4 (kv, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline
+- Mask window on Tesla T4 (weights, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline
+
+These are measured attack costs, not security lower bounds. A better cheater may be faster; the observed separating windows apply only to the attacks tested.
 <!-- /RESULTS:HEADLINE -->
+
+**Interpretation:** stronger cooperative decoding narrows latency-regime gaps below the assumed network
+uncertainty, even at the longest tested chains. The bandwidth regime has larger observed gaps, but the
+shortest positive T4 margin is threshold-sensitive; see the [drift review](docs/DRIFT_REVIEW.md).
+A full-cheat window does not exclude smaller partial cheats: use the memory/time curve and cheat-budget
+table to inspect the remaining memory tolerance. These are conditional measurements, not production
+deadline guarantees.
 
 ## What is measured, in five minutes
 
@@ -26,11 +43,16 @@ Do not use the historical window estimates as a deployment guarantee.
 | **Challenge f** | C parallel chains × L dependent reads of a 64-byte line chosen by a hash; `y` = XOR of the chains' final hashes. Spec: [neumann/ref.py](neumann/ref.py) (NumPy). One CUDA/C++ source, [neumann/kernels.cu](neumann/kernels.cu), is compiled by NVRTC for the GPU and by the host compiler for the CPU. Reference agreement is checked before timing; GPU tests require a GPU. |
 | **State** | Real model state in its native bytes (bf16 stays bf16, also on a T4): the **KV cache** from running wikitext-2 through Qwen2.5, and the **weights** of the same model. Never synthetic, tiled or re-encoded. Sizes are far above the GPU's L2 cache. |
 | **Response time** | Host wall clock, from having the nonce to having *y* in host memory: launch, kernel, 8-byte copy. The same clock for every method. |
-| **Honest prover** | One kernel, the whole chain in registers, L2-only loads, no per-step launches, in two thread layouts: one thread per chain, and four lanes per chain that fetch each 64-byte line as one coalesced request. At every point the faster layout is the honest baseline. Its fixed overhead (L = 0) is reported. It is compared with a random-read calibration kernel. |
+| **Honest prover** | One kernel, the whole chain in registers, L2-only loads, no per-step launches: one thread per chain or four lanes cooperatively fetching a line. The fastest measured layout sets each baseline; fixed overhead (L = 0) and random-read calibration are reported. |
 | **Cheaters** | Offload (naive per-step round trip, zero-copy host reads, bulk swap-in, CPU computes *f*), compression (scalar/cooperative per-read decode, zero-prefix wrapper, bulk decode), CPU+GPU hybrids, partial cheating, KV recompute; masked-state CPU/offload and CPU/GPU bulk or per-read regeneration. Every cheater must return exactly the honest *y*. |
 | **Window** | Deadline *D* (compute time) with honest p99 ≤ *D* < fastest tested full cheat p5. Below 100 honest samples, use p95 and label it. The verifier adds the round trip; any error in it is time a cheater can use, so we report the gap against assumed 0, 0.05 and 0.5 ms of network uncertainty. |
 
 <!-- RESULTS:PLOTS -->
+Source: [`results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json`](results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json).
+
+![Response time versus challenge length](results/20261205T022901106322Z_Tesla-T4_t4_sharded14_time_vs_length.png)
+
+![Memory freed versus extra response time](results/20261205T022901106322Z_Tesla-T4_t4_sharded14_freed_vs_time.png)
 <!-- /RESULTS:PLOTS -->
 
 ## The challenge
@@ -87,8 +109,8 @@ deployment guarantee.
   a T4 the paired honest run depends on what ran just before it (clock and power management); the results file
   reports how far paired honest runs drift (`analysis.honest_drift`).
 - **Same optimisation level.** Honest, zero-copy, partial and per-read compressed cheats run the *same* kernel
-  template, differing only in how a line is fetched. Honest, zero-copy and partial offload each get the four-lane
-  line fetch; for zero-copy it turns four 16-byte PCIe reads per line into one 64-byte request. Launch configuration
+   template, differing only in how a line is fetched. Honest, zero-copy and partial offload each get the four-lane
+   line fetch to improve coalescing. Actual PCIe transaction counts were not profiled. Launch configuration
   is one rule for every method (blocks shrink until every SM has work). The CPU cheat interleaves 32 chains per
   thread with prefetch. The hybrid cheat autotunes its CPU share per point.
 - **Same GPU state.** Every timed run, honest or cheater, starts right after at least 20 ms of untimed honest GPU
@@ -118,6 +140,397 @@ The strongest tested cheat, not the naive implementation, sets the full-cheat ed
 <summary>Generated audit tables: state, codecs, every method, partial budgets, mask, calibration</summary>
 
 <!-- RESULTS:TABLES -->
+_Run `20261205T022901106322Z_Tesla-T4_t4_sharded14` on **Tesla T4** (CUDA driver/runtime API versions 13050/12090, commit `dc7972068157`, 64-byte lines). assumes prover hardware = Tesla T4._
+
+- **kv** state: Qwen/Qwen2.5-1.5B, 0.98 GiB, dtype bfloat16, 36864 tokens of wikitext-2-raw-v1 train
+- **weights** state: Qwen/Qwen2.5-1.5B, 2.88 GiB, dtype bfloat16
+
+**Compression ratios on Tesla T4 run** (raw = original bytes / compressed bytes; masked = after the mask)
+
+| state | mask R | codec | ratio | GPU memory freed | random access on GPU |
+|---|---|---|---|---|---|
+| kv | 0 | bf16_exp4_random_access | 1.326 | 24.6% | yes |
+| kv | 0 | bf16_exponent_entropy_bound | 1.491 | 32.9% | no |
+| kv | 0 | zlib-6 (sample) | 1.269 | 21.2% | no |
+| kv | 0 | lzma-6 (sample) | 1.489 | 32.9% | no |
+| kv | 0 | zstd-3 (sample) | 1.293 | 22.7% | no |
+| kv | 0 | zstd-19 (sample) | 1.381 | 27.6% | no |
+| kv | 0 | lz4 (sample) | 1.012 | 1.2% | no |
+| kv | 0 | bf16_bytesplit_zstd-3 (sample) | 1.428 | 30.0% | no |
+| kv | 16 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| kv | 16 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| kv | 16 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| kv | 16 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| kv | 16 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 16 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| kv | 16 | lz4 (sample) | 1.000 | -0.0% | no |
+| kv | 16 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 0 | zstd-1_4KB_blocks | 1.250 | 20.0% | no |
+| kv | 64 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| kv | 64 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| kv | 64 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| kv | 64 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| kv | 64 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 64 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| kv | 64 | lz4 (sample) | 1.000 | -0.0% | no |
+| kv | 64 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 0 | bf16_exp4_random_access | 1.328 | 24.7% | yes |
+| weights | 0 | bf16_exponent_entropy_bound | 1.509 | 33.7% | no |
+| weights | 0 | zlib-6 (sample) | 1.258 | 20.5% | no |
+| weights | 0 | lzma-6 (sample) | 1.421 | 29.6% | no |
+| weights | 0 | zstd-3 (sample) | 1.279 | 21.8% | no |
+| weights | 0 | zstd-19 (sample) | 1.309 | 23.6% | no |
+| weights | 0 | lz4 (sample) | 1.002 | 0.2% | no |
+| weights | 0 | bf16_bytesplit_zstd-3 (sample) | 1.420 | 29.6% | no |
+| kv | 1 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| kv | 1 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| kv | 1 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| kv | 1 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| kv | 1 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 1 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| kv | 1 | lz4 (sample) | 1.000 | -0.0% | no |
+| kv | 1 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| kv | 4 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| kv | 4 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | lz4 (sample) | 1.000 | -0.0% | no |
+| kv | 4 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| weights | 1 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| weights | 1 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | lz4 (sample) | 1.000 | -0.0% | no |
+| weights | 1 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 0 | zstd-1_4KB_blocks | 1.253 | 20.2% | no |
+| weights | 4 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| weights | 4 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| weights | 4 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| weights | 4 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| weights | 4 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 4 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| weights | 4 | lz4 (sample) | 1.000 | -0.0% | no |
+| weights | 4 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| weights | 16 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| weights | 16 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | lz4 (sample) | 1.000 | -0.0% | no |
+| weights | 16 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | bf16_exp4_random_access (sample) | 0.114 | -775.0% | yes |
+| weights | 64 | bf16_exponent_entropy_bound (sample) | 1.000 | 0.0% | no |
+| weights | 64 | zlib-6 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | lzma-6 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | zstd-3 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | zstd-19 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | lz4 (sample) | 1.000 | -0.0% | no |
+| weights | 64 | bf16_bytesplit_zstd-3 (sample) | 1.000 | -0.0% | no |
+
+**Deadline window on Tesla T4** (honest edge = p99 when n ≥ 100, otherwise p95; cheater edge = p5; gap = cheater edge − honest edge)
+
+| state | chains | regime | L | honest median | honest edge (stat, n) | fastest full cheat | its p5 | gap | window at 0.5 ms RTT uncertainty |
+|---|---|---|---|---|---|---|---|---|---|
+| kv | 1280 | latency | 1024 | 0.968 | 0.985 (p99, 200) | compress_cooperative/s4 (25% freed) | 1.439 | 0.454 | no |
+| kv | 1280 | latency | 16 | 0.053 | 0.072 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.066 | -0.006 | no (overhead-dominated) |
+| kv | 1280 | latency | 256 | 0.260 | 0.273 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.382 | 0.108 | no |
+| kv | 1280 | latency | 64 | 0.091 | 0.106 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.125 | 0.019 | no (overhead-dominated) |
+| kv | 40960 | bandwidth | 1024 | 21.540 | 21.567 (p99, 200) | hybrid_compress_perread (25% freed) | 23.974 | 2.408 | yes |
+| kv | 40960 | bandwidth | 16 | 0.371 | 0.387 (p99, 200) | hybrid_compress_cooperative/s4 (25% freed) | 0.400 | 0.013 | no |
+| kv | 40960 | bandwidth | 256 | 5.415 | 5.431 (p99, 200) | hybrid_compress_perread (25% freed) | 6.020 | 0.589 | yes |
+| kv | 40960 | bandwidth | 64 | 1.381 | 1.400 (p99, 200) | hybrid_compress_cooperative/s4 (25% freed) | 1.548 | 0.148 | no |
+| weights | 1280 | latency | 1024 | 0.957 | 0.975 (p99, 200) | compress_cooperative/s4 (25% freed) | 1.390 | 0.416 | no |
+| weights | 1280 | latency | 16 | 0.052 | 0.057 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.058 | 0.001 | no (overhead-dominated) |
+| weights | 1280 | latency | 256 | 0.260 | 0.271 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.366 | 0.095 | no |
+| weights | 1280 | latency | 64 | 0.092 | 0.099 (p99, 200) | compress_cooperative/s4 (25% freed) | 0.124 | 0.025 | no (overhead-dominated) |
+| weights | 40960 | bandwidth | 1024 | 21.616 | 21.678 (p99, 200) | hybrid_compress_perread (25% freed) | 24.491 | 2.813 | yes |
+| weights | 40960 | bandwidth | 16 | 0.371 | 0.390 (p99, 200) | hybrid_compress_cooperative/s4 (25% freed) | 0.408 | 0.017 | no |
+| weights | 40960 | bandwidth | 256 | 5.432 | 5.479 (p99, 200) | hybrid_compress_cooperative/s4 (25% freed) | 5.749 | 0.270 | no |
+| weights | 40960 | bandwidth | 64 | 1.385 | 1.394 (p99, 200) | hybrid_compress_cooperative/s4 (25% freed) | 1.478 | 0.083 | no |
+
+Honest speed on the cheaters' own GPU runs vs the designated stride-1 honest record (not necessarily the edge-selected layout): median +0.3%, worst 63.5% over 449 cheat points (sharded run: different physical GPUs of the same model).
+
+Fixed per-challenge overhead (honest, L = 0): kv C=1280: 32.5 µs, kv C=40960: 31.8 µs, weights C=1280: 33.6 µs, weights C=40960: 32.1 µs
+
+**Every cheat at L = 256 on Tesla T4** (extra = cheater median − fastest honest median; paired = median of per-nonce differences vs an honest run on the same nonce, which on a T4 depends on what ran before it)
+
+| state | chains | method | stride | memory freed | median ms | p5 ms | extra ms | paired extra ms | slowdown | y matches |
+|---|---|---|---|---|---|---|---|---|---|---|
+| kv | 1280 | honest/s4 | 4 | 0.0% | 0.260 | 0.256 | – | – | –x | True |
+| kv | 1280 | honest/s1 | 1 | 0.0% | 0.271 | 0.267 | – | – | –x | True |
+| kv | 1280 | honest/s1 | 1 | 0.0% | 0.272 | 0.268 | – | – | –x | True |
+| kv | 1280 | honest/s4 | 4 | 0.0% | 0.262 | 0.258 | – | – | –x | True |
+| kv | 1280 | honest/s32 | 32 | 0.0% | 0.348 | 0.343 | – | – | –x | True |
+| kv | 1280 | partial_compress@0.99/s1 | 1 | 0.2% | 0.516 | 0.505 | 0.256 | 0.244 | 1.99x | True |
+| kv | 1280 | partial_compress@0.99/s32 | 32 | 0.2% | 0.395 | 0.390 | 0.135 | 0.122 | 1.52x | True |
+| kv | 1280 | partial_offload@0.99/s1 | 1 | 1.0% | 0.299 | 0.292 | 0.040 | 0.026 | 1.15x | True |
+| kv | 1280 | partial_offload@0.99/s4 | 4 | 1.0% | 0.272 | 0.269 | 0.012 | -0.002 | 1.05x | True |
+| kv | 1280 | partial_offload@0.99/s32 | 32 | 1.0% | 0.388 | 0.384 | 0.128 | 0.116 | 1.49x | True |
+| kv | 1280 | partial_compress@0.95/s1 | 1 | 1.2% | 0.920 | 0.907 | 0.660 | 0.645 | 3.54x | True |
+| kv | 1280 | partial_compress@0.95/s32 | 32 | 1.2% | 0.462 | 0.449 | 0.202 | 0.188 | 1.78x | True |
+| kv | 1280 | partial_compress@0.9/s1 | 1 | 2.5% | 1.047 | 1.035 | 0.787 | 0.773 | 4.03x | True |
+| kv | 1280 | partial_compress@0.9/s32 | 32 | 2.5% | 0.553 | 0.540 | 0.293 | 0.276 | 2.13x | True |
+| kv | 1280 | partial_offload@0.95/s1 | 1 | 5.0% | 0.382 | 0.374 | 0.122 | 0.108 | 1.47x | True |
+| kv | 1280 | partial_offload@0.95/s4 | 4 | 5.0% | 0.322 | 0.318 | 0.062 | 0.051 | 1.24x | True |
+| kv | 1280 | partial_offload@0.95/s32 | 32 | 5.0% | 0.446 | 0.441 | 0.186 | 0.174 | 1.72x | True |
+| kv | 1280 | partial_compress@0.75/s1 | 1 | 6.2% | 1.108 | 1.100 | 0.848 | 0.835 | 4.26x | True |
+| kv | 1280 | partial_compress@0.75/s32 | 32 | 6.2% | 0.838 | 0.828 | 0.578 | 0.564 | 3.23x | True |
+| kv | 1280 | partial_offload@0.9/s1 | 1 | 10.0% | 0.657 | 0.648 | 0.397 | 0.387 | 2.53x | True |
+| kv | 1280 | partial_offload@0.9/s4 | 4 | 10.0% | 0.459 | 0.453 | 0.199 | 0.186 | 1.77x | True |
+| kv | 1280 | partial_offload@0.9/s32 | 32 | 10.0% | 0.678 | 0.668 | 0.419 | 0.406 | 2.61x | True |
+| kv | 1280 | partial_compress@0.5/s1 | 1 | 12.3% | 1.087 | 1.065 | 0.827 | 0.811 | 4.18x | True |
+| kv | 1280 | partial_compress@0.5/s32 | 32 | 12.3% | 1.282 | 1.272 | 1.022 | 1.011 | 4.93x | True |
+| kv | 1280 | compress_perread/s1 | 1 | 24.6% | 1.077 | 1.062 | 0.817 | 0.806 | 4.15x | True |
+| kv | 1280 | compress_cooperative/s4 | 4 | 24.6% | 0.393 | 0.382 | 0.133 | 0.119 | 1.51x | True |
+| kv | 1280 | compress_split/s1 | 1 | 24.6% | 1.079 | 1.056 | 0.819 | 0.805 | 4.15x | True |
+| kv | 1280 | compress_bulk/s1 | 1 | 24.6% | 13.256 | 13.209 | 12.996 | 12.974 | 51.01x | True |
+| kv | 1280 | hybrid_compress_perread@cpu1.0/s1 | 1 | 24.6% | 1.167 | 1.001 | 0.907 | 0.894 | 4.49x | True |
+| kv | 1280 | hybrid_compress_cooperative@cpu0.02/s4 | 4 | 24.6% | 0.402 | 0.392 | 0.142 | 0.130 | 1.55x | True |
+| kv | 1280 | partial_compress/s1 | 1 | 24.6% | 1.072 | 1.055 | 0.812 | 0.800 | 4.12x | True |
+| kv | 1280 | partial_compress/s32 | 32 | 24.6% | 1.829 | 1.820 | 1.569 | 1.556 | 7.04x | True |
+| kv | 1280 | partial_offload@0.75/s1 | 1 | 25.0% | 1.154 | 1.149 | 0.895 | 0.883 | 4.44x | True |
+| kv | 1280 | partial_offload@0.75/s4 | 4 | 25.0% | 1.060 | 1.051 | 0.800 | 0.787 | 4.08x | True |
+| kv | 1280 | partial_offload@0.75/s32 | 32 | 25.0% | 1.133 | 1.127 | 0.873 | 0.859 | 4.36x | True |
+| kv | 1280 | partial_comp_offload@host0.05/s1 | 1 | 28.4% | 1.156 | 1.142 | 0.897 | 0.886 | 4.45x | True |
+| kv | 1280 | partial_comp_offload@host0.05/s32 | 32 | 28.4% | 1.900 | 1.886 | 1.641 | 1.628 | 7.31x | True |
+| kv | 1280 | partial_comp_offload@host0.1/s1 | 1 | 32.1% | 1.239 | 1.228 | 0.980 | 0.966 | 4.77x | True |
+| kv | 1280 | partial_comp_offload@host0.1/s32 | 32 | 32.1% | 1.898 | 1.884 | 1.638 | 1.623 | 7.30x | True |
+| kv | 1280 | partial_comp_offload@host0.2/s1 | 1 | 39.6% | 1.424 | 1.406 | 1.164 | 1.152 | 5.48x | True |
+| kv | 1280 | partial_comp_offload@host0.2/s32 | 32 | 39.6% | 1.812 | 1.798 | 1.552 | 1.538 | 6.97x | True |
+| kv | 1280 | partial_offload@0.5/s1 | 1 | 50.0% | 2.129 | 2.116 | 1.869 | 1.855 | 8.19x | True |
+| kv | 1280 | partial_offload@0.5/s4 | 4 | 50.0% | 2.093 | 2.087 | 1.833 | 1.819 | 8.06x | True |
+| kv | 1280 | partial_offload@0.5/s32 | 32 | 50.0% | 2.111 | 2.105 | 1.851 | 1.837 | 8.12x | True |
+| kv | 1280 | partial_comp_offload@host0.4/s1 | 1 | 54.6% | 2.016 | 2.008 | 1.756 | 1.744 | 7.76x | True |
+| kv | 1280 | partial_comp_offload@host0.4/s32 | 32 | 54.6% | 1.816 | 1.810 | 1.556 | 1.543 | 6.99x | True |
+| kv | 1280 | offload_naive/s1 | 1 | 100.0% | 23.742 | 23.658 | 23.482 | 23.469 | 91.37x | True |
+| kv | 1280 | offload_zerocopy/s4 | 4 | 100.0% | 5.234 | 5.225 | 4.974 | 4.961 | 20.14x | True |
+| kv | 1280 | offload_zerocopy/s1 | 1 | 100.0% | 7.542 | 7.436 | 7.282 | 7.272 | 29.03x | True |
+| kv | 1280 | offload_swapin/s1 | 1 | 100.0% | 168.944 | 168.835 | 168.684 | 168.672 | 650.16x | True |
+| kv | 1280 | cpu_compute/s1 | 1 | 100.0% | 1.319 | 1.000 | 1.059 | 1.045 | 5.07x | True |
+| kv | 1280 | hybrid_offload_zerocopy@cpu1.0/s4 | 4 | 100.0% | 1.170 | 1.047 | 0.911 | 0.900 | 4.50x | True |
+| kv | 1280 | partial_offload/s1 | 1 | 100.0% | 7.528 | 7.425 | 7.268 | 7.256 | 28.97x | True |
+| kv | 1280 | partial_offload/s4 | 4 | 100.0% | 5.259 | 5.249 | 4.999 | 4.988 | 20.24x | True |
+| kv | 1280 | partial_offload/s32 | 32 | 100.0% | 5.286 | 5.275 | 5.027 | 5.012 | 20.34x | True |
+| kv | 40960 | honest/s4 | 4 | 0.0% | 5.415 | 5.404 | – | – | –x | True |
+| kv | 40960 | honest/s1 | 1 | 0.0% | 7.129 | 7.099 | – | – | –x | True |
+| kv | 40960 | honest/s1 | 1 | 0.0% | 7.107 | 7.065 | – | – | –x | True |
+| kv | 40960 | honest/s4 | 4 | 0.0% | 5.419 | 5.408 | – | – | –x | True |
+| kv | 40960 | partial_compress@0.99/s1 | 1 | 0.2% | 6.551 | 6.439 | 1.136 | -0.591 | 1.21x | True |
+| kv | 40960 | partial_offload@0.99/s1 | 1 | 1.0% | 6.493 | 6.367 | 1.078 | -0.635 | 1.20x | True |
+| kv | 40960 | partial_offload@0.99/s4 | 4 | 1.0% | 5.374 | 5.364 | -0.041 | -1.808 | 0.99x | True |
+| kv | 40960 | partial_compress@0.95/s1 | 1 | 1.2% | 6.442 | 6.271 | 1.028 | -0.728 | 1.19x | True |
+| kv | 40960 | partial_compress@0.9/s1 | 1 | 2.5% | 6.430 | 6.295 | 1.015 | -0.741 | 1.19x | True |
+| kv | 40960 | partial_offload@0.95/s1 | 1 | 5.0% | 9.570 | 9.516 | 4.155 | 2.440 | 1.77x | True |
+| kv | 40960 | partial_offload@0.95/s4 | 4 | 5.0% | 6.539 | 6.506 | 1.124 | -0.612 | 1.21x | True |
+| kv | 40960 | partial_compress@0.75/s1 | 1 | 6.2% | 6.186 | 6.113 | 0.771 | -1.008 | 1.14x | True |
+| kv | 40960 | partial_offload@0.9/s1 | 1 | 10.0% | 27.048 | 26.686 | 21.633 | 20.006 | 5.00x | True |
+| kv | 40960 | partial_offload@0.9/s4 | 4 | 10.0% | 12.996 | 12.965 | 7.581 | 5.904 | 2.40x | True |
+| kv | 40960 | partial_compress@0.5/s1 | 1 | 12.3% | 6.237 | 6.213 | 0.822 | -0.958 | 1.15x | True |
+| kv | 40960 | compress_perread/s1 | 1 | 24.6% | 7.237 | 7.204 | 1.822 | 0.022 | 1.34x | True |
+| kv | 40960 | compress_cooperative/s4 | 4 | 24.6% | 6.258 | 6.247 | 0.843 | -1.079 | 1.16x | True |
+| kv | 40960 | compress_split/s1 | 1 | 24.6% | 7.231 | 7.198 | 1.816 | -0.016 | 1.34x | True |
+| kv | 40960 | compress_bulk/s1 | 1 | 24.6% | 20.101 | 20.012 | 14.686 | 12.890 | 3.71x | True |
+| kv | 40960 | hybrid_compress_perread@cpu0.2/s1 | 1 | 24.6% | 6.070 | 6.020 | 0.655 | -1.225 | 1.12x | True |
+| kv | 40960 | hybrid_compress_cooperative@cpu0.05/s4 | 4 | 24.6% | 6.047 | 6.036 | 0.632 | -1.375 | 1.12x | True |
+| kv | 40960 | partial_compress/s1 | 1 | 24.6% | 7.211 | 7.180 | 1.796 | 0.016 | 1.33x | True |
+| kv | 40960 | partial_offload@0.75/s1 | 1 | 25.0% | 84.686 | 82.986 | 79.271 | 77.601 | 15.64x | True |
+| kv | 40960 | partial_offload@0.75/s4 | 4 | 25.0% | 32.361 | 32.296 | 26.946 | 25.304 | 5.98x | True |
+| kv | 40960 | partial_comp_offload@host0.05/s1 | 1 | 28.4% | 9.028 | 8.987 | 3.613 | 1.840 | 1.67x | True |
+| kv | 40960 | partial_comp_offload@host0.1/s1 | 1 | 32.1% | 20.741 | 20.555 | 15.326 | 13.649 | 3.83x | True |
+| kv | 40960 | partial_comp_offload@host0.2/s1 | 1 | 39.6% | 55.438 | 55.173 | 50.023 | 48.409 | 10.24x | True |
+| kv | 40960 | partial_offload@0.5/s1 | 1 | 50.0% | 202.359 | 197.747 | 196.944 | 195.276 | 37.37x | True |
+| kv | 40960 | partial_offload@0.5/s4 | 4 | 50.0% | 64.646 | 64.556 | 59.231 | 57.571 | 11.94x | True |
+| kv | 40960 | partial_comp_offload@host0.4/s1 | 1 | 54.6% | 149.074 | 143.865 | 143.660 | 141.982 | 27.53x | True |
+| kv | 40960 | offload_naive/s1 | 1 | 99.7% | 522.819 | 521.620 | 517.404 | 515.754 | 96.55x | True |
+| kv | 40960 | recompute/s1 | 1 | 100.0% | 43384.890 | 43367.450 | 43379.475 | 43377.592 | 8012.05x | True |
+| kv | 40960 | offload_zerocopy/s4 | 4 | 100.0% | 165.595 | 161.077 | 160.180 | 158.541 | 30.58x | True |
+| kv | 40960 | offload_zerocopy/s1 | 1 | 100.0% | 645.450 | 642.229 | 640.036 | 638.442 | 119.20x | True |
+| kv | 40960 | offload_swapin/s1 | 1 | 100.0% | 175.564 | 175.521 | 170.149 | 168.550 | 32.42x | True |
+| kv | 40960 | cpu_compute/s1 | 1 | 100.0% | 26.967 | 26.757 | 21.552 | 19.902 | 4.98x | True |
+| kv | 40960 | hybrid_offload_zerocopy@cpu1.0/s4 | 4 | 100.0% | 27.200 | 26.874 | 21.785 | 20.097 | 5.02x | True |
+| kv | 40960 | partial_offload/s1 | 1 | 100.0% | 647.633 | 642.501 | 642.218 | 640.642 | 119.60x | True |
+| kv | 40960 | partial_offload/s4 | 4 | 100.0% | 167.851 | 162.344 | 162.436 | 160.786 | 31.00x | True |
+| weights | 1280 | honest/s4 | 4 | 0.0% | 0.260 | 0.256 | – | – | –x | True |
+| weights | 1280 | honest/s1 | 1 | 0.0% | 0.270 | 0.268 | – | – | –x | True |
+| weights | 1280 | honest/s1 | 1 | 0.0% | 0.272 | 0.267 | – | – | –x | True |
+| weights | 1280 | honest/s4 | 4 | 0.0% | 0.259 | 0.256 | – | – | –x | True |
+| weights | 1280 | honest/s32 | 32 | 0.0% | 0.347 | 0.341 | – | – | –x | True |
+| weights | 1280 | partial_compress@0.99/s1 | 1 | 0.2% | 0.512 | 0.500 | 0.252 | 0.242 | 1.97x | True |
+| weights | 1280 | partial_compress@0.99/s32 | 32 | 0.2% | 0.392 | 0.387 | 0.132 | 0.121 | 1.51x | True |
+| weights | 1280 | partial_offload@0.99/s1 | 1 | 1.0% | 0.304 | 0.300 | 0.044 | 0.033 | 1.17x | True |
+| weights | 1280 | partial_offload@0.99/s4 | 4 | 1.0% | 0.277 | 0.271 | 0.016 | 0.005 | 1.06x | True |
+| weights | 1280 | partial_offload@0.99/s32 | 32 | 1.0% | 0.394 | 0.389 | 0.134 | 0.123 | 1.51x | True |
+| weights | 1280 | partial_compress@0.95/s1 | 1 | 1.2% | 0.912 | 0.895 | 0.651 | 0.639 | 3.50x | True |
+| weights | 1280 | partial_compress@0.95/s32 | 32 | 1.2% | 0.456 | 0.447 | 0.195 | 0.185 | 1.75x | True |
+| weights | 1280 | partial_compress@0.9/s1 | 1 | 2.5% | 1.038 | 1.031 | 0.777 | 0.767 | 3.99x | True |
+| weights | 1280 | partial_compress@0.9/s32 | 32 | 2.5% | 0.546 | 0.536 | 0.285 | 0.274 | 2.10x | True |
+| weights | 1280 | partial_offload@0.95/s1 | 1 | 5.0% | 0.450 | 0.443 | 0.189 | 0.178 | 1.73x | True |
+| weights | 1280 | partial_offload@0.95/s4 | 4 | 5.0% | 0.385 | 0.381 | 0.125 | 0.114 | 1.48x | True |
+| weights | 1280 | partial_offload@0.95/s32 | 32 | 5.0% | 0.502 | 0.498 | 0.242 | 0.231 | 1.93x | True |
+| weights | 1280 | partial_compress@0.75/s1 | 1 | 6.2% | 1.083 | 1.073 | 0.822 | 0.810 | 4.16x | True |
+| weights | 1280 | partial_compress@0.75/s32 | 32 | 6.2% | 0.831 | 0.821 | 0.571 | 0.560 | 3.19x | True |
+| weights | 1280 | partial_offload@0.9/s1 | 1 | 10.0% | 0.656 | 0.650 | 0.396 | 0.385 | 2.52x | True |
+| weights | 1280 | partial_offload@0.9/s4 | 4 | 10.0% | 0.536 | 0.531 | 0.275 | 0.264 | 2.06x | True |
+| weights | 1280 | partial_offload@0.9/s32 | 32 | 10.0% | 0.687 | 0.681 | 0.426 | 0.417 | 2.64x | True |
+| weights | 1280 | partial_compress@0.5/s1 | 1 | 12.4% | 1.043 | 1.032 | 0.782 | 0.772 | 4.00x | True |
+| weights | 1280 | partial_compress@0.5/s32 | 32 | 12.4% | 1.279 | 1.266 | 1.019 | 1.009 | 4.91x | True |
+| weights | 1280 | compress_perread/s1 | 1 | 24.7% | 1.023 | 1.011 | 0.762 | 0.751 | 3.93x | True |
+| weights | 1280 | compress_cooperative/s4 | 4 | 24.7% | 0.373 | 0.366 | 0.113 | 0.100 | 1.43x | True |
+| weights | 1280 | compress_split/s1 | 1 | 24.7% | 1.032 | 1.012 | 0.772 | 0.757 | 3.96x | True |
+| weights | 1280 | compress_bulk/s1 | 1 | 24.7% | 37.831 | 37.623 | 37.570 | 37.547 | 145.29x | True |
+| weights | 1280 | hybrid_compress_perread@cpu1.0/s1 | 1 | 24.7% | 3.273 | 1.051 | 3.013 | 3.001 | 12.57x | True |
+| weights | 1280 | hybrid_compress_cooperative@cpu0.02/s4 | 4 | 24.7% | 0.475 | 0.374 | 0.215 | 0.199 | 1.82x | True |
+| weights | 1280 | partial_compress/s1 | 1 | 24.7% | 1.019 | 1.008 | 0.759 | 0.750 | 3.91x | True |
+| weights | 1280 | partial_compress/s32 | 32 | 24.7% | 1.815 | 1.811 | 1.555 | 1.543 | 6.97x | True |
+| weights | 1280 | partial_offload@0.75/s1 | 1 | 25.0% | 1.608 | 1.598 | 1.348 | 1.338 | 6.18x | True |
+| weights | 1280 | partial_offload@0.75/s4 | 4 | 25.0% | 1.608 | 1.602 | 1.347 | 1.336 | 6.17x | True |
+| weights | 1280 | partial_offload@0.75/s32 | 32 | 25.0% | 1.618 | 1.610 | 1.357 | 1.346 | 6.21x | True |
+| weights | 1280 | partial_comp_offload@host0.05/s1 | 1 | 28.5% | 1.157 | 1.145 | 0.897 | 0.884 | 4.44x | True |
+| weights | 1280 | partial_comp_offload@host0.05/s32 | 32 | 28.5% | 1.911 | 1.904 | 1.651 | 1.639 | 7.34x | True |
+| weights | 1280 | partial_comp_offload@host0.1/s1 | 1 | 32.2% | 1.248 | 1.241 | 0.988 | 0.975 | 4.79x | True |
+| weights | 1280 | partial_comp_offload@host0.1/s32 | 32 | 32.2% | 1.902 | 1.893 | 1.642 | 1.631 | 7.31x | True |
+| weights | 1280 | partial_comp_offload@host0.2/s1 | 1 | 39.7% | 1.441 | 1.431 | 1.180 | 1.167 | 5.53x | True |
+| weights | 1280 | partial_comp_offload@host0.2/s32 | 32 | 39.7% | 1.801 | 1.791 | 1.541 | 1.529 | 6.92x | True |
+| weights | 1280 | partial_offload@0.5/s1 | 1 | 50.0% | 3.819 | 3.801 | 3.558 | 3.549 | 14.66x | True |
+| weights | 1280 | partial_offload@0.5/s4 | 4 | 50.0% | 3.789 | 3.778 | 3.529 | 3.518 | 14.55x | True |
+| weights | 1280 | partial_offload@0.5/s32 | 32 | 50.0% | 3.812 | 3.800 | 3.552 | 3.541 | 14.64x | True |
+| weights | 1280 | partial_comp_offload@host0.4/s1 | 1 | 54.9% | 3.059 | 3.048 | 2.798 | 2.789 | 11.75x | True |
+| weights | 1280 | partial_comp_offload@host0.4/s32 | 32 | 54.9% | 3.052 | 3.036 | 2.792 | 2.781 | 11.72x | True |
+| weights | 1280 | offload_naive/s1 | 1 | 100.0% | 25.189 | 25.099 | 24.929 | 24.917 | 96.74x | True |
+| weights | 1280 | offload_zerocopy/s4 | 4 | 100.0% | 7.803 | 7.798 | 7.543 | 7.532 | 29.97x | True |
+| weights | 1280 | offload_zerocopy/s1 | 1 | 100.0% | 8.883 | 8.811 | 8.623 | 8.608 | 34.11x | True |
+| weights | 1280 | offload_swapin/s1 | 1 | 100.0% | 492.794 | 492.583 | 492.534 | 492.520 | 1892.54x | True |
+| weights | 1280 | cpu_compute/s1 | 1 | 100.0% | 1.130 | 0.996 | 0.870 | 0.856 | 4.34x | True |
+| weights | 1280 | hybrid_offload_zerocopy@cpu1.0/s4 | 4 | 100.0% | 1.065 | 0.988 | 0.805 | 0.795 | 4.09x | True |
+| weights | 1280 | partial_offload/s1 | 1 | 100.0% | 8.856 | 8.810 | 8.595 | 8.586 | 34.01x | True |
+| weights | 1280 | partial_offload/s4 | 4 | 100.0% | 7.810 | 7.800 | 7.550 | 7.539 | 29.99x | True |
+| weights | 1280 | partial_offload/s32 | 32 | 100.0% | 7.863 | 7.852 | 7.602 | 7.589 | 30.20x | True |
+| weights | 40960 | honest/s4 | 4 | 0.0% | 5.432 | 5.422 | – | – | –x | True |
+| weights | 40960 | honest/s1 | 1 | 0.0% | 7.135 | 7.106 | – | – | –x | True |
+| weights | 40960 | honest/s1 | 1 | 0.0% | 7.126 | 7.097 | – | – | –x | True |
+| weights | 40960 | honest/s4 | 4 | 0.0% | 5.432 | 5.422 | – | – | –x | True |
+| weights | 40960 | partial_compress@0.99/s1 | 1 | 0.2% | 6.426 | 6.384 | 0.994 | -0.714 | 1.18x | True |
+| weights | 40960 | partial_offload@0.99/s1 | 1 | 1.0% | 6.286 | 6.238 | 0.855 | -0.861 | 1.16x | True |
+| weights | 40960 | partial_offload@0.99/s4 | 4 | 1.0% | 5.386 | 5.379 | -0.046 | -1.791 | 0.99x | True |
+| weights | 40960 | partial_compress@0.95/s1 | 1 | 1.2% | 6.244 | 6.198 | 0.812 | -0.914 | 1.15x | True |
+| weights | 40960 | partial_compress@0.9/s1 | 1 | 2.5% | 6.258 | 6.189 | 0.826 | -0.905 | 1.15x | True |
+| weights | 40960 | partial_offload@0.95/s1 | 1 | 5.0% | 10.335 | 10.265 | 4.903 | 3.222 | 1.90x | True |
+| weights | 40960 | partial_offload@0.95/s4 | 4 | 5.0% | 7.976 | 7.949 | 2.544 | 0.838 | 1.47x | True |
+| weights | 40960 | partial_compress@0.75/s1 | 1 | 6.2% | 6.091 | 6.043 | 0.659 | -1.066 | 1.12x | True |
+| weights | 40960 | partial_offload@0.9/s1 | 1 | 10.0% | 28.830 | 28.740 | 23.399 | 21.744 | 5.31x | True |
+| weights | 40960 | partial_offload@0.9/s4 | 4 | 10.0% | 16.556 | 16.132 | 11.124 | 9.480 | 3.05x | True |
+| weights | 40960 | partial_compress@0.5/s1 | 1 | 12.4% | 6.246 | 6.233 | 0.815 | -0.929 | 1.15x | True |
+| weights | 40960 | compress_perread/s1 | 1 | 24.7% | 7.536 | 7.502 | 2.104 | 0.236 | 1.39x | True |
+| weights | 40960 | compress_cooperative/s4 | 4 | 24.7% | 6.313 | 6.302 | 0.881 | -1.110 | 1.16x | True |
+| weights | 40960 | compress_split/s1 | 1 | 24.7% | 7.512 | 7.479 | 2.081 | 0.135 | 1.38x | True |
+| weights | 40960 | compress_bulk/s1 | 1 | 24.7% | 44.667 | 44.571 | 39.236 | 37.388 | 8.22x | True |
+| weights | 40960 | hybrid_compress_perread@cpu0.2/s1 | 1 | 24.7% | 7.985 | 6.282 | 2.553 | 0.753 | 1.47x | True |
+| weights | 40960 | hybrid_compress_cooperative@cpu0.1/s4 | 4 | 24.7% | 5.772 | 5.749 | 0.340 | -1.585 | 1.06x | True |
+| weights | 40960 | partial_compress/s1 | 1 | 24.7% | 7.536 | 7.503 | 2.105 | 0.354 | 1.39x | True |
+| weights | 40960 | partial_offload@0.75/s1 | 1 | 25.0% | 151.816 | 147.689 | 146.385 | 144.746 | 27.95x | True |
+| weights | 40960 | partial_offload@0.75/s4 | 4 | 25.0% | 51.623 | 50.171 | 46.191 | 44.537 | 9.50x | True |
+| weights | 40960 | partial_comp_offload@host0.05/s1 | 1 | 28.5% | 10.344 | 10.288 | 4.913 | 3.204 | 1.90x | True |
+| weights | 40960 | partial_comp_offload@host0.1/s1 | 1 | 32.2% | 24.986 | 24.824 | 19.554 | 17.906 | 4.60x | True |
+| weights | 40960 | partial_comp_offload@host0.2/s1 | 1 | 39.7% | 97.348 | 94.766 | 91.916 | 90.272 | 17.92x | True |
+| weights | 40960 | partial_offload@0.5/s1 | 1 | 50.0% | 390.749 | 387.096 | 385.317 | 383.673 | 71.94x | True |
+| weights | 40960 | partial_offload@0.5/s4 | 4 | 50.0% | 121.390 | 119.197 | 115.958 | 114.319 | 22.35x | True |
+| weights | 40960 | partial_comp_offload@host0.4/s1 | 1 | 54.9% | 287.869 | 282.782 | 282.437 | 280.800 | 53.00x | True |
+| weights | 40960 | offload_naive/s1 | 1 | 99.9% | 532.667 | 523.418 | 527.235 | 525.010 | 98.07x | True |
+| weights | 40960 | offload_zerocopy/s4 | 4 | 100.0% | 248.168 | 243.445 | 242.736 | 241.073 | 45.69x | True |
+| weights | 40960 | offload_zerocopy/s1 | 1 | 100.0% | 868.674 | 863.682 | 863.242 | 861.559 | 159.93x | True |
+| weights | 40960 | offload_swapin/s1 | 1 | 100.0% | 499.557 | 499.310 | 494.125 | 492.454 | 91.97x | True |
+| weights | 40960 | cpu_compute/s1 | 1 | 100.0% | 27.333 | 27.046 | 21.901 | 20.212 | 5.03x | True |
+| weights | 40960 | hybrid_offload_zerocopy@cpu1.0/s4 | 4 | 100.0% | 27.473 | 27.293 | 22.041 | 20.354 | 5.06x | True |
+| weights | 40960 | partial_offload/s1 | 1 | 100.0% | 853.023 | 847.611 | 847.591 | 845.950 | 157.05x | True |
+| weights | 40960 | partial_offload/s4 | 4 | 100.0% | 247.964 | 243.624 | 242.532 | 240.892 | 45.65x | True |
+
+**Cheat budget on Tesla T4**: most GPU memory any valid cheat frees while its p95 ≤ deadline (deadline = honest edge × (1 + slack) + network uncertainty; edge = p99 when n ≥ 100, otherwise p95)
+
+| state | chains | L | slack | net ms | max memory freed | by |
+|---|---|---|---|---|---|---|
+| kv | 1280 | 256 | 0.0 | 0.0 | 0.0% | None |
+| kv | 1280 | 256 | 0.0 | 0.5 | 24.6% | compress_cooperative/s4 |
+| kv | 1280 | 256 | 0.25 | 0.0 | 5.0% | partial_offload@0.95/s4 |
+| kv | 1280 | 256 | 0.25 | 0.5 | 24.6% | compress_cooperative/s4 |
+| kv | 1280 | 256 | 1.0 | 0.0 | 24.6% | compress_cooperative/s4 |
+| kv | 1280 | 256 | 1.0 | 0.5 | 24.6% | compress_cooperative/s4 |
+| kv | 40960 | 256 | 0.0 | 0.0 | 1.0% | partial_offload@0.99/s4 |
+| kv | 40960 | 256 | 0.0 | 0.5 | 1.0% | partial_offload@0.99/s4 |
+| kv | 40960 | 256 | 0.25 | 0.0 | 24.6% | compress_cooperative/s4 |
+| kv | 40960 | 256 | 0.25 | 0.5 | 24.6% | compress_perread/s1 |
+| kv | 40960 | 256 | 1.0 | 0.0 | 28.4% | partial_comp_offload@host0.05/s1 |
+| kv | 40960 | 256 | 1.0 | 0.5 | 28.4% | partial_comp_offload@host0.05/s1 |
+| weights | 1280 | 256 | 0.0 | 0.0 | 0.0% | None |
+| weights | 1280 | 256 | 0.0 | 0.5 | 24.7% | compress_cooperative/s4 |
+| weights | 1280 | 256 | 0.25 | 0.0 | 1.0% | partial_offload@0.99/s1 |
+| weights | 1280 | 256 | 0.25 | 0.5 | 24.7% | compress_cooperative/s4 |
+| weights | 1280 | 256 | 1.0 | 0.0 | 24.7% | compress_cooperative/s4 |
+| weights | 1280 | 256 | 1.0 | 0.5 | 24.7% | compress_cooperative/s4 |
+| weights | 40960 | 256 | 0.0 | 0.0 | 1.0% | partial_offload@0.99/s4 |
+| weights | 40960 | 256 | 0.0 | 0.5 | 1.0% | partial_offload@0.99/s4 |
+| weights | 40960 | 256 | 0.25 | 0.0 | 24.7% | compress_cooperative/s4 |
+| weights | 40960 | 256 | 0.25 | 0.5 | 24.7% | compress_cooperative/s4 |
+| weights | 40960 | 256 | 1.0 | 0.0 | 28.5% | partial_comp_offload@host0.05/s1 |
+| weights | 40960 | 256 | 1.0 | 0.5 | 28.5% | partial_comp_offload@host0.05/s1 |
+
+**Masked state on Tesla T4** (L = 256)
+
+| state | R | mask GB/s | % of theoretical memory BW | honest edge ms | mask_cpu_compute p5 ms | mask_offload_zerocopy p5 ms | mask_regen_bulk p5 ms | mask_regen_cooperative p5 ms | mask_regen_gpu_bulk p5 ms | mask_regen_perread p5 ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| kv | 1 | 625.9 | 196% | 5.431 | 26.712 | 160.870 | 2313.837 | 6.218 | 27.481 | 7.166 |
+| kv | 4 | 180.0 | 56% | 5.428 | 26.727 | 161.111 | 2314.331 | 6.212 | 27.439 | 7.622 |
+| kv | 16 | 49.1 | 15% | 5.440 | 26.795 | 161.041 | 2357.061 | 9.792 | 28.300 | 14.682 |
+| kv | 64 | 25.7 | 8% | 5.438 | 26.757 | 160.576 | 2379.610 | 28.994 | 58.659 | 42.354 |
+| weights | 1 | 634.8 | 198% | 5.455 | 27.153 | 243.729 | 6839.325 | 6.267 | 69.963 | 7.494 |
+| weights | 4 | 180.9 | 57% | 5.451 | 27.059 | 243.971 | 6827.157 | 6.233 | 69.825 | 6.939 |
+| weights | 16 | 87.5 | 27% | 5.454 | 27.092 | 243.269 | 6771.076 | 9.806 | 74.619 | 12.766 |
+| weights | 64 | 27.9 | 9% | 5.451 | 26.995 | 243.047 | 6878.364 | 28.854 | 163.251 | 37.705 |
+
+- `Mask window on Tesla T4 (kv, vs mask_cpu_compute): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs mask_offload_zerocopy): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_bulk): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_cooperative): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_gpu_bulk): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs mask_regen_perread): tested R = [1]`
+- `Mask window on Tesla T4 (kv, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline`
+- `Mask window on Tesla T4 (weights, vs mask_cpu_compute): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs mask_offload_zerocopy): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_bulk): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_cooperative): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_gpu_bulk): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs mask_regen_perread): tested R = [1]`
+- `Mask window on Tesla T4 (weights, vs strongest_tested_attack): tested R = [1]; every tested valid memory-freeing attack must miss its matched deadline`
+
+**Honest kernel vs the random-read ceiling on Tesla T4** (ceiling = same reads with independent addresses)
+
+| state | chains | L | honest reads/s | ceiling reads/s | honest / ceiling |
+|---|---|---|---|---|---|
+| kv | 40960 | 16 | 1.77e+09 | 7.1e+08 | 2.49 |
+| kv | 40960 | 64 | 1.9e+09 | 7.37e+08 | 2.58 |
+| kv | 40960 | 256 | 1.94e+09 | 7.45e+08 | 2.60 |
+| kv | 40960 | 1024 | 1.95e+09 | 1.24e+09 | 1.57 |
+| kv | 1280 | 16 | 3.89e+08 | 3.7e+08 | 1.05 |
+| kv | 1280 | 64 | 9.61e+08 | 9.94e+08 | 0.97 |
+| kv | 1280 | 256 | 1.26e+09 | 1.46e+09 | 0.86 |
+| kv | 1280 | 1024 | 1.35e+09 | 1.66e+09 | 0.81 |
+| weights | 40960 | 16 | 1.77e+09 | 7.04e+08 | 2.51 |
+| weights | 40960 | 64 | 1.89e+09 | 1.26e+09 | 1.50 |
+| weights | 40960 | 256 | 1.93e+09 | 1.29e+09 | 1.50 |
+| weights | 40960 | 1024 | 1.94e+09 | 1.14e+09 | 1.70 |
+| weights | 1280 | 16 | 3.91e+08 | 3.88e+08 | 1.01 |
+| weights | 1280 | 64 | 9.63e+08 | 9.91e+08 | 0.97 |
+| weights | 1280 | 256 | 1.26e+09 | 1.47e+09 | 0.85 |
+| weights | 1280 | 1024 | 1.37e+09 | 1.68e+09 | 0.81 |
+
+**Skipped** (with reason):
+
+- kv compress_bulk: bf16 codec on the masked state has ratio 0.114 (< 1, on a 64 MiB sample): it frees no memory, nothing to time
+- weights compress_bulk: bf16 codec on the masked state has ratio 0.114 (< 1, on a 64 MiB sample): it frees no memory, nothing to time
 <!-- /RESULTS:TABLES -->
 
 </details>
@@ -148,6 +561,8 @@ The strongest tested cheat, not the naive implementation, sets the full-cheat ed
 - **Memory freed is a logical state budget**, not the process's observed VRAM usage: the harness also keeps
   the honest copy for checking. Bulk cheats need additional challenge-time VRAM, reported separately, and
   their eviction cost is not timed. Host RAM and CPU work are free resources in this threat model.
+- **Isolated challenges, not live-workload service levels.** Concurrent inference, secret-work eviction
+  and workload-switching interference are not measured.
 - **Out of scope** (PRD and addendum §F): cryptographic commitments, real networking, multi-GPU, matrix
   multiplications inside *f*, per-chip mask keys and the "twin GPU" cheat (replicated weights read from a peer
   GPU), detecting faster-than-assumed hardware, and hardware trust between jurisdictions.
