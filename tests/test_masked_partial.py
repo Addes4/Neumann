@@ -187,6 +187,7 @@ def test_boundary_counts_equality_as_meeting_deadline():
     boundary = share_boundaries([equal, above], 1.0)
     assert boundary["largest_pass"] == 0.02
     assert boundary["first_fail"] == 0.03
+    assert boundary["pass_margin_ms"] == 0.0
 
 
 def test_run_three_boundary_summary_leads_report(tmp_path):

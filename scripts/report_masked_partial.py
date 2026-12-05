@@ -53,8 +53,11 @@ def share_boundaries(records, deadline):
     control = best_by_share.get(0)
     control_passes = control is not None and control["timing_ms"]["p95"] <= deadline
     nonmonotone = largest_pass is not None and first_fail is not None and first_fail < largest_pass
+    pass_margin = None
+    if largest_pass is not None:
+        pass_margin = deadline - best_by_share[largest_pass]["timing_ms"]["p95"]
     return dict(largest_pass=largest_pass, first_fail=first_fail, next_fail=next_fail,
-                control_passes=control_passes, nonmonotone=nonmonotone)
+                control_passes=control_passes, nonmonotone=nonmonotone, pass_margin_ms=pass_margin)
 
 
 def format_share(share):
@@ -85,6 +88,8 @@ def boundary_rows(records, state, rounds, regime):
             status = "bracketed on tested grid"
         if boundary["nonmonotone"]:
             status += "; non-monotonic earlier failure"
+        if boundary["pass_margin_ms"] is not None:
+            status += f"; pass margin {boundary['pass_margin_ms']:.6f} ms"
         rows.append(f"| {state} | {rounds} | {regime} | D+{slack:g} ms | {deadline + slack:.6f} "
                     f"| {largest} | {first_fail} | {next_fail} | {status} |")
     return rows
@@ -328,7 +333,9 @@ def build_report(paths):
             "“First fail” is the smallest failing **positive** share. “Next fail above largest pass” "
             "is the upper endpoint of the local measured bracket. Both are shown because timing "
             "variation can make the measurements non-monotonic. A passing final grid point leaves "
-            "the upper boundary unmeasured; a failing zero-share control is not a positive-offload bound.", "",
+            "the upper boundary unmeasured; a failing zero-share control is not a positive-offload bound. "
+            "The pass margin is deadline minus the largest passing share's p95. A margin near zero "
+            "is threshold-sensitive; these empirical brackets are not statistical confidence intervals.", "",
             "| state | R | regime | deadline | deadline, ms | largest passing share "
             "| first failing share | next fail above largest pass | interpretation |",
             "|---|---:|---|---|---:|---:|---:|---:|---|",
