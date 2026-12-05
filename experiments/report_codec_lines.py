@@ -11,6 +11,7 @@ ARCHIVES = {
     "h100": "results/20261205T022817369070Z_H100-80GB-HBM3_h100_sharded14.json",
     "t4": "results/20261205T022901106322Z_Tesla-T4_t4_sharded14.json",
 }
+VALIDATION = Path("results/experiments/codec-lines/validation")
 
 
 def load(path):
@@ -228,6 +229,31 @@ def main():
         "decoded line by line.",
         "",
     ]
+    gpu_tests = VALIDATION / "20261205T102447083638Z_codec-lines_weights_gpu-tests.json"
+    quick_test = VALIDATION / "20261205T102514489413Z_codec-lines_kv.json"
+    tests = load(gpu_tests)
+    quick = load(quick_test)
+    if tests["run_status"] != "completed" or tests["gpu_tests"]["returncode"] != 0:
+        raise ValueError("H100 GPU validation did not pass")
+    if quick["run_status"] != "completed" or not quick["quick"] or quick["errors"]:
+        raise ValueError("H100 real-state quick validation did not pass")
+    quick_checks = [check for group in quick["correctness"] for check in group["checks"]]
+    if not quick_checks or not all(check["ok"] for check in quick_checks):
+        raise ValueError("H100 quick correctness checks did not pass")
+    if not quick["records"] or not all(
+        record["y_matches_honest"] and record["n_checked"] == len(record["samples"])
+        for record in quick["records"]
+    ):
+        raise ValueError("H100 quick timed answers were not all checked")
+    lines.extend([
+        "Validation: "
+        f"[H100 GPU suite](../{gpu_tests}) "
+        f"({tests['gpu_tests']['stdout'].strip().splitlines()[-1]}); "
+        f"[H100 real-state quick](../{quick_test}) "
+        f"({len(quick_checks)} passing checks, {len(quick['records'])} paired timed records; "
+        f"{quick['states'][0]['bytes']} bytes, prefix only).",
+        "",
+    ])
     for path in args.results:
         result = load(path)
         profile = result["profile"].split("-")[0]
