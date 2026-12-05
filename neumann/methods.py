@@ -460,3 +460,58 @@ def compress_4k(x: np.ndarray, level: int = 1) -> list[bytes]:
     z = zstandard.ZstdCompressor(level=level)
     mv = memoryview(x)
     return [z.compress(mv[o : o + MaskRegenBulk.BLOCK]) for o in range(0, x.size, MaskRegenBulk.BLOCK)]
+
+
+# === redteam ===
+# Registration is additive: normal benchmark methods and their timing are unchanged.
+from . import backend as _redteam_backend
+
+_redteam_backend.READERS["redteam_split"] = "qqqqqiqiiq"
+_redteam_backend.READERS["redteam_split8"] = "qqqqqiqiiq"
+_redteam_backend.READERS["redteam_raw8"] = "qq"
+
+
+class RedteamPartialCompression(Method):
+    name, family, variant = "redteam_partial_compress", "redteam", "masked-prefix-compressed-suffix"
+
+    def __init__(self, be, raw, seed, rounds, honest_fraction, stride=4):
+        super().__init__(be)
+        self.n = raw.size // be.item_bytes
+        self.nd = int(round(self.n * honest_fraction))
+        self.mask_rounds = rounds
+        self.honest_fraction = honest_fraction
+        self.stride = stride
+        prefix_bytes = self.nd * be.item_bytes
+        self.d = self._buf(be.device(max(prefix_bytes, 16)))
+        be.upload(self.d, raw[:prefix_bytes])
+        if rounds and prefix_bytes:
+            be.mask_apply(self.d.addr, prefix_bytes // 4, seed, rounds)
+            be.sync()
+        tail = raw[prefix_bytes:]
+        if not tail.size:
+            tail = raw[:be.item_bytes]
+        compressed = codec.encode(tail, be.item_bytes)
+        self.resident = max(prefix_bytes, 16) + compressed.nbytes
+        self.reader = "redteam_split8" if stride == 8 else "redteam_split"
+        self.args = [self.d.addr, *_upload_comp(self, compressed), self.nd, seed, rounds, self.n]
+        if be.kind == "gpu" and be.item_bytes == 64:
+            name = "k_redteam_split_q4"
+            be.fn[name] = be.mod.get_function(name)
+        self.notes = (
+            "Pre-masked raw prefix in HBM; raw bf16-compressed suffix in HBM. "
+            "Only suffix reads decode and regenerate the mask, using global word indices. "
+            "No answer reuse, host reads, or challenge-time scratch state."
+        )
+        self.extra = dict(compressed_suffix_bytes=compressed.nbytes, raw_prefix_bytes=prefix_bytes)
+
+
+def redteam_honest8(honest):
+    method = Method(honest.be)
+    method.name, method.family, method.variant = "honest", "honest", "redteam-eight-lane-fetch"
+    method.reader = "redteam_raw8"
+    method.args = honest.args
+    method.stride = 8
+    method.resident = honest.resident
+    method.mask_rounds = honest.mask_rounds
+    method.notes = "Matched eight-lane honest layout; one u64 load per lane, same hash and reduction."
+    return method

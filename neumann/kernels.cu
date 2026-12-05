@@ -671,3 +671,155 @@ extern "C" void c_mask_apply(u64 buf, u64 n_words, u32 seed, u32 rounds) {
 
 extern "C" int c_item_u64(void) { return ITEM_U64; }
 #endif
+
+// === redteam ===
+// A compressed suffix keeps its local codec indices but uses global mask indices.
+struct RedteamSplitMasked {
+  const u64* dev;
+  Comp compressed;
+  u64 n_dev;
+  u32 seed, rounds;
+
+  HD Item read(u64 i) const {
+    if (i < n_dev) return load_item(dev, i);
+    Item value = compressed.read(i - n_dev);
+    if (rounds) {
+      UNROLL
+      for (int j = 0; j < ITEM_U64; j++) {
+        u64 first = i * (2 * ITEM_U64) + 2 * j;
+        value.w[j] ^= (u64)mask_word(first, seed, rounds)
+                      | ((u64)mask_word(first + 1, seed, rounds) << 32);
+      }
+    }
+    return value;
+  }
+
+  HD void prefetch(u64 i) const {
+    if (i < n_dev) PREFETCH(dev + i * ITEM_U64);
+    else compressed.prefetch(i - n_dev);
+  }
+
+#if defined(__CUDACC__) && ITEM_U64 == 8
+  QUARTER(u64 i, u32 q) {
+    if (i < n_dev) return load_quarter(dev, i, q);
+    ulonglong2 value = compressed.quarter(i - n_dev, q);
+    if (rounds) {
+      uint4 mask = mask_words4(i * 16 + q * 4, seed, rounds);
+      value.x ^= (u64)mask.x | ((u64)mask.y << 32);
+      value.y ^= (u64)mask.z | ((u64)mask.w << 32);
+    }
+    return value;
+  }
+
+  HD u64 word(u64 i, u32 word_index) const {
+    if (i < n_dev) return LD64(dev + i * 8 + word_index);
+    u64 local = i - n_dev;
+    const u32* record = compressed.items + local * REC_U32;
+    u32 payload = LD32(record + word_index);
+    u32 codes = LD32(record + 8 + word_index / 2) >> (16 * (word_index & 1));
+    u64 block = local >> compressed.block_shift;
+    u64 low = LDRO64(compressed.cb + 2 * block);
+    u64 high = LDRO64(compressed.cb + 2 * block + 1);
+    u64 value = 0;
+    UNROLL
+    for (int j = 0; j < 4; j++) {
+      u32 packed = (payload >> (8 * j)) & 255u;
+      u32 code = (codes >> (4 * j)) & 15u;
+      u32 exponent;
+      if (code < 15) {
+        u64 book = code < 8 ? low : high;
+        exponent = (book >> (8 * (code & 7))) & 255u;
+      } else {
+        exponent = exc_lookup(compressed.exc, compressed.exc_mask, local * 32 + word_index * 4 + j);
+      }
+      u64 decoded = ((u64)(packed & 128u) << 8) | ((u64)exponent << 7) | (packed & 127u);
+      value |= decoded << (16 * j);
+    }
+    if (rounds) {
+      u64 first = i * 16 + word_index * 2;
+      value ^= (u64)mask_word(first, seed, rounds) | ((u64)mask_word(first + 1, seed, rounds) << 32);
+    }
+    return value;
+  }
+#endif
+};
+
+#define REDTEAM_ARGS u64 dev, COMP_ARGS, u64 n_dev, u32 seed, u32 rounds, u64 n_items
+#define REDTEAM_READER \
+  RedteamSplitMasked reader; \
+  MAKE_COMP(compressed); \
+  reader.dev = (const u64*)dev; \
+  reader.compressed = compressed; \
+  reader.n_dev = n_dev; \
+  reader.seed = seed; \
+  reader.rounds = rounds;
+
+#if defined(__CUDACC__)
+extern "C" __global__ void k_redteam_split(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  RUN(reader);
+}
+
+#if ITEM_U64 == 8
+extern "C" __global__ void k_redteam_split_q4(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  RUNQ(reader);
+}
+
+struct RedteamRawWord {
+  const u64* dev;
+  HD u64 word(u64 i, u32 word_index) const { return LD64(dev + i * 8 + word_index); }
+};
+
+template <class Reader>
+__device__ __forceinline__ void redteam_chain8(
+    const Reader& reader, u64 n_items, u64 nonce, u64 C, u32 L, u64 out, u64 y) {
+  u64 thread = (u64)blockIdx.x * blockDim.x + threadIdx.x;
+  u64 chain = thread >> 3;
+  u32 lane = threadIdx.x & 7;
+  u32 base = threadIdx.x & 24;
+  bool active = chain < C;
+  u64 hash = active ? chain_seed(nonce, chain) : 0;
+  for (u32 step = 0; step < L; step++) {
+    u64 value = active ? reader.word(item_index(hash, n_items), lane) : 0;
+    UNROLL
+    for (int j = 0; j < 8; j++) {
+      u64 next = __shfl_sync(0xffffffffu, value, base + j);
+      hash = fmix64(hash ^ next);
+    }
+  }
+  if (active && lane == 0 && out) ((u64*)out)[chain] = hash;
+  hash = active && lane == 0 ? hash : 0;
+  UNROLL
+  for (int offset = 16; offset > 0; offset >>= 1) hash ^= __shfl_xor_sync(0xffffffffu, hash, offset);
+  if ((threadIdx.x & 31) == 0 && hash) atomicXor((u64*)y, hash);
+}
+
+extern "C" __global__ void k_redteam_split8(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  redteam_chain8(reader, n_items, nonce, C, L, out, y);
+}
+
+extern "C" __global__ void k_redteam_raw8(u64 dev, u64 n_items, TAIL) {
+  RedteamRawWord reader;
+  reader.dev = (const u64*)dev;
+  redteam_chain8(reader, n_items, nonce, C, L, out, y);
+}
+#endif
+#else
+extern "C" u64 c_redteam_split(REDTEAM_ARGS, CTAIL) {
+  REDTEAM_READER;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_split8(REDTEAM_ARGS, CTAIL) {
+  REDTEAM_READER;
+  CRUN(reader);
+}
+
+extern "C" u64 c_redteam_raw8(u64 dev, u64 n_items, CTAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  CRUN(reader);
+}
+#endif

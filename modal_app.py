@@ -305,3 +305,36 @@ def main(gpu: str = "T4", args: str = "--profile t4", memory: int = 65536, cpu: 
     for name, data in files.items():
         (out / name).write_bytes(data)
         print("wrote", out / name)
+
+
+# === redteam ===
+@app.function(gpu="H100", image=full_image, timeout=850, memory=196608, cpu=16,
+              volumes={"/cache": cache, "/results": results_vol})
+def redteam_remote(arguments: str, group: str, commit: str):
+    """Bounded isolated runner; never writes the benchmark's selected result."""
+    output = Path("/results") / group / "redteam.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    env = {
+        **os.environ, "HF_HOME": "/cache/hf", "NEUMANN_CACHE": "/cache/neumann",
+        "NEUMANN_STATE_CACHE": "/cache/state", "NEUMANN_STATE_CACHE_WRITE": "0",
+        "PYTHONUNBUFFERED": "1", "NEUMANN_GIT_COMMIT": commit,
+    }
+    try:
+        subprocess.run(
+            ["python", "-m", "neumann.redteam", *shlex.split(arguments), "--out", str(output)],
+            cwd="/repo", env=env, check=True, timeout=800,
+        )
+    finally:
+        results_vol.commit()
+    return output.read_bytes()
+
+
+@app.local_entrypoint()
+def redteam(gpu: str = "H100", arguments: str = "--profile h100 --quick"):
+    group = time.strftime("%Y%m%dT%H%M%S") + "_redteam"
+    print("redteam group:", group, flush=True)
+    payload = redteam_remote.with_options(gpu=gpu).remote(arguments, group, _commit())
+    output = Path("results") / (group + ".json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(payload)
+    print("wrote", output, flush=True)
