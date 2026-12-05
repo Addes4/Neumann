@@ -32,9 +32,10 @@ def test_peer_offload_matches_honest_in_both_modes_on_cpu():
 def _record(mode, share, p95, peer_p95=None, p99=None):
     timing = dict(median=p95 - 0.01, p95=p95, p99=p99 if p99 is not None else p95 + 0.01)
     peer = None if peer_p95 is None else dict(median=peer_p95 - 0.01, p95=peer_p95, p99=peer_p95 + 0.01)
+    samples = [dict(paired_honest_ms=2.0, paired_honest_peer_ms=None if peer_p95 is None else 2.0)] * 10
     return dict(state_kind="kv", regime="bandwidth", mask_rounds=1, chains=1000, chain_length=256,
                 method="honest" if share is None else "peer_offload", peer_mode=mode, peer_fraction=share,
-                timing_ms=timing, peer_ms=peer)
+                timing_ms=timing, peer_ms=peer, samples=samples)
 
 
 def test_report_busy_share_is_limited_by_the_slower_gpu():
@@ -51,4 +52,5 @@ def test_report_busy_share_is_limited_by_the_slower_gpu():
     assert idle["status"] == "finite" and np.isclose(idle["share"], 0.2 + 0.1 * (2.05 - 2.04) / (2.5 - 2.04))
     assert busy["gpu0"]["share"] > busy["share"]["share"]
     assert busy["gpu1"]["last_pass"] == 0.05 and busy["share"]["last_pass"] == 0.05
+    assert np.isclose(row["modes"]["busy"]["interleaved_honest_p99_ms"], 2.0)
     assert "H100" in peer_partial_report.render([row])

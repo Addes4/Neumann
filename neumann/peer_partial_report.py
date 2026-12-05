@@ -66,6 +66,27 @@ def container_rows(result, path):
                 peer_p95 = [cheats[mode][share]["peer_ms"]["p95"] for share in shares]
                 entry.update(peer_honest_p99_ms=peer_deadline, peer_honest_median_ms=base["peer_ms"]["median"],
                              peer_p95_ms=peer_p95)
+            # D_int: p99 of the honest runs interleaved with this mode's cheats (same container, same conditions).
+            interleaved = [sample["paired_honest_ms"] for share in shares
+                           for sample in cheats[mode][share]["samples"] if sample.get("paired_honest_ms") is not None]
+            entry["interleaved_honest_p99_ms"] = float(np.percentile(interleaved, 99))
+            entry["interleaved_honest_n"] = len(interleaved)
+            if mode == "busy":
+                peer_interleaved = [sample["paired_honest_peer_ms"] for share in shares
+                                    for sample in cheats[mode][share]["samples"]
+                                    if sample.get("paired_honest_peer_ms") is not None]
+                entry["peer_interleaved_honest_p99_ms"] = float(np.percentile(peer_interleaved, 99))
+            entry["crossings_interleaved"] = {}
+            for slack in SLACKS:
+                d0 = entry["interleaved_honest_p99_ms"]
+                found = dict(gpu0=crossing(shares, p95, d0 + float(slack)))
+                found["share"] = found["gpu0"]
+                if mode == "busy":
+                    d1 = entry["peer_interleaved_honest_p99_ms"]
+                    found["gpu1"] = crossing(shares, peer_p95, d1 + float(slack))
+                    found["share"] = crossing(shares, [max(a - d0, b - d1) for a, b in zip(p95, peer_p95)],
+                                              float(slack))
+                entry["crossings_interleaved"][slack] = found
             for slack in SLACKS:
                 gpu0 = crossing(shares, p95, deadline + float(slack))
                 found = dict(gpu0=gpu0, share=gpu0)
@@ -74,6 +95,12 @@ def container_rows(result, path):
                     excess = [max(a - deadline, b - peer_deadline) for a, b in zip(p95, peer_p95)]
                     found.update(gpu1=gpu1, share=crossing(shares, excess, float(slack)))
                 entry["crossings"][slack] = found
+            nonzero = [share for share in shares if share > 0]
+            if 0.0 in cheats[mode] and nonzero:
+                # The jump in median from no peer lines to the smallest share on the peer.
+                entry["step_share"] = nonzero[0]
+                entry["step_median_ms"] = (cheats[mode][nonzero[0]]["timing_ms"]["median"]
+                                           - cheats[mode][0.0]["timing_ms"]["median"])
             full = cheats[mode].get(1.0)
             if full:
                 entry["full_peer_p95_over_honest_p99"] = full["timing_ms"]["p95"] / deadline
@@ -100,7 +127,9 @@ def share_text(item):
         return f"{100 * item['share']:.1f}%"
     if item["status"] == "above_grid":
         return f"≥ {100 * item['last_pass']:.0f}% (top of grid)"
-    return f"< {100 * item['next_fail']:.1f}% (bottom of grid)"
+    if item["next_fail"] == 0:
+        return "none (the 0% control already misses D)"
+    return f"< {100 * item['next_fail']:.1f}% (fails at the smallest share)"
 
 
 def share_value(item):
@@ -128,8 +157,9 @@ def summarize(rows):
     for row in rows:
         for mode, entry in row["modes"].items():
             for slack in SLACKS:
-                summary[(row["gpu_model"], row["regime"], mode, row["warm"])][slack].append(
-                    entry["crossings"][slack]["share"])
+                key = (row["gpu_model"], row["regime"], mode, row["warm"])
+                summary[key][slack].append(entry["crossings"][slack]["share"])
+                summary[key]["int" + slack].append(entry["crossings_interleaved"][slack]["share"])
     return summary
 
 
@@ -163,23 +193,29 @@ def render(rows):
              "- **busy**: GPU 1 is challenged at the same moment on its own copy of the state with its own nonce. "
              "Both must meet their deadlines: GPU 0's response time against its honest p99 with GPU 1 also busy, "
              "and GPU 1's kernel time (CUDA events) against its honest p99.", "",
-             "Hideable share = largest s whose p95 still meets D + slack, interpolated between grid points.", ""]
+             "Hideable share = largest s whose p95 still meets the deadline plus slack, interpolated between grid "
+             "points. Two deadlines: **D** = p99 of the standalone honest baseline (200 consecutive honest runs, as "
+             "in the host-RAM study), and **D_int** = p99 of the honest runs interleaved with the cheats in the same "
+             "container and mode (100 per share, same conditions as the cheats). The cheat column \"warmed by\" says "
+             "what ran in the 20 ms before each timed cheat: honest work, or the cheat itself (which keeps its NVLink "
+             "path and peer address translations warm, as a cheater could with background peer reads).", ""]
     hosts = host_ranges()
     summary = summarize(rows)
     lines += ["## Headline", "",
-              "| GPU | regime | mode | cheat warmed by | pairs | hideable at D + 0.05 ms | hideable at D + 0.5 ms | host RAM, same GPU model, D + 0.05 ms |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| GPU | regime | mode | cheat warmed by | pairs | D + 0.05 ms | D + 0.5 ms | D_int + 0.05 ms | D_int + 0.5 ms | host RAM, same GPU model, D + 0.05 ms |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
     counts = defaultdict(set)
     for row in rows:
         counts[(row["gpu_model"], row["regime"], row["warm"])].add(tuple(row["gpu_uuids"] or [row["run_id"]]))
     for (model, regime, mode, warm), by_slack in sorted(summary.items()):
         host = hosts.get((model, regime, "0.05"))
         lines.append(f"| {model} | {regime} | {mode} | {warm} | {len(counts[(model, regime, warm)])} | "
-                     f"{range_text(by_slack['0.05'])} | "
-                     f"{range_text(by_slack['0.5'])} | {range_text(host) if host else 'not measured'} |")
+                     f"{range_text(by_slack['0.05'])} | {range_text(by_slack['0.5'])} | "
+                     f"{range_text(by_slack['int0.05'])} | {range_text(by_slack['int0.5'])} | "
+                     f"{range_text(host) if host else 'not measured'} |")
     lines += ["", "## Per container", "",
-              "| GPU | pair (first 8 of each UUID) | state | regime | cheat warmed by | peer copy GB/s | host H2D GB/s | idle D ms | idle at D+0.05 | idle at D+0.5 | idle, all on GPU 1: p95/D | busy D ms (GPU 0 / GPU 1) | busy at D+0.05 (GPU 0 / GPU 1 / both) | busy at D+0.5 (both) |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "| GPU | pair (first 8 of each UUID) | state | regime | cheat warmed by | peer copy GB/s | host H2D GB/s | idle D ms | idle median step, 0 → smallest share | idle at D+0.05 | idle at D+0.5 | idle, all on GPU 1: p95/D | busy D ms (GPU 0 / GPU 1) | busy at D+0.05 (GPU 0 / GPU 1 / both) | busy at D+0.5 (both) | D_int ms (idle / busy) | idle / busy (both) at D_int+0.05 |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for row in sorted(rows, key=lambda row: (row["gpu_model"], row["regime"], row["warm"], row["state_kind"],
                                              row["run_id"])):
         idle, busy = row["modes"].get("idle"), row["modes"].get("busy")
@@ -189,10 +225,12 @@ def render(rows):
                  f"{row['host_h2d_GBps']:.1f}" if row["host_h2d_GBps"] else "–"]
         if idle:
             ratio = idle.get("full_peer_p95_over_honest_p99")
-            cells += [f"{idle['honest_p99_ms']:.3f}", share_text(idle["crossings"]["0.05"]["share"]),
+            step = (f"+{idle['step_median_ms']:.3f} ms at {100 * idle['step_share']:.1f}%"
+                    if "step_median_ms" in idle else "–")
+            cells += [f"{idle['honest_p99_ms']:.3f}", step, share_text(idle["crossings"]["0.05"]["share"]),
                       share_text(idle["crossings"]["0.5"]["share"]), f"{ratio:.2f}x" if ratio else "–"]
         else:
-            cells += ["–"] * 4
+            cells += ["–"] * 5
         if busy:
             c = busy["crossings"]["0.05"]
             cells += [f"{busy['honest_p99_ms']:.3f} / {busy['peer_honest_p99_ms']:.3f}",
@@ -200,6 +238,9 @@ def render(rows):
                       share_text(busy["crossings"]["0.5"]["share"])]
         else:
             cells += ["–"] * 3
+        cells.append(" / ".join(f"{entry['interleaved_honest_p99_ms']:.3f}" for entry in (idle, busy) if entry))
+        cells.append(" / ".join(share_text(entry["crossings_interleaved"]["0.05"]["share"])
+                                for entry in (idle, busy) if entry))
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "## Caveats", "",
               "- Two GPUs per container, joined by NVLink, as Modal provides them; a pair is not a rack. A cheater "
