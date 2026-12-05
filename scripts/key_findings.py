@@ -17,7 +17,7 @@ REPLICATES = Path("results/analysis/20261205_masked-partial-replicates.json")
 PEER = Path("results/analysis/20261205_peer-partial.json")
 REMASK = Path("results/analysis/20261205_peer-remask.json")
 # Heading written after reading the generated report; the numbers under it are generated.
-REMASK_HEADING = "A separate mask per GPU shrinks the NVLink hole under a tight deadline; a loose deadline still leaks."
+REMASK_HEADING = "A separate mask per GPU shrinks the NVLink hole under a tight deadline; a slower mask shrinks it further but slows honest use."
 GENERAL_CODECS = ("zlib-6", "lzma-6", "zstd-3", "zstd-19", "lz4", "bf16_bytesplit_zstd-3")
 
 

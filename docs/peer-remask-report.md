@@ -18,8 +18,16 @@ GPU 0 keeps the first part of its state and reads the rest from GPU 1's existing
 | H100 | same | 1 | idle | 1 | 0.3% | 20.6% | 22.3% | 5.11x |
 | H100 | different | 1 | busy | 1 | 0.8% | 0.7% | 8.7% | 5.31x |
 | H100 | different | 1 | idle | 1 | 0.6% | 1.3% | 6.6% | 5.13x |
+| H100 | different | 4 | busy | 1 | 0.2% | 0.2% | 1.9% | 5.39x |
+| H100 | different | 4 | idle | 1 | 0.2% | 0.2% | 1.6% | 5.21x |
+| H100 | different | 16 | busy | 1 | 0.1% | 0.0% | 0.5% | 6.70x |
+| H100 | different | 16 | idle | 1 | 0.0% | 0.0% | 0.4% | 6.73x |
 | H100 | raw | 1 | busy | 1 | none | none | 6.6% | 5.30x |
 | H100 | raw | 1 | idle | 1 | 0.1% | 1.0% | 11.9% | 5.12x |
+| H100 | raw | 4 | busy | 1 | none | none | none | 5.16x |
+| H100 | raw | 4 | idle | 1 | 0.3% | 0.4% | 3.0% | 5.17x |
+| H100 | raw | 16 | busy | 1 | none | none | none | 5.19x |
+| H100 | raw | 16 | idle | 1 | 0.1% | 0.1% | 0.8% | 5.21x |
 | H200 | same | 1 | busy | 1 | 12.1% | 13.5% | 22.8% | 6.51x |
 | H200 | same | 1 | idle | 1 | 7.9% | 20.0% | 22.9% | 6.56x |
 | H200 | different | 1 | busy | 1 | 2.3% | 0.9% | 11.9% | 6.54x |
@@ -51,6 +59,8 @@ How fast the GPU can read its whole masked state and remove the mask on the fly 
 | GPU | R | Read + unmask vs memory bandwidth |
 |---|---:|---|
 | H100 | 1 | 91% to 93% |
+| H100 | 4 | 60% |
+| H100 | 16 | 17% |
 | H200 | 1 | 88% to 91% |
 
 ## Caveats

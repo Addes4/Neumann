@@ -54,10 +54,12 @@ All numbers below are generated from saved result files by `python -m scripts.ke
    - Latency regime, D + 0.05 ms: H100 4.7%–5.2%, H200 4.6%–5.7%, B200 0.9%–1.5% with the lender idle; H100 4.1%–4.9%, H200 4.1%–6.2%, B200 1.2%–1.3% with both GPUs challenged at once; at D + 0.5 ms the whole state can sit on the peer.
    - Bandwidth regime, D + 0.05 ms, lender idle: H100 0.0%–0.3% (some fail at the smallest share), H200 18.1%–20.2%, B200 0.0% (some fail at the smallest share) against the standalone honest deadline D; H100 20.5%–21.1%, H200 21.0%–21.2%, B200 0.2%–0.9% against D_int, the p99 of honest runs interleaved with the cheats. The peer adds read bandwidth: the cheat's median falls to 0.90x the honest median.
    - Bandwidth regime, both GPUs challenged at once, D_int + 0.05 ms: H100 7.6%–10.1%, H200 19.7%–20.6%, B200 1.0%–1.0% (the lending GPU must also meet its own deadline).
-5. **A separate mask per GPU shrinks the NVLink hole under a tight deadline; a loose deadline still leaks.** Same measure, both GPUs challenged at once, GPU 0 reading from GPU 1's existing copy so the pair saves memory; one GPU pair per model, mask rounds R = 1 unless stated ([report](docs/peer-remask-report.md)):
+5. **A separate mask per GPU shrinks the NVLink hole under a tight deadline; a slower mask shrinks it further but slows honest use.** Same measure, both GPUs challenged at once, GPU 0 reading from GPU 1's existing copy so the pair saves memory; one GPU pair per model, mask rounds R = 1 unless stated ([report](docs/peer-remask-report.md)):
    - Bandwidth regime, D_int + 0.05 ms: same mask H100 9.5%, H200 13.5%; own mask per GPU, converted on every read, H100 0.7%, H200 0.9%; one shared unmasked copy, each GPU rebuilding its own mask, fails outright: the lending GPU, rebuilding its own mask on every read, misses its own deadline before any memory is shared.
    - Latency regime, D_int + 0.05 ms: same mask H100 4.4%, H200 4.9%; own mask per GPU, converted on every read, H100 1.6%, H200 1.8%; one shared unmasked copy, each GPU rebuilding its own mask, H100 2.0%, H200 1.6%.
    - Own mask per GPU at D_int + 0.5 ms: bandwidth H100 8.4%, H200 10.9%; latency H100 whole state, H200 whole state.
+   - Slower mask, R = 4, own mask per GPU, bandwidth regime: H100 0.2% at D_int + 0.05 ms, H100 1.8% at D_int + 0.5 ms; reading and unmasking the state then runs at 60% of memory bandwidth.
+   - Slower mask, R = 16, own mask per GPU, bandwidth regime: H100 0.0% at D_int + 0.05 ms, H100 0.5% at D_int + 0.5 ms; reading and unmasking the state then runs at 17% of memory bandwidth.
 6. **Above that slice, spot checks give proof.** Chain spot checks (1 opening/challenge [assumed]), H100 kv bandwidth, L = 256: hiding 1.1% means guessing 86% of chains; caught with proof in ~1.2 min [est.]. Verifier: 0.33 GB/GPU-day, 1e+07 hashes [est.].
 7. **Timing precision is the deciding parameter.** The slack between D + 0.05 ms and D + 0.5 ms moves the hideable share by several times (items 3 and 4), so the deadline and the verifier's position matter more than any economic input (see the design rule below).
 <!-- /KEY:FINDINGS -->
@@ -81,8 +83,10 @@ only for the attacks we tested, under the stated assumptions.
 - **How to seal the NVLink hole: three measures together.** (1) Challenge every GPU in the server at the same
   moment and count every GPU, so a lending GPU must answer its own challenge too. (2) Give each GPU its own mask:
   a neighbour's copy is then useless unless every borrowed read is converted, which costs time, and sharing one
-  unmasked copy fails because the lender must rebuild its own mask on every read (item 5). (3) Keep the deadline
-  tight and the verifier close: even with separate masks, a loose deadline still lets a large share through. What
+  unmasked copy fails because the lender must rebuild its own mask on every read (item 5). A slower mask (more
+  rounds) closes more of the gap, but an honest GPU that has to unmask its state to use it then reads more slowly,
+  so it suits proving that memory is occupied better than proving weights in use. (3) Keep the deadline
+  tight and the verifier close: with the R = 1 mask, a loose deadline still lets a large share through. What
   is left under a tight deadline is a small slice, which spot checks then cover (item 6).
 - **Longer challenges and spot checks are the levers.** Above the hideable share, opening committed chains gives
   proof rather than statistics; see the design rule below.
