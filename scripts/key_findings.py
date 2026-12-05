@@ -15,6 +15,9 @@ from neumann.game import discover
 MARKERS = ("<!-- KEY:FINDINGS -->", "<!-- /KEY:FINDINGS -->")
 REPLICATES = Path("results/analysis/20261205_masked-partial-replicates.json")
 PEER = Path("results/analysis/20261205_peer-partial.json")
+REMASK = Path("results/analysis/20261205_peer-remask.json")
+# Heading written after reading the generated report; the numbers under it are generated.
+REMASK_HEADING = "A separate mask per GPU shrinks the NVLink hole under a tight deadline; a loose deadline still leaks."
 GENERAL_CODECS = ("zlib-6", "lzma-6", "zstd-3", "zstd-19", "lz4", "bf16_bytesplit_zstd-3")
 
 
@@ -136,6 +139,61 @@ def peer_lines():
             + " (the lending GPU must also meet its own deadline)"]
 
 
+def remask_lines():
+    """Per-GPU masks against peer lending, both GPUs challenged at once, from the peer-remask analysis."""
+    from neumann.peer_remask_report import range_text, share_text
+
+    if not REMASK.exists():
+        return []
+    data = json.loads(REMASK.read_text())
+    rows = [row for row in data["rows"] if row["mode"] == "busy"]
+
+    def cell(model, regime, case, rounds, key):
+        found = [row["crossings"][key] for row in rows if row["gpu"] == model and row["regime"] == regime
+                 and row["case"] == case and row["mask_rounds"] == rounds]
+        return range_text([share_text(item) for item in found]) if found else None
+
+    def per_model(regime, case, rounds, key):
+        parts = [f"{model} {text}" for model in ("H100", "H200", "B200")
+                 if (text := cell(model, regime, case, rounds, key))]
+        return ", ".join(parts)
+
+    def lender_fails(regime, key="D_int+0.05"):
+        """Every shared-raw-copy row fails at share 0 because the lending GPU misses its own deadline."""
+        found = [row for row in rows if row["regime"] == regime and row["case"] == "raw" and row["mask_rounds"] == 1]
+        slack = float(key.split("+")[1])
+        return bool(found) and all(row["crossings"][key]["status"] == "below_grid" and row["points"][0]["share"] == 0
+                                   and row["points"][0]["peer_p95_ms"] - row["deadlines_ms"]["D_int"]["gpu1"] > slack
+                                   for row in found)
+
+    lines = []
+    for regime in ("bandwidth", "latency"):
+        same, different, raw = (per_model(regime, case, 1, "D_int+0.05") for case in ("same", "different", "raw"))
+        if lender_fails(regime):
+            raw = ("fails outright: the lending GPU, rebuilding its own mask on every read, misses its own deadline "
+                   "before any memory is shared")
+        if same and different:
+            lines.append(f"{regime.capitalize()} regime, D_int + 0.05 ms: same mask {same}; own mask per GPU, "
+                         f"converted on every read, {different}" + (f"; one shared unmasked copy, each GPU "
+                                                                     f"rebuilding its own mask, {raw}" if raw else ""))
+    loose = "; ".join(f"{regime} {text}" for regime in ("bandwidth", "latency")
+                      if (text := per_model(regime, "different", 1, "D_int+0.5")))
+    if loose:
+        lines.append(f"Own mask per GPU at D_int + 0.5 ms: {loose}")
+    slow = [(rounds, per_model("bandwidth", "different", rounds, "D_int+0.05"),
+             per_model("bandwidth", "different", rounds, "D_int+0.5"))
+            for rounds in sorted({row["mask_rounds"] for row in rows if row["mask_rounds"] > 1})]
+    speeds = data.get("mask_stream", {})
+    for rounds, tight, wide in slow:
+        if tight:
+            cost = range_text([f"{100 * v:.0f}%" for key, values in speeds.items() if key.endswith(f"_R{rounds}")
+                               for v in values])
+            lines.append(f"Slower mask, R = {rounds}, own mask per GPU, bandwidth regime: {tight} at D_int + 0.05 ms, "
+                         f"{wide} at D_int + 0.5 ms" + (f"; reading and unmasking the state then runs at {cost} of memory bandwidth"
+                                                        if cost else ""))
+    return lines
+
+
 def build():
     found = sweeps()
     lines = []
@@ -167,6 +225,14 @@ def build():
                      "deadline; strongest tested cheater per case, usually the one that keeps its NVLink path warm "
                      f"([report](docs/peer-partial-report.md)):")
         lines += [f"   - {item}." for item in peer]
+        number += 1
+    remask = remask_lines()
+    if remask:
+        lines.append(f"{number}. **{REMASK_HEADING}** Same measure, both GPUs challenged at once, GPU 0 reading from "
+                     "GPU 1's existing copy so the pair saves memory; one GPU pair per model, mask rounds R = 1 "
+                     "unless stated "
+                     "([report](docs/peer-remask-report.md)):")
+        lines += [f"   - {item}." for item in remask]
         number += 1
     spot = game_line("Above that, chain spot checks")
     if spot:
