@@ -32,5 +32,8 @@ always-bit-exact rule excludes the probabilistic omission attack, not its releva
 
 ## Measurements
 
-Pending CPU checks, GPU quick validation, then targeted full-size H100 measurements.
+CPU validation: `python -m pytest -q tests/` passed (262 passed, 29 GPU-only skips);
+the CPU quick end-to-end benchmark also passed honest/reference and bulk-decode checks.
+The nine new CPU tests cover unmasked and masked suffixes, including nonzero global offsets.
+GPU quick validation is running on H100, then targeted full-size measurements follow.
 Quick measurements are validation only, not headline evidence.

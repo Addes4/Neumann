@@ -805,6 +805,17 @@ extern "C" __global__ void k_redteam_raw8(u64 dev, u64 n_items, TAIL) {
   reader.dev = (const u64*)dev;
   redteam_chain8(reader, n_items, nonce, C, L, out, y);
 }
+#else
+extern "C" __global__ void k_redteam_split8(REDTEAM_ARGS, TAIL) {
+  REDTEAM_READER;
+  RUN(reader);
+}
+
+extern "C" __global__ void k_redteam_raw8(u64 dev, u64 n_items, TAIL) {
+  Raw reader;
+  reader.x = (const u64*)dev;
+  RUN(reader);
+}
 #endif
 #else
 extern "C" u64 c_redteam_split(REDTEAM_ARGS, CTAIL) {
