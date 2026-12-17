@@ -4,6 +4,8 @@
 
 Team Neumann · Norrsken Fixathon 2026 · AI Safety Track 1 (VCF). Deck: https://docs.google.com/presentation/d/1XkTmBzyWEAMh0Y6f_H10HcY7RYoKDl0YTIg9eI3MOOI/edit?usp=sharing
 
+Adrian Sohrabi - Omer Amir - Simon Warne - Amir Razavi
+
 If countries limit AI, someone must check what GPUs hold without entering the datacentre. VCF's memory challenge is
 the leading idea, and we attacked it on real GPUs.
 
