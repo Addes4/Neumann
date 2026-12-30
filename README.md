@@ -1,3 +1,5 @@
+> **Authors**: Amir Razavi, Simon Warne, Omer Amir and Adrian Sohrabi.
+
 # Can you fake a memory challenge?
 
 ## Start here
